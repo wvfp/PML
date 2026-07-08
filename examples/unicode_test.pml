@@ -1,0 +1,8 @@
+(set-backend! "skia")
+(canvas 600 200 :bg "#1a1a2e")
+(add (text 300 30 "中文测试 你好世界" :fill "#ffffff" :font-size 20 :align 'center))
+(add (text 300 70 "Emoji: 🎨 ✨ 🚀" :fill "#fdcb6e" :font-size 20 :align 'center))
+(add (text 300 110 "箭头: ← ↑ → ↓" :fill "#55efc4" :font-size 20 :align 'center))
+(add (text 300 150 "符号: ∑ ∫ ∞ ≈ π" :fill "#55efc4" :font-size 20 :align 'center))
+(add (text 300 190 "Hello World" :fill "#dfe6e9" :font-size 20 :align 'center))
+(render "unicode_test.png")
