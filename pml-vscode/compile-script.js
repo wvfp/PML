@@ -1,1 +1,0 @@
-cd "G:\Project\PML\pml-vscode" && npx tsc -p ./tsconfig.json
