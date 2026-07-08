@@ -6,7 +6,7 @@
 
 **代码即图像**
 
-[![Release v0.2.0](https://img.shields.io/badge/release-v0.2.0-brightgreen)](https://github.com/wvfp/PML/releases/tag/v0.2.0)
+[![Release v0.3.0](https://img.shields.io/badge/release-v0.3.0-brightgreen)](https://github.com/wvfp/PML/releases/tag/v0.3.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![C++23](https://img.shields.io/badge/C++-23-blue)](https://en.cppreference.com/w/cpp/23)
 [![Skia](https://img.shields.io/badge/Skia-GPU-red)](https://skia.org/)
@@ -173,7 +173,7 @@ Rough.js 算法实现的手绘效果：抖动描边、填充纹理。
 
 ### 下载预编译版本
 
-从 [Releases](https://github.com/wvfp/PML/releases) 下载 `pml-v0.2.0-win64.exe`，或自行构建：
+从 [Releases](https://github.com/wvfp/PML/releases) 下载 `pml-v0.3.0-win64.exe`，或自行构建：
 
 ```bash
 # 克隆

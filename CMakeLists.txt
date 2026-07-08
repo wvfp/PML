@@ -3,7 +3,7 @@ include(FetchContent)
 include(CheckIncludeFileCXX)
 find_package(PkgConfig QUIET)
 project(pml-cpp
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "PML C++23 鈥?Lisp-style DSL for code-to-image generation"
     LANGUAGES C CXX
 )
