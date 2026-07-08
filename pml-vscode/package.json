@@ -2,7 +2,7 @@
   "name": "pml-vscode",
   "displayName": "PML Preview",
   "description": "Side-by-side preview for PML (Picture Markup Language) files",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "pml",
   "repository": {
     "type": "git",
@@ -89,11 +89,11 @@
       }
     }
   },
-  "scripts": {
-    "compile": "tsc -p ./tsconfig.json",
-    "watch": "tsc -watch -p ./tsconfig.json",
+  ""scripts": {
+    "compile": "npx tsc -p ./tsconfig.json",
+    "watch": "npx tsc -watch -p ./tsconfig.json",
     "package": "vsce package",
-    "lint": "tsc --noEmit",
+    "lint": "npx tsc --noEmit",
     "vscode:prepublish": "echo skip"
   },
   "devDependencies": {
