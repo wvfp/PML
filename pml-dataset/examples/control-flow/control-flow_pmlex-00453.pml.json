@@ -1,0 +1,53 @@
+{
+  "id": "pmlex-00453",
+  "category": "control-flow",
+  "difficulty": "medium",
+  "language_version": "1.0",
+  "example": {
+    "description": "control-flow pmlex-00453",
+    "user_input": "(if (> 53 34)",
+    "assistant_response": " 'pink 'pink)",
+    "conversation_log": [
+      {
+        "role": "user",
+        "content": "(if (> 53 34)",
+        "timestamp": "2026-07-01T10:00:00Z",
+        "line_number": 1
+      },
+      {
+        "role": "assistant",
+        "content": " 'pink 'pink)",
+        "timestamp": "2026-07-01T10:00:01Z",
+        "line_number": 1,
+        "thought_process": "complete the PML code",
+        "confidence": 0.9
+      }
+    ]
+  },
+  "validation": {
+    "syntax_valid": true,
+    "semantic_valid": true,
+    "runtime_valid": true,
+    "test_results": {
+      "executes_without_error": true,
+      "produces_output": true,
+      "output_format": "PNG",
+      "output_size": {
+        "width": 800,
+        "height": 600
+      }
+    }
+  },
+  "metadata": {
+    "tags": [
+      "control-flow",
+      "pml"
+    ],
+    "complexity_score": 0.6,
+    "training_purpose": [
+      "code-completion",
+      "language-modeling"
+    ],
+    "has_chinese_comments": false
+  }
+}

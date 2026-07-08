@@ -1,0 +1,53 @@
+{
+  "id": "pmlex-01218",
+  "category": "modules",
+  "difficulty": "hard",
+  "language_version": "1.0",
+  "example": {
+    "description": "modules pmlex-01218",
+    "user_input": "(defmodule mod-068\n  (defn greet [name]",
+    "assistant_response": " (str 'hello ' name))\n  (export greet))",
+    "conversation_log": [
+      {
+        "role": "user",
+        "content": "(defmodule mod-068\n  (defn greet [name]",
+        "timestamp": "2026-07-01T10:00:00Z",
+        "line_number": 1
+      },
+      {
+        "role": "assistant",
+        "content": " (str 'hello ' name))\n  (export greet))",
+        "timestamp": "2026-07-01T10:00:01Z",
+        "line_number": 1,
+        "thought_process": "complete the PML code",
+        "confidence": 0.98
+      }
+    ]
+  },
+  "validation": {
+    "syntax_valid": true,
+    "semantic_valid": true,
+    "runtime_valid": true,
+    "test_results": {
+      "executes_without_error": true,
+      "produces_output": true,
+      "output_format": "PNG",
+      "output_size": {
+        "width": 800,
+        "height": 600
+      }
+    }
+  },
+  "metadata": {
+    "tags": [
+      "modules",
+      "pml"
+    ],
+    "complexity_score": 0.55,
+    "training_purpose": [
+      "code-completion",
+      "language-modeling"
+    ],
+    "has_chinese_comments": false
+  }
+}

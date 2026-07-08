@@ -1,0 +1,53 @@
+{
+  "id": "pmlex-00302",
+  "category": "basic-shapes",
+  "difficulty": "easy",
+  "language_version": "1.0",
+  "example": {
+    "description": "basic-shapes pmlex-00302",
+    "user_input": "(draw-circle :x 15 :y 167",
+    "assistant_response": " :radius 112 :fill 'navy)",
+    "conversation_log": [
+      {
+        "role": "user",
+        "content": "(draw-circle :x 15 :y 167",
+        "timestamp": "2026-07-01T10:00:00Z",
+        "line_number": 1
+      },
+      {
+        "role": "assistant",
+        "content": " :radius 112 :fill 'navy)",
+        "timestamp": "2026-07-01T10:00:01Z",
+        "line_number": 1,
+        "thought_process": "complete the PML code",
+        "confidence": 0.73
+      }
+    ]
+  },
+  "validation": {
+    "syntax_valid": true,
+    "semantic_valid": true,
+    "runtime_valid": true,
+    "test_results": {
+      "executes_without_error": true,
+      "produces_output": true,
+      "output_format": "PNG",
+      "output_size": {
+        "width": 800,
+        "height": 600
+      }
+    }
+  },
+  "metadata": {
+    "tags": [
+      "basic-shapes",
+      "pml"
+    ],
+    "complexity_score": 0.5,
+    "training_purpose": [
+      "code-completion",
+      "language-modeling"
+    ],
+    "has_chinese_comments": false
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "pmlex-01381",
+  "category": "advanced",
+  "difficulty": "hard",
+  "language_version": "1.0",
+  "example": {
+    "description": "advanced pmlex-01381",
+    "user_input": "(let [v (make-vector 5 0)] (vect",
+    "assistant_response": "or-set! v 0 42) (vector-get v 0))",
+    "conversation_log": [
+      {
+        "role": "user",
+        "content": "(let [v (make-vector 5 0)] (vect",
+        "timestamp": "2026-07-01T10:00:00Z",
+        "line_number": 1
+      },
+      {
+        "role": "assistant",
+        "content": "or-set! v 0 42) (vector-get v 0))",
+        "timestamp": "2026-07-01T10:00:01Z",
+        "line_number": 1,
+        "thought_process": "complete the PML code",
+        "confidence": 0.83
+      }
+    ]
+  },
+  "validation": {
+    "syntax_valid": true,
+    "semantic_valid": true,
+    "runtime_valid": true,
+    "test_results": {
+      "executes_without_error": true,
+      "produces_output": true,
+      "output_format": "PNG",
+      "output_size": {
+        "width": 800,
+        "height": 600
+      }
+    }
+  },
+  "metadata": {
+    "tags": [
+      "advanced",
+      "pml"
+    ],
+    "complexity_score": 0.79,
+    "training_purpose": [
+      "code-completion",
+      "language-modeling"
+    ],
+    "has_chinese_comments": false
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "dataset_name": "pml-training-dataset",
+  "dataset_version": "1.0.0",
+  "description": "PML training dataset. 1400 conversation-style examples.",
+  "license": "MIT",
+  "features": {
+    "messages": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "splits": {
+    "train": {
+      "name": "train",
+      "num_bytes": 186229,
+      "num_examples": 1260
+    },
+    "test": {
+      "name": "test",
+      "num_bytes": 21069,
+      "num_examples": 140
+    }
+  }
+}

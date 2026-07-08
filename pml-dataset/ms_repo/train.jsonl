@@ -1,0 +1,1260 @@
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-011\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(let [x 53"}, {"role": "assistant", "content": "] (* x 90))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 1) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 6"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 429 :y1 304 :x2 42"}, {"role": "assistant", "content": "4 :y2 303 :stroke 'green :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 278 :y 309"}, {"role": "assistant", "content": " :rx 96 :ry 48 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 6 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 460 :y1 222 :x2 49"}, {"role": "assistant", "content": "5 :y2 138 :stroke 'teal :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 orange) (0.5 cyan) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'purple)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'navy))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 576 :y1 15 :x2 65"}, {"role": "assistant", "content": "2 :y2 59 :stroke 'navy :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-031\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 422 :y1 149 :x2 32"}, {"role": "assistant", "content": "2 :y2 182 :stroke 'black :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 8 28) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(if (> 48 26) "}, {"role": "assistant", "content": "'olive 'olive)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 1.4) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 481 :y 189 :"}, {"role": "assistant", "content": "rx 116 :ry 58 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 121 :y1 241 :x2 18"}, {"role": "assistant", "content": "7 :y2 321 :stroke 'blue :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.3 1.6) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 orange) (0.5 green) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 gray) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 50 :y1 47 :x2 52"}, {"role": "assistant", "content": " :y2 -20 :stroke 'cyan :width 3)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 511 :y 280 "}, {"role": "assistant", "content": ":w 193 :h 110 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 8"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 64 :y 87 "}, {"role": "assistant", "content": ":rx 87 :ry 43 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 38) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(if (> 50 54)"}, {"role": "assistant", "content": " 'teal 'teal)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 pink) (1 red))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 550 :y 224 :"}, {"role": "assistant", "content": "w 71 :h 239 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-017\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 449 :y 118"}, {"role": "assistant", "content": " :rx 56 :ry 28 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-076\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 162 :y 238"}, {"role": "assistant", "content": " :rx 59 :ry 29 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 5 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 589 :y 5"}, {"role": "assistant", "content": "8 :radius 44 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 1.2) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(let [x 38"}, {"role": "assistant", "content": "] (* x 3))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'blue)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 300 :y 139 "}, {"role": "assistant", "content": ":rx 99 :ry 49 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.5 1.5) (rotate 293) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 gray) (1 green))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 312 :y 29"}, {"role": "assistant", "content": "3 :radius 68 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 132) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 74) (draw-circl"}, {"role": "assistant", "content": "e :x 0 :y 0 :radius 40 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-077\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-007\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 233 :y 306"}, {"role": "assistant", "content": " :rx 69 :ry 34 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 orange) (0.5 teal) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 23 -44) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 8 50) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 390 :y 293"}, {"role": "assistant", "content": " :radius 81 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'teal)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(if (> 6 86)"}, {"role": "assistant", "content": " 'cyan 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 black) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-080\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-047\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 85 :y 285 :"}, {"role": "assistant", "content": "w 84 :h 159 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 3) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'purple)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'purple))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 325 :y 196"}, {"role": "assistant", "content": " :rx 20 :ry 10 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 6 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [x 92"}, {"role": "assistant", "content": "] (* x 95))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 434 :y 37 :"}, {"role": "assistant", "content": "rx 62 :ry 31 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 31 :y 354 "}, {"role": "assistant", "content": ":w 240 :h 98 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 507 :y 32"}, {"role": "assistant", "content": "0 :radius 49 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 11) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 navy) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 cyan) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 331 :y 22"}, {"role": "assistant", "content": "4 :radius 103 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-081\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 166 :y 361 "}, {"role": "assistant", "content": ":w 151 :h 47 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 327 :y 1"}, {"role": "assistant", "content": "25 :radius 33 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-027\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 67 :y 336 :"}, {"role": "assistant", "content": "w 32 :h 209 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-069\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 30 :y1 304 :x2 -14"}, {"role": "assistant", "content": " :y2 376 :stroke 'brown :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 225 :y 302 "}, {"role": "assistant", "content": ":w 136 :h 188 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'pink))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 258) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'pink))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-088\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-052\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 111 :y 260"}, {"role": "assistant", "content": " :rx 50 :ry 25 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 449 :y 297 "}, {"role": "assistant", "content": ":w 226 :h 239 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 9 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 448 :y 34"}, {"role": "assistant", "content": "8 :radius 79 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-100\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 580 :y1 294 :x2 4"}, {"role": "assistant", "content": "82 :y2 264 :stroke 'red :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 2) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 13 46) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 470 :y1 313 :x2 40"}, {"role": "assistant", "content": "2 :y2 264 :stroke 'cyan :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 363 :y 214 "}, {"role": "assistant", "content": ":rx 62 :ry 31 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 teal) (0.5 orange) (1 teal))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 355 :y 298"}, {"role": "assistant", "content": " :rx 18 :ry 9 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 485 :y 366"}, {"role": "assistant", "content": " :radius 38 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 9 16) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'orange)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'black))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -46 -7) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(if (> 22 10) "}, {"role": "assistant", "content": "'white 'white)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 574 :y 76"}, {"role": "assistant", "content": " :radius 23 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 white) (0.5 yellow) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(let [x 84]"}, {"role": "assistant", "content": " (* x 100))"}]}
+{"messages": [{"role": "user", "content": "(if (> 22 9)"}, {"role": "assistant", "content": " 'blue 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 403 :y 257"}, {"role": "assistant", "content": " :rx 63 :ry 31 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 450 :y 101"}, {"role": "assistant", "content": " :radius 82 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 529 :y1 146 :x2 62"}, {"role": "assistant", "content": "3 :y2 176 :stroke 'olive :width 3)"}]}
+{"messages": [{"role": "user", "content": "(if (> 100 8"}, {"role": "assistant", "content": "9) 'red 'red)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 navy) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 218 :y1 199 :x2 287"}, {"role": "assistant", "content": " :y2 116 :stroke 'magenta :width 3)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(if (> 24 67) "}, {"role": "assistant", "content": "'green 'green)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -30 49) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'gray)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 316 :y 31"}, {"role": "assistant", "content": "3 :radius 80 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 284 :y1 43 :x2 21"}, {"role": "assistant", "content": "8 :y2 90 :stroke 'teal :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 73 :y1 371 :x2 12"}, {"role": "assistant", "content": "2 :y2 373 :stroke 'teal :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-043\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 white) (0.5 purple) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 76"}, {"role": "assistant", "content": "] (* x 13))"}]}
+{"messages": [{"role": "user", "content": "(if (> 34 84)"}, {"role": "assistant", "content": " 'teal 'teal)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'cyan)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 285 :y 331 :"}, {"role": "assistant", "content": "w 136 :h 126 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 359 :y 258 "}, {"role": "assistant", "content": ":rx 32 :ry 16 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 26 :y 192 :"}, {"role": "assistant", "content": "rx 59 :ry 29 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 blue) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -31 -30) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 314 :y 157"}, {"role": "assistant", "content": " :radius 103 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 9 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 olive) (0.5 green) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(let [x 89"}, {"role": "assistant", "content": "] (* x 9))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 8"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 1.5) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 189) (draw-ci"}, {"role": "assistant", "content": "rcle :x 0 :y 0 :radius 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 green) (0.5 pink) (1 green))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.4 1.4) (rotate 154) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 6 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(if (> 57 45)"}, {"role": "assistant", "content": " 'cyan 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 428 :y 69"}, {"role": "assistant", "content": " :radius 19 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(if (> 18 26)"}, {"role": "assistant", "content": " 'teal 'teal)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 3 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [x 6]"}, {"role": "assistant", "content": " (* x 38))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 339 :y 248"}, {"role": "assistant", "content": " :rx 101 :ry 50 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 green) (1 pink))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-030\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 443 :y 220"}, {"role": "assistant", "content": " :radius 21 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 124 :y 22 :w"}, {"role": "assistant", "content": " 219 :h 100 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-034\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 39 17) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 1.0) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 44 -44) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'orange)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'white))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'teal))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-106\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'orange)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-046\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 250) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-068\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 orange) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 olive) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-082\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [x 49"}, {"role": "assistant", "content": "] (* x 84))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 458 :y 234"}, {"role": "assistant", "content": " :radius 93 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'yellow)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'navy))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 477 :y 86 :"}, {"role": "assistant", "content": "w 185 :h 161 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 white) (0.5 red) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.9 0.9) (rotate 339) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-084\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-099\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 573 :y 28"}, {"role": "assistant", "content": " :rx 55 :ry 27 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 black) (1 teal))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 32"}, {"role": "assistant", "content": "] (* x 12))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 2.0 2.0) (rotate 236) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 3"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 310 :y1 113 :x2 27"}, {"role": "assistant", "content": "0 :y2 231 :stroke 'blue :width 3)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 10 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.0) (rotate 190) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(if (> 94 56) "}, {"role": "assistant", "content": "'white 'white)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 5) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 1.7) (rotate 304) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 red) (1 gray))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 82"}, {"role": "assistant", "content": "] (* x 16))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 479 :y 83"}, {"role": "assistant", "content": " :rx 46 :ry 23 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 brown) (1 red))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-006\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 179 :y 167"}, {"role": "assistant", "content": " :radius 120 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 180 :y 341"}, {"role": "assistant", "content": " :rx 87 :ry 43 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 300 :y1 357 :x2 19"}, {"role": "assistant", "content": "1 :y2 293 :stroke 'olive :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 70) (draw-circl"}, {"role": "assistant", "content": "e :x 0 :y 0 :radius 40 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.4 1.4) (rotate 157) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 399 :y 85 :"}, {"role": "assistant", "content": "w 240 :h 204 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-117\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(let [x 55"}, {"role": "assistant", "content": "] (* x 90))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.2 1.0) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'olive)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'navy))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 7"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 582 :y 31"}, {"role": "assistant", "content": "4 :radius 71 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 6 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 red) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-113\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 479 :y 341"}, {"role": "assistant", "content": " :w 95 :h 213 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 308) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'pink))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 384 :y 281 "}, {"role": "assistant", "content": ":w 158 :h 99 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 312 :y 166"}, {"role": "assistant", "content": " :rx 106 :ry 53 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 0.6) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 398 :y 11"}, {"role": "assistant", "content": " :radius 115 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-066\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 8"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 584 :y1 111 :x2 52"}, {"role": "assistant", "content": "0 :y2 105 :stroke 'gray :width 3)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 5 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 553 :y 1"}, {"role": "assistant", "content": "0 :radius 77 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 159 :y 4"}, {"role": "assistant", "content": "2 :radius 50 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 9 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.4 1.4) (rotate 350) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 96 :y 36 "}, {"role": "assistant", "content": ":w 69 :h 70 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-110\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -29 -15) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -21 -39) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 105) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(let [x 38"}, {"role": "assistant", "content": "] (* x 13))"}]}
+{"messages": [{"role": "user", "content": "(if (> 7 51) "}, {"role": "assistant", "content": "'white 'white)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 3 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-056\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80 "}, {"role": "assistant", "content": ":fill (radial ((0 purple) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.7 0.7) (rotate 318) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 209 :y 19"}, {"role": "assistant", "content": "5 :radius 24 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.0) (rotate 212) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 cyan) (0.5 teal) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 blue) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'pink))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 pink) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.5 1.5) (rotate 48) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 105 :y 131 "}, {"role": "assistant", "content": ":w 72 :h 134 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'magenta)\n(add (draw-rect :x 50 "}, {"role": "assistant", "content": ":y 50 :w 100 :h 100 :fill 'red))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 349) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 235 :y 159"}, {"role": "assistant", "content": " :rx 43 :ry 21 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -3 -27) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-026\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 206 :y 120"}, {"role": "assistant", "content": " :rx 50 :ry 25 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(if (> 69 26)"}, {"role": "assistant", "content": " 'navy 'navy)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.6 1.7) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 50 :h 50 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 gray) (1 pink))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 orange) (0.5 purple) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 277 :y 194"}, {"role": "assistant", "content": " :radius 74 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(let [x 37]"}, {"role": "assistant", "content": " (* x 100))"}]}
+{"messages": [{"role": "user", "content": "(let [x 73"}, {"role": "assistant", "content": "] (* x 73))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 yellow) (0.5 purple) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 72 83) "}, {"role": "assistant", "content": "'olive 'olive)"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 584 :y 177 "}, {"role": "assistant", "content": ":w 186 :h 86 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(if (> 85 17) 'm"}, {"role": "assistant", "content": "agenta 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 193 :y 164 :"}, {"role": "assistant", "content": "w 33 :h 211 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(if (> 40 86) '"}, {"role": "assistant", "content": "orange 'orange)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.3 1.3) (rotate 320) "}, {"role": "assistant", "content": "(draw-circle :x 0 :y 0 :radius 30 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 2) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 10 24) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.7 0.7) (rotate 281) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'red)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 white) (1 purple))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 3) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 207 :y 9"}, {"role": "assistant", "content": "9 :radius 96 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'teal)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 503 :y 124"}, {"role": "assistant", "content": " :rx 59 :ry 29 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 306 :y1 29 :x2 423"}, {"role": "assistant", "content": " :y2 -6 :stroke 'yellow :width 3)"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'brown))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(if (> 58 72) 'm"}, {"role": "assistant", "content": "agenta 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'purple)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'yellow))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-079\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 blue) (1 blue))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 251 :y 195 "}, {"role": "assistant", "content": ":w 55 :h 205 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 415 :y 180"}, {"role": "assistant", "content": " :rx 63 :ry 31 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 gray) (1 pink))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 99"}, {"role": "assistant", "content": "] (* x 4))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -5 30) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(let [x 75"}, {"role": "assistant", "content": "] (* x 14))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 navy) (0.5 black) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 568 :y 5"}, {"role": "assistant", "content": "4 :radius 19 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 22 50) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(if (> 14 50)"}, {"role": "assistant", "content": " 'teal 'teal)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 255 :y1 98 :x2 2"}, {"role": "assistant", "content": "39 :y2 93 :stroke 'red :width 3)"}]}
+{"messages": [{"role": "user", "content": "(if (> 69 88) "}, {"role": "assistant", "content": "'white 'white)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -3 20) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 159 :y 158 "}, {"role": "assistant", "content": ":rx 106 :ry 53 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -2 36) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 1.7) (rotate 343) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.9 0.9) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 white) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 556 :y1 57 :x2 479"}, {"role": "assistant", "content": " :y2 105 :stroke 'purple :width 3)"}]}
+{"messages": [{"role": "user", "content": "(let [x 66"}, {"role": "assistant", "content": "] (* x 90))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 1) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 295) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'brown))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 255 :y 134"}, {"role": "assistant", "content": " :radius 82 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'white)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'orange))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 green) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.9 2.0) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 124) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'pink)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'brown))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 577 :y1 163 :x2 48"}, {"role": "assistant", "content": "6 :y2 270 :stroke 'navy :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 354) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 558 :y 18 :w"}, {"role": "assistant", "content": " 191 :h 161 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 453 :y1 195 :x2 444"}, {"role": "assistant", "content": " :y2 120 :stroke 'purple :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 93 :y 279 "}, {"role": "assistant", "content": ":rx 105 :ry 52 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 474 :y 214"}, {"role": "assistant", "content": " :rx 27 :ry 13 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 3 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-004\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 orange) (0.5 navy) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 3]"}, {"role": "assistant", "content": " (* x 30))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 123) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 2 -9) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 orange) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 39 -24) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'gray)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 500 :y 119 "}, {"role": "assistant", "content": ":w 81 :h 241 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-003\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-008\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(let [x 85"}, {"role": "assistant", "content": "] (* x 41))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 189 :y 33"}, {"role": "assistant", "content": "0 :radius 86 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 159) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 152 :y 115 "}, {"role": "assistant", "content": ":w 238 :h 82 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-021\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 494 :y 134 "}, {"role": "assistant", "content": ":w 230 :h 151 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(let [x 35"}, {"role": "assistant", "content": "] (* x 48))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 28 44) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 297) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 319 :y1 91 :x2 26"}, {"role": "assistant", "content": "3 :y2 -8 :stroke 'brown :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 176 :y 199"}, {"role": "assistant", "content": " :rx 100 :ry 50 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 black) (0.5 orange) (1 black))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 150 :y1 331 :x2 10"}, {"role": "assistant", "content": "9 :y2 412 :stroke 'blue :width 3)"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'pink)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'brown))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 317 :y 24"}, {"role": "assistant", "content": "4 :rx 24 :ry 12 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 424 :y 33"}, {"role": "assistant", "content": "2 :radius 96 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.9 1.9) (rotate 315) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 428 :y 354 "}, {"role": "assistant", "content": ":w 157 :h 65 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 412 :y1 196 :x2 466"}, {"role": "assistant", "content": " :y2 272 :stroke 'orange :width 3)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 187 :y 294 :"}, {"role": "assistant", "content": "w 72 :h 155 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 90 :y 266"}, {"role": "assistant", "content": " :radius 21 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 1.5) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 107 :y1 104 :x2 -12"}, {"role": "assistant", "content": " :y2 50 :stroke 'magenta :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 541 :y 15"}, {"role": "assistant", "content": "5 :radius 47 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(let [x 58"}, {"role": "assistant", "content": "] (* x 23))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-104\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 330 :y1 70 :x2 305"}, {"role": "assistant", "content": " :y2 127 :stroke 'orange :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 teal) (1 green))))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.5 0.8) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-119\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 navy) (0.5 gray) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 25"}, {"role": "assistant", "content": "] (* x 17))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 462 :y 15"}, {"role": "assistant", "content": "2 :radius 70 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'teal))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 517 :y 291 :"}, {"role": "assistant", "content": "w 160 :h 58 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 navy) (1 purple))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 88 43) "}, {"role": "assistant", "content": "'green 'green)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 263 :y 82 "}, {"role": "assistant", "content": ":w 54 :h 42 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-048\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'navy)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'teal))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 87 :y 236 "}, {"role": "assistant", "content": ":rx 85 :ry 42 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 314) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 1.1) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 245 :y 136 "}, {"role": "assistant", "content": ":w 147 :h 118 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-116\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.6 1.0) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(let [x 46"}, {"role": "assistant", "content": "] (* x 28))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 238 :y 11 "}, {"role": "assistant", "content": ":rx 53 :ry 26 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 387 :y1 179 :x2 47"}, {"role": "assistant", "content": "0 :y2 289 :stroke 'olive :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 olive) (0.5 black) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 94 :y1 382 :x2 113"}, {"role": "assistant", "content": " :y2 337 :stroke 'orange :width 3)"}]}
+{"messages": [{"role": "user", "content": "(if (> 47 70) '"}, {"role": "assistant", "content": "orange 'orange)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.6 1.6) (rotate 26) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 green) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 161 :y1 130 :x2 8"}, {"role": "assistant", "content": "5 :y2 164 :stroke 'cyan :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.7 1.8) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 151 :y 304"}, {"role": "assistant", "content": " :rx 38 :ry 19 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 0) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 3"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 212 :y 227 :"}, {"role": "assistant", "content": "w 59 :h 169 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 286 :y 325 "}, {"role": "assistant", "content": ":rx 114 :ry 57 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 purple) (0.5 white) (1 purple))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 187 :y 245"}, {"role": "assistant", "content": " :rx 84 :ry 42 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 153 :y 37"}, {"role": "assistant", "content": "8 :radius 38 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 6 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 3) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 494 :y 371"}, {"role": "assistant", "content": " :radius 64 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fi"}, {"role": "assistant", "content": "ll (sweep ((0 teal) (0.5 red) (1 teal))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 navy) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-092\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 blue) (1 gray))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 6"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 353) (draw-ci"}, {"role": "assistant", "content": "rcle :x 0 :y 0 :radius 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 371 :y 13"}, {"role": "assistant", "content": "3 :radius 38 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 151 :y 87 :"}, {"role": "assistant", "content": "w 89 :h 128 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 1) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 4) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 570 :y 268 :"}, {"role": "assistant", "content": "w 81 :h 176 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'purple)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'brown))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 580 :y 12"}, {"role": "assistant", "content": "2 :radius 113 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 506 :y 185 "}, {"role": "assistant", "content": ":w 204 :h 225 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 179 :y 36 :"}, {"role": "assistant", "content": "rx 54 :ry 27 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 white) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 1.2) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 cyan) (0.5 gray) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 14 39) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 cyan) (0.5 black) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 400 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'brown))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 400 :bg 'magenta)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'pink))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 navy) (0.5 brown) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.8 1.8) (rotate 7) (dr"}, {"role": "assistant", "content": "aw-circle :x 0 :y 0 :radius 30 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 44 -15) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 171 :y 242"}, {"role": "assistant", "content": " :rx 107 :ry 53 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 243 :y1 158 :x2 220"}, {"role": "assistant", "content": " :y2 109 :stroke 'yellow :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.5 0.5) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 5 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 566 :y 252"}, {"role": "assistant", "content": " :rx 111 :ry 55 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(if (> 61 17) '"}, {"role": "assistant", "content": "orange 'orange)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 452 :y 105"}, {"role": "assistant", "content": " :rx 99 :ry 49 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'pink))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-018\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 purple) (0.5 red) (1 purple))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 pink) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 105 :y1 384 :x2 20"}, {"role": "assistant", "content": "2 :y2 280 :stroke 'brown :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-005\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 109) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 42 :y 34"}, {"role": "assistant", "content": "8 :radius 113 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 purple) (0.5 yellow) (1 purple))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 436 :y 295 :"}, {"role": "assistant", "content": "w 165 :h 64 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'gray)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'cyan)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'teal))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 477 :y1 298 :x2 54"}, {"role": "assistant", "content": "2 :y2 183 :stroke 'olive :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 339 :y 106 "}, {"role": "assistant", "content": ":w 208 :h 91 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-094\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 280) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'pink))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 565 :y 41"}, {"role": "assistant", "content": " :rx 22 :ry 11 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 473 :y 173 "}, {"role": "assistant", "content": ":rx 20 :ry 10 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 385 :y1 195 :x2 438"}, {"role": "assistant", "content": " :y2 190 :stroke 'purple :width 3)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 7"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 90 :y 322 :w"}, {"role": "assistant", "content": " 127 :h 188 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 168 :y 48"}, {"role": "assistant", "content": " :rx 48 :ry 24 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 5 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 537 :y 15"}, {"role": "assistant", "content": "2 :radius 73 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 3) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 0.8) (rotate 313) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 5) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-112\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 156 :y1 299 :x2 225"}, {"role": "assistant", "content": " :y2 341 :stroke 'purple :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-022\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 36 :y 169"}, {"role": "assistant", "content": " :rx 63 :ry 31 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 1.1) (rotate 294) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 white) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 1.1) (rotate 132) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -7 -40) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 33) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 teal) (1 blue))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-115\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-114\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 400 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 263 :y1 162 :x2 36"}, {"role": "assistant", "content": "3 :y2 251 :stroke 'brown :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 405 :y 183"}, {"role": "assistant", "content": " :radius 103 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-085\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'navy)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'orange))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 427 :y 57 "}, {"role": "assistant", "content": ":rx 29 :ry 14 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(if (> 38 47)"}, {"role": "assistant", "content": " 'teal 'teal)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-074\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [x 61"}, {"role": "assistant", "content": "] (* x 63))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 319 :y 25"}, {"role": "assistant", "content": "7 :radius 118 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 320 :y 15"}, {"role": "assistant", "content": "0 :radius 60 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(let [x 16"}, {"role": "assistant", "content": "] (* x 51))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 66) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 pink) (1 red))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 120) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(if (> 27 89) "}, {"role": "assistant", "content": "'white 'white)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 393 :y 230"}, {"role": "assistant", "content": " :rx 82 :ry 41 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 368 :y 124 "}, {"role": "assistant", "content": ":w 196 :h 47 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 513 :y1 222 :x2 43"}, {"role": "assistant", "content": "5 :y2 123 :stroke 'white :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.3 1.3) (rotate 27) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'brown))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 241 :y 163"}, {"role": "assistant", "content": " :rx 25 :ry 12 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 350 :y 78 "}, {"role": "assistant", "content": ":w 41 :h 120 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 132 :y 30"}, {"role": "assistant", "content": "1 :radius 91 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 teal) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 yellow) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 1.7) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-055\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'black))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 orange) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 600 :bg 'navy)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 36 :y 386 "}, {"role": "assistant", "content": ":w 77 :h 157 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(if (> 54 84) '"}, {"role": "assistant", "content": "orange 'orange)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 black) (0.5 yellow) (1 black))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 88 45) '"}, {"role": "assistant", "content": "purple 'purple)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-037\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 280 :y 322 "}, {"role": "assistant", "content": ":w 153 :h 79 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 270 :y 24"}, {"role": "assistant", "content": "5 :radius 16 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'blue)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'pink))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 272 :y1 198 :x2 351"}, {"role": "assistant", "content": " :y2 287 :stroke 'yellow :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-035\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 9 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 547 :y1 173 :x2 503"}, {"role": "assistant", "content": " :y2 149 :stroke 'purple :width 3)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 9 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80 "}, {"role": "assistant", "content": ":fill (radial ((0 purple) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 9"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 294 :y 225"}, {"role": "assistant", "content": " :rx 25 :ry 12 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 536 :y 10 :"}, {"role": "assistant", "content": "w 198 :h 168 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'brown)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 9"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 5) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.7) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 brown) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 241 :y 277 :"}, {"role": "assistant", "content": "w 127 :h 145 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-002\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 357) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'red)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'pink))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 104 :y 204 "}, {"role": "assistant", "content": ":w 54 :h 121 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 420 :y 278 "}, {"role": "assistant", "content": ":w 50 :h 131 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -5 36) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 blue) (0.5 white) (1 blue))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 6"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 245 :y1 311 :x2 18"}, {"role": "assistant", "content": "3 :y2 208 :stroke 'blue :width 3)"}]}
+{"messages": [{"role": "user", "content": "(let [x 46"}, {"role": "assistant", "content": "] (* x 65))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-089\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 8) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 496 :y1 240 :x2 57"}, {"role": "assistant", "content": "2 :y2 319 :stroke 'navy :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fi"}, {"role": "assistant", "content": "ll (sweep ((0 red) (0.5 green) (1 red))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 283 :y 178"}, {"role": "assistant", "content": " :rx 107 :ry 53 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 529 :y1 269 :x2 42"}, {"role": "assistant", "content": "0 :y2 311 :stroke 'white :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 4) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 3 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 583 :y 218 :w"}, {"role": "assistant", "content": " 188 :h 221 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 185 :y 326 "}, {"role": "assistant", "content": ":rx 103 :ry 51 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 magenta) (0.5 green) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 39 :y 102"}, {"role": "assistant", "content": " :radius 112 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 yellow) (0.5 magenta) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 magenta) (0.5 pink) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 1.1) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-023\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 183 :y 347 "}, {"role": "assistant", "content": ":w 51 :h 102 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.6 0.6) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.2 1.2) (rotate 178) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 16 18) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'pink))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 431 :y 16 "}, {"role": "assistant", "content": ":w 34 :h 165 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 173 :y 17"}, {"role": "assistant", "content": "7 :radius 55 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.7 2.0) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 47) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.0) (rotate 195) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-111\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 510 :y 138 "}, {"role": "assistant", "content": ":w 246 :h 43 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 121) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 9"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -40 21) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 349 :y1 61 :x2 232"}, {"role": "assistant", "content": " :y2 125 :stroke 'black :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-101\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.8 1.8) (rotate 264) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 0.8) (rotate 47) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 266) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 6"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -26 -8) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 371 :y 324 "}, {"role": "assistant", "content": ":w 141 :h 100 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 yellow) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-109\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-036\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(if (> 76 65) '"}, {"role": "assistant", "content": "orange 'orange)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 pink) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.4) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'teal)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -47 -20) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'gray))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 368 :y 168 "}, {"role": "assistant", "content": ":w 197 :h 208 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 600 :bg 'gray)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'olive))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 teal) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 400 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [x 97"}, {"role": "assistant", "content": "] (* x 71))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 553 :y 18"}, {"role": "assistant", "content": "6 :radius 85 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-015\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 17 :y 114 :"}, {"role": "assistant", "content": "rx 113 :ry 56 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 331 :y1 233 :x2 44"}, {"role": "assistant", "content": "1 :y2 260 :stroke 'pink :width 3)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 3 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 10 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 185 :y 283 "}, {"role": "assistant", "content": ":w 216 :h 92 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 orange) (1 black))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 27 68) 'm"}, {"role": "assistant", "content": "agenta 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 416 :y1 177 :x2 42"}, {"role": "assistant", "content": "1 :y2 115 :stroke 'black :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill (s"}, {"role": "assistant", "content": "weep ((0 magenta) (0.5 orange) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 37 98) "}, {"role": "assistant", "content": "'black 'black)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 1.1) (rotate 25) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 151) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 147 :y 145 "}, {"role": "assistant", "content": ":w 216 :h 123 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.4 1.4) (rotate 105) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-019\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.5 0.6) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 137 :y 275 :"}, {"role": "assistant", "content": "w 69 :h 107 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 74) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 yellow) (0.5 magenta) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 76) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(if (> 14 97)"}, {"role": "assistant", "content": " 'gray 'gray)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 232 :y 38 :"}, {"role": "assistant", "content": "rx 52 :ry 26 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-118\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 324 :y1 132 :x2 22"}, {"role": "assistant", "content": "5 :y2 199 :stroke 'green :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 342 :y 207"}, {"role": "assistant", "content": " :rx 67 :ry 33 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 490 :y 109"}, {"role": "assistant", "content": " :rx 88 :ry 44 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 black) (1 black))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 23 61) "}, {"role": "assistant", "content": "'brown 'brown)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(if (> 82 73) '"}, {"role": "assistant", "content": "yellow 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 5 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 purple) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 415 :y 150 "}, {"role": "assistant", "content": ":w 32 :h 174 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 338 :y 131 :"}, {"role": "assistant", "content": "w 107 :h 66 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 161 :y 345 "}, {"role": "assistant", "content": ":rx 111 :ry 55 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'pink)\n(add (draw-rect :x 50 :y 5"}, {"role": "assistant", "content": "0 :w 100 :h 100 :fill 'magenta))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'orange)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 magenta) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 olive) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 466 :y 119"}, {"role": "assistant", "content": " :radius 103 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(if (> 69 71) "}, {"role": "assistant", "content": "'green 'green)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'purple)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'olive))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -15 29) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'teal)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(if (> 49 6)"}, {"role": "assistant", "content": " 'gray 'gray)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 43 17) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.4 1.9) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'brown))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 400 :bg 'blue)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'black))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(if (> 33 13)"}, {"role": "assistant", "content": " 'cyan 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'pink)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fi"}, {"role": "assistant", "content": "ll (sweep ((0 cyan) (0.5 red) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-071\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 navy) (0.5 navy) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 283 :y1 91 :x2 38"}, {"role": "assistant", "content": "6 :y2 -20 :stroke 'pink :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 pink) (1 green))))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 6 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 purple) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-107\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'blue)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'purple))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 121 :y1 137 :x2 36"}, {"role": "assistant", "content": " :y2 125 :stroke 'black :width 3)"}]}
+{"messages": [{"role": "user", "content": "(let [x 30"}, {"role": "assistant", "content": "] (* x 78))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 gray) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-087\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-073\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 yellow) (1 teal))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 588 :y 339 "}, {"role": "assistant", "content": ":w 192 :h 189 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(let [x 75"}, {"role": "assistant", "content": "] (* x 76))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-058\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 73 :y 240 :"}, {"role": "assistant", "content": "w 56 :h 237 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'yellow)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'yellow))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 226) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 435 :y1 369 :x2 51"}, {"role": "assistant", "content": "0 :y2 312 :stroke 'cyan :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-053\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.5 1.5) (rotate 16) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 46) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 464 :y 47 :"}, {"role": "assistant", "content": "w 50 :h 112 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 green) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'brown)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'orange))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 111 :y 375 :"}, {"role": "assistant", "content": "w 196 :h 115 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 475 :y 5"}, {"role": "assistant", "content": "6 :radius 97 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 red) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 600 :bg 'purple)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 520 :y1 167 :x2 52"}, {"role": "assistant", "content": "9 :y2 164 :stroke 'pink :width 3)"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 blue) (0.5 gray) (1 blue))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 440 :y 20"}, {"role": "assistant", "content": "1 :radius 63 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80 "}, {"role": "assistant", "content": ":fill (radial ((0 magenta) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 196 :y1 35 :x2 19"}, {"role": "assistant", "content": "2 :y2 -2 :stroke 'cyan :width 3)"}]}
+{"messages": [{"role": "user", "content": "(let [x 72"}, {"role": "assistant", "content": "] (* x 99))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 400 :bg 'pink)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'pink))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [x 83"}, {"role": "assistant", "content": "] (* x 87))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 356 :y1 357 :x2 25"}, {"role": "assistant", "content": "2 :y2 321 :stroke 'teal :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-097\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 553 :y 120"}, {"role": "assistant", "content": " :rx 73 :ry 36 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 155 :y1 188 :x2 16"}, {"role": "assistant", "content": "8 :y2 191 :stroke 'cyan :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'orange)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'red))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-049\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(if (> 26 83) "}, {"role": "assistant", "content": "'black 'black)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-091\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 purple) (1 blue))))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 3"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 gray) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 307 :y 163 "}, {"role": "assistant", "content": ":rx 106 :ry 53 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -13 4) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 16 :y 91 "}, {"role": "assistant", "content": ":rx 58 :ry 29 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 37 :y 315 :"}, {"role": "assistant", "content": "rx 98 :ry 49 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-016\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 magenta) (0.5 green) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 0.9) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-029\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(if (> 18 60) "}, {"role": "assistant", "content": "'green 'green)"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 34) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'magenta)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 7"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 pink) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.2 1.2) (rotate 69) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'magenta)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'olive))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 olive) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 137 :y 9"}, {"role": "assistant", "content": "0 :radius 15 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 131 :y 248 "}, {"role": "assistant", "content": ":w 108 :h 70 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-038\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 green) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 351) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 571 :y 37"}, {"role": "assistant", "content": "4 :radius 91 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-001\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 blue) (1 cyan))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 17 79)"}, {"role": "assistant", "content": " 'gray 'gray)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 3"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(if (> 46 23) '"}, {"role": "assistant", "content": "orange 'orange)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 198 :y1 36 :x2 288"}, {"role": "assistant", "content": " :y2 -68 :stroke 'yellow :width 3)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'red)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'teal))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 10 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-057\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(if (> 1 41) 'm"}, {"role": "assistant", "content": "agenta 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 308 :y 270 "}, {"role": "assistant", "content": ":w 210 :h 99 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(if (> 5 79) 'm"}, {"role": "assistant", "content": "agenta 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.5 1.9) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 107 :y1 79 :x2 57"}, {"role": "assistant", "content": " :y2 180 :stroke 'blue :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 408 :y 182 "}, {"role": "assistant", "content": ":w 201 :h 203 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-075\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 3) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-078\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.6 0.7) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 olive) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-090\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 teal) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-120\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-051\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 5 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 519 :y 230 :"}, {"role": "assistant", "content": "w 74 :h 63 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 olive) (0.5 green) (1 olive))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-013\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 261) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'pink))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 84 :y1 243 :x2 14"}, {"role": "assistant", "content": "7 :y2 301 :stroke 'cyan :width 3)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.4) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 50 :h 50 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 220 :y 37"}, {"role": "assistant", "content": "7 :radius 26 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 163 :y1 290 :x2 7"}, {"role": "assistant", "content": "1 :y2 368 :stroke 'gray :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 42 -9) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [x 2]"}, {"role": "assistant", "content": " (* x 71))"}]}
+{"messages": [{"role": "user", "content": "(let [x 98"}, {"role": "assistant", "content": "] (* x 67))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 449 :y1 303 :x2 40"}, {"role": "assistant", "content": "3 :y2 212 :stroke 'gray :width 3)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 green) (1 blue))))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 600 :bg 'cyan)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'gray))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [x 46"}, {"role": "assistant", "content": "] (* x 91))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 416 :y 132 :"}, {"role": "assistant", "content": "w 171 :h 112 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-093\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 340 :y 319 "}, {"role": "assistant", "content": ":rx 26 :ry 13 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'black)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.9 0.9) (rotate 258) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 150) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 549 :y1 57 :x2 43"}, {"role": "assistant", "content": "3 :y2 29 :stroke 'brown :width 3)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 white) (0.5 white) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 105 :y 160 :"}, {"role": "assistant", "content": "w 86 :h 133 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-020\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(let [x 72"}, {"role": "assistant", "content": "] (* x 97))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.9 0.9) (rotate 200) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(let [x 68"}, {"role": "assistant", "content": "] (* x 2))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 6"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 0.7) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'magenta)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 349 :y 149 "}, {"role": "assistant", "content": ":w 61 :h 234 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 386 :y 32"}, {"role": "assistant", "content": "4 :radius 32 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'teal)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.8 1.8) (rotate 232) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 222 :y 310"}, {"role": "assistant", "content": " :rx 120 :ry 60 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 brown) (0.5 magenta) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 99"}, {"role": "assistant", "content": "] (* x 73))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 112 :y1 237 :x2 "}, {"role": "assistant", "content": "3 :y2 200 :stroke 'red :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 574 :y 337 "}, {"role": "assistant", "content": ":rx 113 :ry 56 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 318 :y1 217 :x2 27"}, {"role": "assistant", "content": "1 :y2 150 :stroke 'olive :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-059\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.5 1.5) (rotate 184) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'olive)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [x 2]"}, {"role": "assistant", "content": " (* x 32))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 161 :y 315 "}, {"role": "assistant", "content": ":rx 33 :ry 16 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 pink) (0.5 olive) (1 pink))))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 5 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 178 :y 389 :"}, {"role": "assistant", "content": "w 92 :h 162 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 493 :y1 61 :x2 51"}, {"role": "assistant", "content": "3 :y2 178 :stroke 'red :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 58 :y 132 "}, {"role": "assistant", "content": ":rx 116 :ry 58 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 80 :y 251 :"}, {"role": "assistant", "content": "w 38 :h 103 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 green) (0.5 white) (1 green))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 478 :y 326"}, {"role": "assistant", "content": " :radius 101 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 7 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.9 1.5) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'brown))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 290 :y1 157 :x2 39"}, {"role": "assistant", "content": "9 :y2 138 :stroke 'pink :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.7 1.6) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 9 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -44 9) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(let [x 62"}, {"role": "assistant", "content": "] (* x 63))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'navy))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 6"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 56) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'yellow))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 10 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(defmacro twice [expr] "}, {"role": "assistant", "content": "(list 'begin expr expr))"}]}
+{"messages": [{"role": "user", "content": "(let [x 97"}, {"role": "assistant", "content": "] (* x 76))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 186 :y1 375 :x2 23"}, {"role": "assistant", "content": "6 :y2 343 :stroke 'teal :width 3)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'gray)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'yellow))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.7 1.0) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 50 :h 50 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-010\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(let [x 43"}, {"role": "assistant", "content": "] (* x 1))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 5) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(let [x 41"}, {"role": "assistant", "content": "] (* x 18))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-083\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -10 48) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.6 1.8) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(if (> 74 30)"}, {"role": "assistant", "content": " 'navy 'navy)"}]}
+{"messages": [{"role": "user", "content": "(if (> 9 40)"}, {"role": "assistant", "content": " 'pink 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 cyan) (1 gray))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 555 :y 74 "}, {"role": "assistant", "content": ":rx 75 :ry 37 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 315 :y 337 :"}, {"role": "assistant", "content": "w 159 :h 185 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'cyan)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'navy))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 149 :y 163 "}, {"role": "assistant", "content": ":w 112 :h 184 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 30 :y 328"}, {"role": "assistant", "content": " :radius 31 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'orange)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'navy))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 348 :y 329 :"}, {"role": "assistant", "content": "w 110 :h 199 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-095\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 magenta) (1 red))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 1.1) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-067\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 153) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'pink))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 7"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(if (> 36 63) '"}, {"role": "assistant", "content": "yellow 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-028\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 teal) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'yellow)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 190 :y 28"}, {"role": "assistant", "content": " :radius 115 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.8 1.1) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.6) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 371 :y 34 "}, {"role": "assistant", "content": ":rx 78 :ry 39 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 497 :y 254 "}, {"role": "assistant", "content": ":rx 111 :ry 55 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-054\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-025\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 303 :y1 49 :x2 30"}, {"role": "assistant", "content": "1 :y2 77 :stroke 'pink :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 287 :y1 33 :x2 21"}, {"role": "assistant", "content": "2 :y2 150 :stroke 'blue :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 4) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.8 0.7) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 139 :y 3"}, {"role": "assistant", "content": "36 :radius 28 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80 "}, {"role": "assistant", "content": ":fill (radial ((0 magenta) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-009\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(if (> 14 52)"}, {"role": "assistant", "content": " 'gray 'gray)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 205 :y 31"}, {"role": "assistant", "content": "6 :radius 32 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'white)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'magenta))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 8"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 46 -32) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'purple))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 3 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.6 1.3) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 1.7) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'teal))"}]}
+{"messages": [{"role": "user", "content": "(let [x 2]"}, {"role": "assistant", "content": " (* x 83))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 green) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 cyan) (1 purple))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -33 -35) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 3"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-105\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'yellow)\n(add (draw-rect :x 50 :"}, {"role": "assistant", "content": "y 50 :w 100 :h 100 :fill 'teal))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 18) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 167 :y 93 "}, {"role": "assistant", "content": ":radius 103 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(let [x 23"}, {"role": "assistant", "content": "] (* x 83))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 462 :y1 186 :x2 51"}, {"role": "assistant", "content": "8 :y2 130 :stroke 'gray :width 3)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 43 11) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(let [x 41"}, {"role": "assistant", "content": "] (* x 53))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 126 :y 281"}, {"role": "assistant", "content": " :radius 114 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 0.7) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 8 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 143 :y 29"}, {"role": "assistant", "content": "4 :radius 86 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.4 1.0) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'brown)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'yellow))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 388 :y 15"}, {"role": "assistant", "content": "5 :radius 84 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(if (> 7 50) "}, {"role": "assistant", "content": "'black 'black)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 9"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 2.0 2.0) (rotate 304) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.0 1.0) (rotate 112) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 173 :y 35"}, {"role": "assistant", "content": "8 :radius 23 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 cyan) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-033\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 328) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 43 :y 128 "}, {"role": "assistant", "content": ":rx 51 :ry 25 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.6 0.7) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 228 :y 254 :"}, {"role": "assistant", "content": "w 49 :h 63 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(let [x 74"}, {"role": "assistant", "content": "] (* x 98))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-050\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'navy)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-061\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(if (> 39 54) '"}, {"role": "assistant", "content": "yellow 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(let [x 35"}, {"role": "assistant", "content": "] (* x 69))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'black)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 20 :y 60 :w"}, {"role": "assistant", "content": " 96 :h 86 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 566 :y 278"}, {"role": "assistant", "content": " :rx 79 :ry 39 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-086\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'olive)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'teal))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 12 -47) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 7 0) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(if (> 23 5)"}, {"role": "assistant", "content": " 'gray 'gray)"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 467 :y1 316 :x2 536"}, {"role": "assistant", "content": " :y2 207 :stroke 'magenta :width 3)"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 0) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 19 -34) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'cyan))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 83 :y 21"}, {"role": "assistant", "content": "3 :radius 20 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(if (> 58 40) "}, {"role": "assistant", "content": "'black 'black)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 88 :y 303"}, {"role": "assistant", "content": " :rx 61 :ry 30 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'navy)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'red))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [x 38"}, {"role": "assistant", "content": "] (* x 34))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fil"}, {"role": "assistant", "content": "l (sweep ((0 navy) (0.5 pink) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(let [x 58"}, {"role": "assistant", "content": "] (* x 41))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-032\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.8 0.8) (rotate 196) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'olive))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 173 :y 25"}, {"role": "assistant", "content": " :radius 92 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 130 :y 131 "}, {"role": "assistant", "content": ":rx 109 :ry 54 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 4"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-098\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 258 :y 62 :w"}, {"role": "assistant", "content": " 208 :h 227 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 3"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(filter (fn [x] (> x 5"}, {"role": "assistant", "content": ")) (list 1 6 2 7 3 8))"}]}
+{"messages": [{"role": "user", "content": "(let [x 62"}, {"role": "assistant", "content": "] (* x 70))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'brown))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(if (> 83 79) 'm"}, {"role": "assistant", "content": "agenta 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(let [x 49"}, {"role": "assistant", "content": "] (* x 16))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 74 :y 305 "}, {"role": "assistant", "content": ":rx 83 :ry 41 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 71 :y 322"}, {"role": "assistant", "content": " :radius 112 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.2 1.6) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'brown))"}]}
+{"messages": [{"role": "user", "content": "(try (parse-number 'not-a"}, {"role": "assistant", "content": "-number) (catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 25 30) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 298) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'navy))"}]}
+{"messages": [{"role": "user", "content": "(if (> 22 99"}, {"role": "assistant", "content": ") 'red 'red)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 171 :y 39 :"}, {"role": "assistant", "content": "w 160 :h 50 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(if (> 36 11) "}, {"role": "assistant", "content": "'olive 'olive)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 brown) (1 pink))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 48 49) "}, {"role": "assistant", "content": "'brown 'brown)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 orange) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-102\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 red) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(if (> 79 26) '"}, {"role": "assistant", "content": "purple 'purple)"}]}
+{"messages": [{"role": "user", "content": "(if (> 53 34)"}, {"role": "assistant", "content": " 'pink 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 398 :y 182"}, {"role": "assistant", "content": " :radius 56 :fill 'orange)"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate -50 -35) (dra"}, {"role": "assistant", "content": "w-rect :x 0 :y 0 :w 60 :h 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 482 :y 372 "}, {"role": "assistant", "content": ":rx 117 :ry 58 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.2 1.2) (rotate 107) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'brown))"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 10"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 600 :bg 'white)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 8"}, {"role": "assistant", "content": "0 :fill (radial ((0 blue) (1 teal))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 506 :y1 72 :x2 567"}, {"role": "assistant", "content": " :y2 -8 :stroke 'magenta :width 3)"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 600 :bg 'magenta)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'purple))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 13 -31) (draw"}, {"role": "assistant", "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'red))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 brown) (1 blue))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 520 :y 33"}, {"role": "assistant", "content": "0 :radius 21 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 146 :y1 344 :x2 163"}, {"role": "assistant", "content": " :y2 324 :stroke 'orange :width 3)"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-065\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(reduce + 0 (l"}, {"role": "assistant", "content": "ist 1 2 3 4 5))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 288 :y 154"}, {"role": "assistant", "content": " :rx 106 :ry 53 :fill 'teal)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 145 :y 137 "}, {"role": "assistant", "content": ":rx 56 :ry 28 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 5) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-063\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 4 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 152 :y 3"}, {"role": "assistant", "content": "71 :radius 93 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 600 :bg 'cyan)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'cyan))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 orange) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 397 :y 50"}, {"role": "assistant", "content": " :radius 95 :fill 'brown)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 1.1) (rotate 196) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 0.6 1.5) (draw-re"}, {"role": "assistant", "content": "ct :x 0 :y 0 :w 50 :h 50 :fill 'magenta))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'teal)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'blue))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-045\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 330) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'green)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'olive))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 15 :y 167"}, {"role": "assistant", "content": " :radius 112 :fill 'navy)"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80 "}, {"role": "assistant", "content": ":fill (radial ((0 purple) (1 black))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-096\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :f"}, {"role": "assistant", "content": "ill (linear ((0 magenta) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 300 :bg 'red)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'green))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 377 :y 1"}, {"role": "assistant", "content": "4 :radius 39 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 25 :y 118 "}, {"role": "assistant", "content": ":rx 30 :ry 15 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 470 :y 19"}, {"role": "assistant", "content": "9 :radius 107 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 175) (draw-circ"}, {"role": "assistant", "content": "le :x 0 :y 0 :radius 40 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 361 :y 71 "}, {"role": "assistant", "content": ":radius 103 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-062\n  (defn greet [name]"}, {"role": "assistant", "content": " (str 'hello ' name))\n  (export greet))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 565 :y 24"}, {"role": "assistant", "content": "8 :radius 41 :fill 'gray)"}]}
+{"messages": [{"role": "user", "content": "(define (fib n) (if (< n 2) n ("}, {"role": "assistant", "content": "+ (fib (- n 1)) (fib (- n 2)))))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 300 :bg 'blue)\n(add (draw-rect :x 50 :y 5"}, {"role": "assistant", "content": "0 :w 100 :h 100 :fill 'magenta))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 8"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill "}, {"role": "assistant", "content": "(sweep ((0 orange) (0.5 teal) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 582 :y 202"}, {"role": "assistant", "content": " :radius 57 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 5"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 564 :y 28"}, {"role": "assistant", "content": " :radius 45 :fill 'olive)"}]}
+{"messages": [{"role": "user", "content": "(if (> 34 92) "}, {"role": "assistant", "content": "'green 'green)"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 brown) (1 navy))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.6 1.6) (rotate 315) ("}, {"role": "assistant", "content": "draw-circle :x 0 :y 0 :radius 30 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 15"}, {"role": "assistant", "content": "0 :fill (linear ((0 red) (1 red))))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 291 :y 235 "}, {"role": "assistant", "content": ":rx 51 :ry 25 :fill 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 "}, {"role": "assistant", "content": ":fill (linear ((0 orange) (1 white))))"}]}
+{"messages": [{"role": "user", "content": "(try (/ 1 2) (c"}, {"role": "assistant", "content": "atch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 87 :y1 363 :x2 116"}, {"role": "assistant", "content": " :y2 384 :stroke 'brown :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 87 :y 100 "}, {"role": "assistant", "content": ":rx 78 :ry 39 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 1.1 1.1) (rotate 228) (d"}, {"role": "assistant", "content": "raw-circle :x 0 :y 0 :radius 30 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 600 :bg 'teal)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'black))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 396 :y 4"}, {"role": "assistant", "content": "7 :radius 76 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 590 :y 209 "}, {"role": "assistant", "content": ":w 203 :h 168 :fill 'pink)"}]}
+{"messages": [{"role": "user", "content": "(dotimes (i 3"}, {"role": "assistant", "content": ") (println i))"}]}
+{"messages": [{"role": "user", "content": "(let [x 55"}, {"role": "assistant", "content": "] (* x 2))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill (s"}, {"role": "assistant", "content": "weep ((0 magenta) (0.5 orange) (1 magenta))))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 372 :y1 146 :x2 35"}, {"role": "assistant", "content": "5 :y2 143 :stroke 'brown :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill"}, {"role": "assistant", "content": " (sweep ((0 gray) (0.5 purple) (1 gray))))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (rotate 342) (draw-cir"}, {"role": "assistant", "content": "cle :x 0 :y 0 :radius 40 :fill 'blue))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (scale 2.0 1.4) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 50 :h 50 :fill 'black))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 215 :y 81 "}, {"role": "assistant", "content": ":w 90 :h 232 :fill 'red)"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(let [x 63"}, {"role": "assistant", "content": "] (* x 74))"}]}
+{"messages": [{"role": "user", "content": "(canvas 600 400 :bg 'yellow)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'white))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 teal) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 522 :y 87"}, {"role": "assistant", "content": " :radius 76 :fill 'yellow)"}]}
+{"messages": [{"role": "user", "content": "(canvas 400 300 :bg 'olive)\n(add (draw-rect :x 50 :y"}, {"role": "assistant", "content": " 50 :w 100 :h 100 :fill 'black))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(let [x 66]"}, {"role": "assistant", "content": " (* x 100))"}]}
+{"messages": [{"role": "user", "content": "(let [v (make-vector 5 0)] (vect"}, {"role": "assistant", "content": "or-set! v 0 42) (vector-get v 0))"}]}
+{"messages": [{"role": "user", "content": "(try (car (list)) ("}, {"role": "assistant", "content": "catch (_ e) 'empty))"}]}
+{"messages": [{"role": "user", "content": "(if (> 22 49) '"}, {"role": "assistant", "content": "orange 'orange)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 30 18) (draw-r"}, {"role": "assistant", "content": "ect :x 0 :y 0 :w 60 :h 40 :fill 'orange))"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150"}, {"role": "assistant", "content": " :fill (linear ((0 pink) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(defmodule util-012\n  (defn square [x] (* x x))\n "}, {"role": "assistant", "content": " (defn cube [x] (* x x x))\n  (export square cube))"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 476 :y 201"}, {"role": "assistant", "content": " :rx 96 :ry 48 :fill 'white)"}]}
+{"messages": [{"role": "user", "content": "(let [x 14"}, {"role": "assistant", "content": "] (* x 73))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}
+{"messages": [{"role": "user", "content": "(if (> 15 13) 'm"}, {"role": "assistant", "content": "agenta 'magenta)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 85 :y 52 :"}, {"role": "assistant", "content": "w 98 :h 69 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 33 12) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'green))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80"}, {"role": "assistant", "content": " :fill (radial ((0 yellow) (1 gray))))"}]}
+{"messages": [{"role": "user", "content": "(try (+ 1 'abc) "}, {"role": "assistant", "content": "(catch (_ e) 0))"}]}
+{"messages": [{"role": "user", "content": "(defmodule mod-070\n  (defn doubl"}, {"role": "assistant", "content": "e [x] (* x 2))\n  (export double))"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 545 :y1 171 :x2 48"}, {"role": "assistant", "content": "6 :y2 118 :stroke 'teal :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 59 :y1 13 :x2 -44 "}, {"role": "assistant", "content": ":y2 74 :stroke 'magenta :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 438 :y1 288 :x2 34"}, {"role": "assistant", "content": "5 :y2 364 :stroke 'green :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 565 :y 3"}, {"role": "assistant", "content": "1 :radius 71 :fill 'cyan)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 253 :y1 237 :x2 19"}, {"role": "assistant", "content": "2 :y2 253 :stroke 'black :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 128 :y 14"}, {"role": "assistant", "content": "3 :radius 48 :fill 'blue)"}]}
+{"messages": [{"role": "user", "content": "(draw-line :x1 117 :y1 92 :x2 70"}, {"role": "assistant", "content": " :y2 141 :stroke 'white :width 3)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 purple) (1 orange))))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 143 :y 336"}, {"role": "assistant", "content": " :radius 109 :fill 'black)"}]}
+{"messages": [{"role": "user", "content": "(draw-ellipse :x 256 :y 125 "}, {"role": "assistant", "content": ":rx 105 :ry 52 :fill 'purple)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :"}, {"role": "assistant", "content": "fill (linear ((0 magenta) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(let [m (hash-map 'a 1 'b 2)"}, {"role": "assistant", "content": "] (assoc m 'c 3) (get m 'c))"}]}
+{"messages": [{"role": "user", "content": "(canvas 800 400 :bg 'teal)\n(add (draw-rect :x 50 :y "}, {"role": "assistant", "content": "50 :w 100 :h 100 :fill 'purple))\n(render 'output.png)"}]}
+{"messages": [{"role": "user", "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill ("}, {"role": "assistant", "content": "sweep ((0 yellow) (0.5 yellow) (1 yellow))))"}]}
+{"messages": [{"role": "user", "content": "(with-transform (translate 26 -27) (draw-"}, {"role": "assistant", "content": "rect :x 0 :y 0 :w 60 :h 40 :fill 'white))"}]}
+{"messages": [{"role": "user", "content": "(for [i 0 9 1] ("}, {"role": "assistant", "content": "println (* i i)))"}]}
+{"messages": [{"role": "user", "content": "(let [x 29"}, {"role": "assistant", "content": "] (* x 89))"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 139 :y 38"}, {"role": "assistant", "content": "9 :radius 29 :fill 'green)"}]}
+{"messages": [{"role": "user", "content": "(draw-circle :x 200 :y 200 :radius 80 "}, {"role": "assistant", "content": ":fill (radial ((0 purple) (1 brown))))"}]}
+{"messages": [{"role": "user", "content": "(try (nth (list 1 2) "}, {"role": "assistant", "content": "10) (catch (_ e) -1))"}]}

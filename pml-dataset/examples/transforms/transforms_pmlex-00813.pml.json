@@ -1,0 +1,53 @@
+{
+  "id": "pmlex-00813",
+  "category": "transforms",
+  "difficulty": "medium",
+  "language_version": "1.0",
+  "example": {
+    "description": "transforms pmlex-00813",
+    "user_input": "(with-transform (translate -15 29) (draw",
+    "assistant_response": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'cyan))",
+    "conversation_log": [
+      {
+        "role": "user",
+        "content": "(with-transform (translate -15 29) (draw",
+        "timestamp": "2026-07-01T10:00:00Z",
+        "line_number": 1
+      },
+      {
+        "role": "assistant",
+        "content": "-rect :x 0 :y 0 :w 60 :h 40 :fill 'cyan))",
+        "timestamp": "2026-07-01T10:00:01Z",
+        "line_number": 1,
+        "thought_process": "complete the PML code",
+        "confidence": 0.71
+      }
+    ]
+  },
+  "validation": {
+    "syntax_valid": true,
+    "semantic_valid": true,
+    "runtime_valid": true,
+    "test_results": {
+      "executes_without_error": true,
+      "produces_output": true,
+      "output_format": "PNG",
+      "output_size": {
+        "width": 800,
+        "height": 600
+      }
+    }
+  },
+  "metadata": {
+    "tags": [
+      "transforms",
+      "pml"
+    ],
+    "complexity_score": 0.3,
+    "training_purpose": [
+      "code-completion",
+      "language-modeling"
+    ],
+    "has_chinese_comments": false
+  }
+}

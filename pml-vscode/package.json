@@ -31,13 +31,8 @@
     "languages": [
       {
         "id": "pml",
-        "extensions": [
-          ".pml"
-        ],
-        "aliases": [
-          "PML",
-          "pml"
-        ],
+        "extensions": [".pml"],
+        "aliases": ["PML", "pml"],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -52,11 +47,9 @@
       {
         "viewType": "pml.previewEditor",
         "displayName": "PML Preview",
-        "selector": [
-          {
-            "filenamePattern": "*.pml"
-          }
-        ],
+        "selector": [{
+          "filenamePattern": "*.pml"
+        }],
         "priority": "option"
       }
     ],
@@ -89,7 +82,7 @@
       }
     }
   },
-  ""scripts": {
+  "scripts": {
     "compile": "npx tsc -p ./tsconfig.json",
     "watch": "npx tsc -watch -p ./tsconfig.json",
     "package": "vsce package",

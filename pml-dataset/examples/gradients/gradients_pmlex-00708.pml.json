@@ -1,0 +1,53 @@
+{
+  "id": "pmlex-00708",
+  "category": "gradients",
+  "difficulty": "medium",
+  "language_version": "1.0",
+  "example": {
+    "description": "gradients pmlex-00708",
+    "user_input": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill",
+    "assistant_response": " (sweep ((0 white) (0.5 white) (1 white))))",
+    "conversation_log": [
+      {
+        "role": "user",
+        "content": "(draw-rect :x 50 :y 50 :w 200 :h 150 :fill",
+        "timestamp": "2026-07-01T10:00:00Z",
+        "line_number": 1
+      },
+      {
+        "role": "assistant",
+        "content": " (sweep ((0 white) (0.5 white) (1 white))))",
+        "timestamp": "2026-07-01T10:00:01Z",
+        "line_number": 1,
+        "thought_process": "complete the PML code",
+        "confidence": 0.79
+      }
+    ]
+  },
+  "validation": {
+    "syntax_valid": true,
+    "semantic_valid": true,
+    "runtime_valid": true,
+    "test_results": {
+      "executes_without_error": true,
+      "produces_output": true,
+      "output_format": "PNG",
+      "output_size": {
+        "width": 800,
+        "height": 600
+      }
+    }
+  },
+  "metadata": {
+    "tags": [
+      "gradients",
+      "pml"
+    ],
+    "complexity_score": 0.74,
+    "training_purpose": [
+      "code-completion",
+      "language-modeling"
+    ],
+    "has_chinese_comments": false
+  }
+}
