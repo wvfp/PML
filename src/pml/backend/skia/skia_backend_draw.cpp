@@ -539,8 +539,63 @@ Result<void> draw_text(SkCanvas* canvas, const GraphicObject& obj,
             "skia draw_text: failed to resolve a default typeface"));
     }
 
-    SkFont font(typeface, static_cast<SkScalar>(font_size));
-    font.setEdging(SkFont::Edging::kAntiAlias);
+    SkFont base_font(typeface, static_cast<SkScalar>(font_size));
+    base_font.setEdging(SkFont::Edging::kAntiAlias);
+
+    // Build a TextBlob with font fallback by iterating font runs.
+    // FontMgrRunIterator splits the text into runs where each run uses
+    // a font that can render all characters in that run.
+    SkTextBlobBuilder builder;
+    SkScalar current_x = 0;
+
+    auto font_run_iter = SkShaper::MakeFontMgrRunIterator(
+        text.c_str(), text.size(), base_font, font_mgr);
+
+    size_t run_start = 0;
+    while (!font_run_iter->atEnd()) {
+        font_run_iter->consume();
+        size_t run_end = font_run_iter->endOfCurrentRun();
+        if (run_end <= run_start) break;
+
+        size_t run_bytes = run_end - run_start;
+        const char* run_text = text.c_str() + run_start;
+
+        SkFont run_font = font_run_iter->currentFont();
+        run_font.setSize(static_cast<SkScalar>(font_size));
+        run_font.setEdging(SkFont::Edging::kAntiAlias);
+
+        int glyph_count = run_font.countText(run_text, run_bytes, SkTextEncoding::kUTF8);
+        if (glyph_count <= 0) {
+            run_start = run_end;
+            continue;
+        }
+
+        const auto& run_buf = builder.allocRunPos(run_font, glyph_count);
+        run_font.textToGlyphs(run_text, run_bytes, SkTextEncoding::kUTF8,
+                              {run_buf.glyphs, (size_t)glyph_count});
+
+        std::unique_ptr<SkScalar[]> advances(new SkScalar[glyph_count]);
+        run_font.getWidths({run_buf.glyphs, (size_t)glyph_count},
+                           {advances.get(), (size_t)glyph_count});
+
+        SkPoint pos = {current_x, 0};
+        SkFontMetrics metrics;
+        run_font.getMetrics(&metrics);
+
+        for (int i = 0; i < glyph_count; ++i) {
+            run_buf.points()[i] = pos;
+            pos.fX += advances[i];
+        }
+
+        current_x = pos.fX;
+        run_start = run_end;
+    }
+
+    sk_sp<SkTextBlob> blob = builder.make();
+    if (!blob) {
+        return std::unexpected(general_error(
+            "skia draw_text: failed to build text blob"));
+    }
 
     SkScalar draw_x = static_cast<SkScalar>(x);
     if (const Value* align_val = obj.params.find(ParamKey::align)) {
@@ -551,18 +606,14 @@ Result<void> draw_text(SkCanvas* canvas, const GraphicObject& obj,
             align_str = sym->name;
         }
         if (align_str == "center" || align_str == "right") {
-            SkScalar width = font.measureText(text.c_str(), text.size(),
-                                              SkTextEncoding::kUTF8);
+            SkRect bounds = blob->bounds();
+            SkScalar width = bounds.width();
             if (align_str == "center") draw_x -= width / 2;
             else draw_x -= width;
         }
     }
 
-    canvas->drawSimpleText(text.c_str(), text.size(),
-                           SkTextEncoding::kUTF8,
-                           draw_x,
-                           static_cast<SkScalar>(y),
-                           font, paint);
+    canvas->drawTextBlob(blob, draw_x, static_cast<SkScalar>(y), paint);
     return {};
 }
 

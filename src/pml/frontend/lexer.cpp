@@ -7,6 +7,8 @@
 
 #include "lexer.h"
 
+#include "pml/core/utf8.h"
+
 #include <cctype>
 #include <format>
 #include <utility>
@@ -27,6 +29,12 @@ Lexer::Lexer(std::string source_, std::string filename_)
 
 auto Lexer::tokenize() -> Result<std::vector<Token>> {
     std::vector<Token> tokens;
+
+    // Skip UTF-8 BOM if present (\xEF\xBB\xBF)
+    if (utf8::has_bom(source)) {
+        pos = 3;
+    }
+
     while (pos < source.size()) {
         skip_whitespace_and_comments();
         if (pos >= source.size()) {
@@ -276,7 +284,9 @@ void Lexer::advance() {
         if (source[pos] == '\n') {
             ++line;
             column = 1;
-        } else {
+        } else if (!utf8::is_continuation(static_cast<unsigned char>(source[pos]))) {
+            // Only count non-continuation bytes toward column so that CJK
+            // characters (3 bytes each) are tracked as 1 column, not 3.
             ++column;
         }
         ++pos;

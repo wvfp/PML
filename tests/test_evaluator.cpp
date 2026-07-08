@@ -190,6 +190,56 @@ TEST(EvaluatorString, Length) {
     EXPECT_EQ(pml::test::eval_int("(string-length \"hello\")"), 5);
 }
 
+TEST(EvaluatorString, Utf8Length) {
+    // "你好" is 2 CJK characters (each 3 bytes in UTF-8)
+    EXPECT_EQ(pml::test::eval_int("(string-length \"\xe4\xbd\xa0\xe5\xa5\xbd\")"), 2);
+}
+
+TEST(EvaluatorString, Utf8Substring) {
+    // "你好世界" = 4 chars. (substring 0 2) → "你好"
+    EXPECT_EQ(
+        pml::test::eval_string(
+            "(substring \"\xe4\xbd\xa0\xe5\xa5\xbd\xe4\xb8\x96\xe7\x95\x8c\" 0 2)"),
+        "\xe4\xbd\xa0\xe5\xa5\xbd");
+}
+
+TEST(EvaluatorString, Utf8StringRef) {
+    // "你好", ref at index 1 → "好"
+    EXPECT_EQ(
+        pml::test::eval_string("(string-ref \"\xe4\xbd\xa0\xe5\xa5\xbd\" 1)"),
+        "\xe5\xa5\xbd");
+}
+
+TEST(EvaluatorString, Utf8MakeString) {
+    // (make-string 3 "好") → "好好好"
+    EXPECT_EQ(
+        pml::test::eval_string("(make-string 3 \"\xe5\xa5\xbd\")"),
+        "\xe5\xa5\xbd\xe5\xa5\xbd\xe5\xa5\xbd");
+}
+
+TEST(EvaluatorString, Utf8StringToList) {
+    // "你好" → list of 2 single-character strings
+    // Verify by checking string-length of first element is 1
+    EXPECT_EQ(
+        pml::test::eval_int("(string-length (car (string->list \"\xe4\xbd\xa0\xe5\xa5\xbd\")))"),
+        1);
+    EXPECT_EQ(
+        pml::test::eval_int("(string-length (cadr (string->list \"\xe4\xbd\xa0\xe5\xa5\xbd\")))"),
+        1);
+}
+
+TEST(EvaluatorString, Utf8Trim) {
+    // Trim Unicode whitespace (ideographic space \xE3\x80\x80 = U+3000)
+    EXPECT_EQ(
+        pml::test::eval_string("(string-trim \"\xe3\x80\x80\xe4\xbd\xa0\xe5\xa5\xbd\xe3\x80\x80\")"),
+        "\xe4\xbd\xa0\xe5\xa5\xbd");
+}
+
+TEST(EvaluatorString, TrimStillHandlesAscii) {
+    // Regular ASCII trim still works
+    EXPECT_EQ(pml::test::eval_string("(string-trim \"  hello  \")"), "hello");
+}
+
 // ============================================================================
 // Type Predicates
 // ============================================================================

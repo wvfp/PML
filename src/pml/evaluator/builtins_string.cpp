@@ -5,6 +5,8 @@
 #include "builtins.h"
 #include "builtins_helpers.h"
 
+#include "pml/core/utf8.h"
+
 #include <cctype>
 #include <format>
 #include <string>
@@ -42,7 +44,7 @@ void register_string_builtins(std::shared_ptr<Environment> env) {
                 return std::unexpected(
                     type_error("string-length: expected string"));
             }
-            return Value(static_cast<int64_t>(s->size()));
+            return Value(static_cast<int64_t>(utf8::codepoint_count(*s)));
         });
 
     def("substring",
@@ -56,15 +58,17 @@ void register_string_builtins(std::shared_ptr<Environment> env) {
                 return std::unexpected(
                     type_error("substring: expected string"));
             }
-            int64_t start = to_int64(args[1]);
-            int64_t end = to_int64(args[2]);
+            int64_t start_cp = to_int64(args[1]);  // codepoint index
+            int64_t end_cp = to_int64(args[2]);    // codepoint index (exclusive)
 
-            if (start < 0) start = 0;
-            if (end > static_cast<int64_t>(s->size())) end = static_cast<int64_t>(s->size());
-            if (start >= end) return Value(std::string(""));
+            size_t total_cps = utf8::codepoint_count(*s);
+            if (start_cp < 0) start_cp = 0;
+            if (end_cp > static_cast<int64_t>(total_cps)) end_cp = static_cast<int64_t>(total_cps);
+            if (start_cp >= end_cp) return Value(std::string(""));
 
-            return Value(s->substr(static_cast<size_t>(start),
-                                    static_cast<size_t>(end - start)));
+            size_t byte_start = utf8::byte_offset(*s, static_cast<size_t>(start_cp));
+            size_t byte_end   = utf8::byte_offset(*s, static_cast<size_t>(end_cp));
+            return Value(s->substr(byte_start, byte_end - byte_start));
         });
 
     // ---- string-copy, make-string ------------------------------------------------------------
@@ -92,16 +96,21 @@ void register_string_builtins(std::shared_ptr<Environment> env) {
                 type_error("make-string: expected non-negative integer"));
         }
         int64_t len = to_int64(args[0]);
-        char fill = ' ';
+        std::string fill = " ";
         if (args.size() == 2) {
             const auto* s = args[1].as_string();
-            if (!s || s->size() != 1) {
+            if (!s || utf8::codepoint_count(*s) != 1) {
                 return std::unexpected(
                     type_error("make-string: fill must be a single character string"));
             }
-            fill = (*s)[0];
+            fill = *s;
         }
-        return Value(std::string(static_cast<size_t>(len), fill));
+        std::string result;
+        result.reserve(static_cast<size_t>(len) * fill.size());
+        for (int64_t i = 0; i < len; ++i) {
+            result += fill;
+        }
+        return Value(std::move(result));
     });
 
     def("string-ref",
@@ -116,13 +125,19 @@ void register_string_builtins(std::shared_ptr<Environment> env) {
                     type_error("string-ref: expected string"));
             }
             int64_t index = to_int64(args[1]);
-            if (index < 0 || static_cast<size_t>(index) >= s->size()) {
+            size_t cp_count = utf8::codepoint_count(*s);
+            if (index < 0 || static_cast<size_t>(index) >= cp_count) {
                 return std::unexpected(
                     general_error(std::format("string-ref: index {} out of range "
                                                "for string of length {}",
-                                               index, s->size())));
+                                               index, cp_count)));
             }
-            return Value(std::string(1, (*s)[static_cast<size_t>(index)]));
+            size_t byte_idx = utf8::byte_offset(*s, static_cast<size_t>(index));
+            size_t pos = byte_idx;
+            uint32_t cp = utf8::decode_next(*s, pos);
+            std::string ch;
+            utf8::encode(cp, ch);
+            return Value(std::move(ch));
         });
 
     def("number->string",
@@ -239,8 +254,11 @@ void register_string_builtins(std::shared_ptr<Environment> env) {
                     type_error("string->list: expected string"));
             }
             std::vector<Value> chars;
-            for (char c : *s) {
-                chars.push_back(Value(std::string(1, c)));
+            size_t pos = 0;
+            while (pos < s->size()) {
+                size_t start = pos;
+                utf8::decode_next(*s, pos);
+                chars.push_back(Value(s->substr(start, pos - start)));
             }
             return make_list_value(std::move(chars));
         });
@@ -394,10 +412,34 @@ void register_string_builtins(std::shared_ptr<Environment> env) {
         if (a.size() != 1) return std::unexpected(arity_error(SourceLocation{}, 1, static_cast<int>(a.size())));
         const auto* s = a[0].as_string();
         if (!s) return std::unexpected(type_error("string-trim: argument must be a string"));
-        auto start = (*s).find_first_not_of(" \t\n\r");
-        if (start == std::string::npos) return Value(std::string{});
-        auto end = (*s).find_last_not_of(" \t\n\r");
-        return Value((*s).substr(start, end - start + 1));
+
+        size_t len = s->size();
+        if (len == 0) return Value(std::string{});
+
+        // Trim leading Unicode whitespace
+        size_t start_byte = len;
+        {
+            size_t p = 0;
+            while (p < len) {
+                size_t saved = p;
+                uint32_t cp = utf8::decode_next(*s, p);
+                if (!utf8::is_whitespace(cp)) { start_byte = saved; break; }
+            }
+        }
+        if (start_byte >= len) return Value(std::string{});
+
+        // Trim trailing Unicode whitespace
+        size_t end_byte = len;
+        {
+            size_t p = 0;
+            while (p < len) {
+                size_t saved = p;
+                uint32_t cp = utf8::decode_next(*s, p);
+                if (!utf8::is_whitespace(cp)) end_byte = p;  // p is past the non-ws codepoint
+            }
+        }
+
+        return Value(s->substr(start_byte, end_byte - start_byte));
     });
 }
 

@@ -584,6 +584,15 @@ int main() {
     CHECK("string-copy",   "(string=? (string-copy \"abc\") \"abc\")", "#t");
     CHECK("make-string",   "(make-string 3 \"x\")",   "xxx");
 
+    // ---- Unicode string operations --------------------------------------------------------------------------------------
+    std::cout << "\n---- Unicode String Operations ----\n";
+
+    CHECK("utf8-length",   "(string-length \"\xe4\xbd\xa0\xe5\xa5\xbd\")", "2");
+    CHECK("utf8-substr",   "(substring \"\xe4\xbd\xa0\xe5\xa5\xbd\xe4\xb8\x96\xe7\x95\x8c\" 0 2)", "\xe4\xbd\xa0\xe5\xa5\xbd");
+    CHECK("utf8-ref",      "(string-ref \"\xe4\xbd\xa0\xe5\xa5\xbd\" 1)", "\xe5\xa5\xbd");
+    CHECK("utf8-make-str", "(make-string 3 \"\xe5\xa5\xbd\")", "\xe5\xa5\xbd\xe5\xa5\xbd\xe5\xa5\xbd");
+    CHECK("list->string-utf8", "(list->string (list \"\xe4\xbd\xa0\" \"\xe5\xa5\xbd\"))", "\xe4\xbd\xa0\xe5\xa5\xbd");
+
     // ---- Vector extensions ------------------------------------------------------------------------------------------------
     std::cout << "\n---- Vector Extensions ----\n";
 

@@ -222,5 +222,60 @@ TEST(Lexer, LineTracking) {
     EXPECT_EQ(tokens[3].line, 2);
 }
 
+// ----─ Unicode support ----------------------------------------------------------------------------------------------------------------─
+
+TEST(Lexer, Utf8Symbol) {
+    // A symbol containing CJK characters should be lexed as a single token
+    // "\xe5\x88\xa9\xe7\x94\xa8" = "利用"
+    auto tokens = tokenize_ok("\xe5\x88\xa9\xe7\x94\xa8");
+    ASSERT_EQ(tokens.size(), 2u);  // SYMBOL + EOF
+    EXPECT_EQ(tokens[0].type, TokenType::SYMBOL);
+    EXPECT_EQ(tokens[0].value, "\xe5\x88\xa9\xe7\x94\xa8");
+}
+
+TEST(Lexer, Utf8String) {
+    // A string containing CJK characters
+    // "\xe4\xbd\xa0\xe5\xa5\xbd" = "你好"
+    auto tokens = tokenize_ok("\"\xe4\xbd\xa0\xe5\xa5\xbd\"");
+    ASSERT_EQ(tokens.size(), 2u);  // STRING + EOF
+    EXPECT_EQ(tokens[0].type, TokenType::STRING);
+    EXPECT_EQ(tokens[0].value, "\xe4\xbd\xa0\xe5\xa5\xbd");
+}
+
+TEST(Lexer, Utf8ColumnTracking) {
+    // CJK characters (3 bytes each) should count as 1 column each
+    // "\xe5\x88\xa9\xe7\x94\xa8" = "利用" (each char is 3 bytes)
+    // Source: (利用)
+    auto tokens = tokenize_ok("(\xe5\x88\xa9\xe7\x94\xa8)");
+    ASSERT_GE(tokens.size(), 3u);  // LPAREN, SYMBOL, RPAREN, EOF
+
+    EXPECT_EQ(tokens[0].type, TokenType::LPAREN);
+    EXPECT_EQ(tokens[0].line, 1);
+    EXPECT_EQ(tokens[0].column, 1);
+
+    EXPECT_EQ(tokens[1].type, TokenType::SYMBOL);
+    EXPECT_EQ(tokens[1].value, "\xe5\x88\xa9\xe7\x94\xa8");
+    EXPECT_EQ(tokens[1].line, 1);
+    EXPECT_EQ(tokens[1].column, 2);  // starts at column 2 (after '(')
+
+    EXPECT_EQ(tokens[2].type, TokenType::RPAREN);
+    EXPECT_EQ(tokens[2].line, 1);
+    EXPECT_EQ(tokens[2].column, 4);  // after 2 CJK chars each counting as 1 column
+}
+
+TEST(Lexer, Utf8Bom) {
+    // UTF-8 BOM (\xEF\xBB\xBF) before source should be skipped silently.
+    // Source: BOM + "42"
+    std::string src;
+    src += '\xef';
+    src += '\xbb';
+    src += '\xbf';
+    src += "42";
+    auto tokens = tokenize_ok(src);
+    ASSERT_EQ(tokens.size(), 2u);  // INTEGER + EOF
+    EXPECT_EQ(tokens[0].type, TokenType::INTEGER);
+    EXPECT_EQ(tokens[0].value, "42");
+}
+
 }  // namespace
 }  // namespace pml

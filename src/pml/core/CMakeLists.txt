@@ -3,6 +3,7 @@ add_library(pml_core
     error.cpp
     source_manager.cpp
     types.cpp
+    utf8.cpp
 )
 
 target_include_directories(pml_core PUBLIC
