@@ -4,6 +4,7 @@ add_library(pml_graphics
     color.cpp
     objects.cpp
     canvas.cpp
+    output_path.cpp
     render.cpp
     rough.cpp
     rough_filler.cpp

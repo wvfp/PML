@@ -58,6 +58,7 @@ void PMLContext::reset() {
     texture_cache.reset();
     compositions.clear();
     output_files.clear();
+    rendered_compositions.clear();
     source_dir.clear();
     output_dir.clear();
     call_stack = std::make_unique<CallStack>();

@@ -11,10 +11,13 @@
 
 #include "pml/api/api.h"
 #include "pml/core/error.h"
+#include "pml/graphics/output_path.h"
+#include "pml/layer/composition.h"
 #include "pml/layer/layer_builtins.h"
 #include "pml/core/source_manager.h"
 #include "repl.h"
 
+#include <algorithm>
 #include <format>
 #include <fstream>
 #include <iostream>
@@ -32,7 +35,7 @@ int run_file_mode(const CLIOptions& opts, PMLRuntime& runtime)
     // Propagate CLI output directory to the runtime context so that
     // (render ...) respects the -o flag.
     if (!opts.output_dir.empty()) {
-        runtime.context().output_dir = opts.output_dir;
+        runtime.context().output_dir = absolute_path(opts.output_dir);
     }
 
     auto result = runtime.execute_file(opts.file);
@@ -56,11 +59,17 @@ int run_file_mode(const CLIOptions& opts, PMLRuntime& runtime)
         return 1;
     }
 
-    // Auto-render any registered compositions when an output directory is set.
+    // Auto-render registered compositions that the script did not render
+    // itself, using the same absolute output directory as inline renders.
     if (!opts.output_dir.empty()) {
+        const auto& rendered = runtime.context().rendered_compositions;
         for (const auto& comp : runtime.compositions()) {
             if (!comp) continue;
-            auto render_result = render_composition_to_disk(*comp, opts.output_dir);
+            if (std::find(rendered.begin(), rendered.end(), comp->name()) != rendered.end()) {
+                continue;
+            }
+            auto render_result =
+                render_composition_to_disk(*comp, runtime.context().output_dir);
             if (!render_result) {
                 print_render_error(error_to_dict(render_result.error()));
                 return 1;
@@ -78,7 +87,7 @@ int run_file_mode(const CLIOptions& opts, PMLRuntime& runtime)
 int run_json_mode(const CLIOptions& opts, PMLRuntime& runtime)
 {
     if (!opts.output_dir.empty()) {
-        runtime.context().output_dir = opts.output_dir;
+        runtime.context().output_dir = absolute_path(opts.output_dir);
     }
 
     // Redirect stdout during execution so (print ...) output doesn't

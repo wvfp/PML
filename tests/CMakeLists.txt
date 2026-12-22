@@ -18,6 +18,7 @@ add_executable(pml-tests
     test_stdlib_macros.cpp
     test_texture_pipeline.cpp
     test_shader_cache.cpp
+    test_output_paths.cpp
     pml_builtins_smoke.cpp
 )
 

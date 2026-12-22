@@ -4,6 +4,7 @@
 
 #include "render.h"
 
+#include "output_path.h"
 #include "registry.h"      // BackendRegistry (via -I../backend)
 #include "backend.h"       // RenderBackend ABC
 #include "color_helpers.h" // parse_color() string → uint32_t
@@ -55,37 +56,6 @@ using pml::kwargs::kw_int;
 using pml::kwargs::kw_string;
 using pml::kwargs::parse_kwargs;
 
-// Ensure the parent directory of a file path exists.
-static void ensure_parent_dir(const std::string& filepath) {
-    namespace fs = std::filesystem;
-    fs::path p(filepath);
-    auto parent = p.parent_path();
-    if (!parent.empty()) {
-        std::error_code ec;
-        fs::create_directories(parent, ec);
-    }
-}
-
-// Resolve a render filename against the current PML source directory and
-// the CLI output directory (-o). Relative paths are first resolved relative
-// to the source file; if an output directory is set, the final basename is
-// placed inside that directory (matching Python reference behaviour).
-static std::string resolve_output_path(const std::string& filename) {
-    namespace fs = std::filesystem;
-    const PMLContext& ctx = PMLContext::current();
-    fs::path p(filename);
-
-    if (p.is_relative() && !ctx.source_dir.empty()) {
-        p = fs::path(ctx.source_dir) / p;
-    }
-
-    if (!ctx.output_dir.empty()) {
-        fs::path out_dir(ctx.output_dir);
-        p = out_dir / p.filename();
-    }
-
-    return p.string();
-}
 using pml::kwargs::value_to_opt_string;
 using pml::kwargs::value_to_string_req;
 
@@ -581,7 +551,11 @@ auto render(const std::string& filename,
     if (!canvas)
         canvas = std::make_shared<Canvas>(256, 256, "transparent");
 
-    const std::string resolved = resolve_output_path(filename);
+    auto resolved_result = prepare_output_path(filename);
+    if (!resolved_result) {
+        return std::unexpected(std::move(resolved_result).error());
+    }
+    const std::string resolved = *resolved_result;
     const std::string format = detect_format(resolved, fmt);
 
     // Determine whether this should be an animation render.
@@ -612,9 +586,7 @@ auto render(const std::string& filename,
         return std::unexpected(std::move(surface_result).error());
     auto& surface = *surface_result;
 
-    ensure_parent_dir(resolved);
-    auto sr = backend.save_image(*surface, resolved, format);
-    if (!sr)
+    auto sr = backend.save_image(*surface, resolved, format);    if (!sr)
         return std::unexpected(std::move(sr).error());
 
     PMLContext::current().output_files.push_back(resolved);
@@ -646,7 +618,11 @@ auto render_set(const std::string& name,
     if (scales.empty())
         return std::vector<std::string>{};
 
-    const std::string resolved_name = resolve_output_path(name);
+    auto resolved_name_result = prepare_output_path(name);
+    if (!resolved_name_result) {
+        return std::unexpected(std::move(resolved_name_result).error());
+    }
+    const std::string resolved_name = *resolved_name_result;
 
     auto backend_result = negotiate_render_backend(BackendCap::RasterCPU, "render-set");
     if (!backend_result) {
@@ -711,7 +687,11 @@ auto render_spritesheet(const std::string& filename,
     if (sprites.empty())
         return filename;
 
-    const std::string resolved = resolve_output_path(filename);
+    auto resolved_result = prepare_output_path(filename);
+    if (!resolved_result) {
+        return std::unexpected(std::move(resolved_result).error());
+    }
+    const std::string resolved = *resolved_result;
 
     const int rows = std::max(1, (static_cast<int>(sprites.size()) + cols - 1) / cols);
     const int total_w = cols * (cell_width + padding) + padding;

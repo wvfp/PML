@@ -13,6 +13,7 @@
 #include "pml/evaluator/environment.h"
 #include "pml/filter/image_filter.h"
 #include "pml/graphics/color.h"
+#include "pml/graphics/output_path.h"
 #include "pml/graphics/transform.h"
 
 #include <algorithm>
@@ -26,6 +27,19 @@ namespace pml {
 namespace {
 
 using namespace pml::kwargs;
+
+// Resolve the composition output directory: explicit :output-dir wins, then
+// CLI -o (ctx.output_dir), then the source file's directory, then CWD.
+// The returned path is always absolute and lexically normalised.
+static std::string composition_output_dir(const std::unordered_map<std::string, Value>& kwargs) {
+    if (kwargs.find("output-dir") != kwargs.end()) {
+        return absolute_path(kw_string(kwargs, "output-dir", "."));
+    }
+    const PMLContext& ctx = PMLContext::current();
+    if (!ctx.output_dir.empty()) return absolute_path(ctx.output_dir);
+    if (!ctx.source_dir.empty()) return absolute_path(ctx.source_dir);
+    return absolute_path(".");
+}
 
 static double to_double_value(const Value& v) {
     if (v.is_double()) return v.double_val();
@@ -253,14 +267,12 @@ static Result<Value> builtin_composition_render(const std::vector<Value>& args,
     }
 
     auto kwargs = parse_kwargs(args, 2);
-    std::string output_dir = kw_string(kwargs, "output-dir", ".");
-    std::string path = (std::filesystem::path(output_dir) / *filename_opt).string();
+    std::string output_dir = composition_output_dir(kwargs);
 
     auto result = render_composition_to_disk(**comp_ptr, output_dir, *filename_opt);
     if (!result) return std::unexpected(std::move(result).error());
 
-    PMLContext::current().output_files.push_back(path);
-    return Value(path);
+    return Value(*result);
 }
 
 static Result<Value> call_step_fn(const Value& fn,
@@ -337,7 +349,7 @@ static Result<Value> builtin_composition_animate(const std::vector<Value>& args,
     if (fps <= 0) fps = 12;
     int cols = kw_int(kwargs, "cols", 0);
     int padding = kw_int(kwargs, "padding", 0);
-    std::string output_dir = kw_string(kwargs, "output-dir", ".");
+    std::string output_dir = composition_output_dir(kwargs);
     std::string meta = kw_string(kwargs, "meta", "aseprite");
 
     std::optional<Value> step_fn;
@@ -387,7 +399,12 @@ static Result<Value> builtin_composition_animate(const std::vector<Value>& args,
     if (!sheet_result) return std::unexpected(std::move(sheet_result).error());
 
     std::filesystem::path out_dir(output_dir);
-    std::filesystem::create_directories(out_dir);
+    std::error_code dir_ec;
+    std::filesystem::create_directories(out_dir, dir_ec);
+    if (dir_ec) {
+        return std::unexpected(resource_error(
+            "failed to create output directory: " + out_dir.string() + ": " + dir_ec.message()));
+    }
 
     std::string png_path = (out_dir / (*basename_opt + ".png")).string();
     auto save_result = backend.save_image(*sheet_result->surface, png_path, "png");
@@ -419,6 +436,7 @@ static Result<Value> builtin_composition_animate(const std::vector<Value>& args,
     }
 
     PMLContext::current().output_files.push_back(png_path);
+    PMLContext::current().rendered_compositions.push_back(base_comp.name());
     return Value(nullptr);
 }
 
@@ -427,7 +445,7 @@ static Result<Value> builtin_project_render_all(const std::vector<Value>& args,
                                                 SourceLocation loc)
 {
     auto kwargs = parse_kwargs(args, 0);
-    std::string output_dir = kw_string(kwargs, "output-dir", ".");
+    std::string output_dir = composition_output_dir(kwargs);
     for (const auto& comp : PMLContext::current().compositions) {
         if (!comp) continue;
         auto result = render_composition_to_disk(*comp, output_dir);
@@ -468,14 +486,24 @@ Result<std::string> render_composition_to_disk(const Composition& comp,
     if (!surface) return std::unexpected(std::move(surface).error());
 
     std::string out_filename = filename.empty() ? (comp.name() + ".png") : filename;
-    std::filesystem::path out_path(output_dir);
+    std::filesystem::path out_path(absolute_path(output_dir));
     out_path /= out_filename;
-    std::filesystem::create_directories(out_path.parent_path());
+    out_path = out_path.lexically_normal();
+
+    std::error_code dir_ec;
+    std::filesystem::create_directories(out_path.parent_path(), dir_ec);
+    if (dir_ec) {
+        return std::unexpected(resource_error("failed to create output directory: " +
+                                              out_path.parent_path().string() + ": " +
+                                              dir_ec.message()));
+    }
 
     auto save_result = backend.save_image(**surface, out_path.string(), "png");
     if (!save_result) return std::unexpected(std::move(save_result).error());
 
-    PMLContext::current().output_files.push_back(out_path.string());
+    PMLContext& ctx = PMLContext::current();
+    ctx.output_files.push_back(out_path.string());
+    ctx.rendered_compositions.push_back(comp.name());
     return out_path.string();
 }
 

@@ -4,6 +4,8 @@
 
 #include <gtest/gtest.h>
 
+#include <nlohmann/json.hpp>
+
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -33,7 +35,7 @@ struct CommandResult {
     std::string output;
 };
 
-CommandResult run_shell(const std::string& command)
+CommandResult run_shell(const std::string& command, const std::string& cwd = {})
 {
     CommandResult result;
 #ifdef _WIN32
@@ -54,8 +56,8 @@ CommandResult run_shell(const std::string& command)
 
     PROCESS_INFORMATION pi{};
     std::string cmdline = command;
-    if (!CreateProcessA(nullptr, cmdline.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr,
-                        &si, &pi)) {
+    if (!CreateProcessA(nullptr, cmdline.data(), nullptr, nullptr, TRUE, 0, nullptr,
+                        cwd.empty() ? nullptr : cwd.c_str(), &si, &pi)) {
         CloseHandle(write_pipe);
         CloseHandle(read_pipe);
         return result;
@@ -76,7 +78,11 @@ CommandResult run_shell(const std::string& command)
     CloseHandle(pi.hProcess);
     return result;
 #else
-    FILE* pipe = popen((command + " 2>&1").c_str(), "r");
+    std::string full = command;
+    if (!cwd.empty()) {
+        full = "cd \"" + cwd + "\" && " + full;
+    }
+    FILE* pipe = popen((full + " 2>&1").c_str(), "r");
     if (pipe == nullptr) {
         return result;
     }
@@ -93,9 +99,9 @@ CommandResult run_shell(const std::string& command)
 #endif
 }
 
-CommandResult run_cli(const std::string& args)
+CommandResult run_cli(const std::string& args, const std::string& cwd = {})
 {
-    return run_shell("\"" + std::string(PML_CLI_EXE) + "\" " + args);
+    return run_shell("\"" + std::string(PML_CLI_EXE) + "\" " + args, cwd);
 }
 
 class TempCliDir {
@@ -119,6 +125,8 @@ public:
         out.close();
         return path.string();
     }
+
+    const std::filesystem::path& root() const { return root_; }
 
 private:
     std::filesystem::path root_;
@@ -161,4 +169,59 @@ TEST(CliTest, JsonModeOutputsEvaluationResult) {
     EXPECT_EQ(result.exit_code, 0);
     EXPECT_NE(result.output.find("\"success\": true"), std::string::npos);
     EXPECT_NE(result.output.find("\"value\": 3"), std::string::npos);
+}
+
+TEST(CliTest, RenderOutputPathsFollowUnifiedPolicy) {
+    TempCliDir dir;
+    const auto file = dir.write(
+        "pic.pml",
+        "(sprite-canvas 16 16 :bg \"transparent\")\n"
+        "(add (circle 8 8 4 :fill \"#ff0000\"))\n"
+        "(render \"sub/nested.png\")\n");
+
+    // Without -o: relative outputs resolve under the script's directory and
+    // preserve nested subdirectories.
+    auto plain = run_cli("--json \"" + file + "\"");
+    ASSERT_EQ(plain.exit_code, 0) << plain.output;
+    auto plain_json = nlohmann::json::parse(plain.output);
+    ASSERT_FALSE(plain_json["files"].empty());
+    const auto expected_plain =
+        (dir.root() / "sub" / "nested.png").lexically_normal();
+    EXPECT_EQ(std::filesystem::path(plain_json["files"][0].get<std::string>()),
+              expected_plain);
+
+    // With -o: relative outputs go under the output directory preserving
+    // subdirectories (no flattening).
+    const auto out_dir = dir.root() / "out_dir";
+    auto with_out = run_cli("--json \"" + file + "\" -o \"" + out_dir.string() + "\"");
+    ASSERT_EQ(with_out.exit_code, 0) << with_out.output;
+    auto out_json = nlohmann::json::parse(with_out.output);
+    ASSERT_FALSE(out_json["files"].empty());
+    const auto expected_out =
+        (out_dir / "sub" / "nested.png").lexically_normal();
+    EXPECT_EQ(std::filesystem::path(out_json["files"][0].get<std::string>()),
+              expected_out);
+}
+
+TEST(CliTest, CompositionRenderHonoursOutputDirWithoutLeakingToCwd) {
+    TempCliDir dir;
+    const auto file = dir.write(
+        "comp.pml",
+        "(set-backend! \"skia\")\n"
+        "(define comp (make-composition \"cprobe\" 16 16 :bg \"#000000\"))\n"
+        "(define bg (make-layer \"bg\" (rect 0 0 16 16 :fill \"#ff0000\")))\n"
+        "(set! comp (composition-add comp bg))\n"
+        "(composition-render comp \"custom.png\")\n");
+    const auto out_dir = dir.root() / "out_dir";
+
+    auto result = run_cli("\"" + file + "\" -o \"" + out_dir.string() + "\"",
+                          dir.root().string());
+    // Without a compositing-capable backend (ASan build) rendering fails;
+    // the path policy test above still covers resolution in that build.
+    if (result.exit_code != 0) {
+        GTEST_SKIP() << "compositing backend unavailable: " << result.output;
+    }
+    EXPECT_TRUE(std::filesystem::exists(out_dir / "custom.png"));
+    EXPECT_FALSE(std::filesystem::exists(dir.root() / "custom.png"));
+    EXPECT_FALSE(std::filesystem::exists(out_dir / "cprobe.png"));
 }

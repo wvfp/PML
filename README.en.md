@@ -191,6 +191,13 @@ ctest --preset debug
 ./build/debug/src/pml/cli/Debug/pml.exe hello.pml --json
 ```
 
+**Output path policy** (shared by `render`, `render-set`, `render-spritesheet`, animation rendering and `composition-*`):
+- Relative filename without `-o`: resolved against the `.pml` source file's directory.
+- With `-o DIR`: placed under `DIR` preserving subdirectories; `..` paths escaping `DIR` are rejected.
+- Absolute output paths: used as-is, unaffected by `-o`.
+- Relative `-o` paths: resolved against the launch working directory.
+- All render entry points create missing parent directories automatically.
+
 ### VSCode Extension
 
 Install the `pml-vscode` extension to get live preview for `.pml` files. Editing imported dependency files automatically triggers re-rendering of the main file.
@@ -218,7 +225,7 @@ PML/
 │   └── api/           # PMLRuntime unified interface
 ├── examples/          # Example scripts & outputs
 ├── docs/assets/       # Documentation resources
-├── tests/             # Unit & smoke tests (486 cases)
+├── tests/             # Unit & smoke tests (496 cases)
 └── pml-vscode/        # VSCode extension
 ```
 

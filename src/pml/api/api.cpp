@@ -540,6 +540,7 @@ RenderResult PMLRuntime::execute_impl(
     // process-wide fallback stack instead of this runtime's stack.
     CallStack::instance().clear();
     ctx_.output_files.clear();
+    ctx_.rendered_compositions.clear();
 
     // Activate the per-runtime arena for all short-lived AST nodes and
     // evaluation temporaries.  The arena is reset when the scope ends.
@@ -556,9 +557,13 @@ RenderResult PMLRuntime::execute_impl(
     // must be derived from the filename, or reset to the working directory
     // for stdin/no-filename.
     if (!filename.empty() && filename != "<stdin>") {
-        ctx_.source_dir = std::filesystem::path(filename).parent_path().string();
+        std::filesystem::path source_path(filename);
+        if (source_path.is_relative()) {
+            source_path = std::filesystem::current_path() / source_path;
+        }
+        ctx_.source_dir = source_path.lexically_normal().parent_path().string();
     } else {
-        ctx_.source_dir = std::filesystem::current_path().string();
+        ctx_.source_dir = std::filesystem::current_path().lexically_normal().string();
     }
 
     // Record the source for error snippet formatting. The context's
@@ -682,7 +687,7 @@ RenderResult PMLRuntime::execute_file(const std::string& path) {
     if (p.is_relative()) {
         p = fs::current_path() / p;
     }
-    ctx_.source_dir = p.parent_path().string();
+    ctx_.source_dir = p.lexically_normal().parent_path().string();
 
     std::stringstream ss;
     ss << ifs.rdbuf();

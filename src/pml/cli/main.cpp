@@ -22,6 +22,7 @@
 #include "pml/api/api.h"
 #include "pml/api/context.h"
 #include "pml/core/version.h"
+#include "pml/graphics/output_path.h"
 #include "pml/layer/layer_builtins.h"
 
 #include <cstdio>
@@ -121,6 +122,10 @@ int main(int argc, char* argv[])
     // own SourceManager (single source cache, no extra CLI globals).
     pml::PMLRuntime runtime;
     pml::PMLContextScope ctx_scope(runtime.context());
+
+    if (!opts.output_dir.empty()) {
+        runtime.context().output_dir = pml::absolute_path(opts.output_dir);
+    }
 
     if (opts.file.empty()) {
         // REPL mode

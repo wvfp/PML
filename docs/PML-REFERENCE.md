@@ -696,6 +696,8 @@ All handle both Int and Double. Mixing types returns Double. Integer overflow wr
 | `render-spritesheet` | `(render-spritesheet fn sprites... [:cols] [:cell-w] [:cell-h] [:padding] [:bg])` | Render spritesheet |
 | `render-to-texture` | `(render-to-texture w h go)` | Render GO to texture |
 
+**Output path policy**: relative output filenames resolve against the `.pml` source directory unless `-o DIR` is given, in which case they go under `DIR` with subdirectories preserved (`..` escaping `DIR` is rejected). Absolute output paths are used as-is; relative `-o` paths resolve against the launch working directory. All render entry points create missing parent directories automatically, and `composition-render`/`composition-animate`/`project-render-all` honor `-o` unless an explicit `:output-dir` is provided.
+
 ### 3.16 Shape Constructors
 
 Common keyword args: `:fill`, `:stroke`, `:stroke-width`, `:opacity`/`:op`, `:blend-mode`, `:roughness` (0-2), `:bowing` (0-2), `:seed`, `:fill-style`, `:stroke-align` (center/inside/outside), `:style`.

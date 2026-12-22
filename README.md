@@ -186,7 +186,7 @@ cmake --preset debug
 # 构建
 cmake --build --preset debug
 
-# 运行测试（486 项测试：单元测试 + 冒烟测试）
+# 运行测试（496 项测试：单元测试 + 冒烟测试）
 ctest --preset debug
 ```
 
@@ -207,6 +207,13 @@ ctest --preset debug
 # JSON 输出模式
 ./build/debug/src/pml/cli/Debug/pml.exe hello.pml --json
 ```
+
+**输出路径规则**（`render` / `render-set` / `render-spritesheet` / 动画渲染 / `composition-*` 统一）：
+- 相对文件名且未指定 `-o`：相对当前 `.pml` 源文件所在目录解析；
+- 指定 `-o DIR`：输出到 `DIR` 下并保留子目录结构，拒绝通过 `..` 逃出 `DIR`；
+- 绝对输出路径：按原样使用，不受 `-o` 影响；
+- 相对 `-o` 路径：基于启动时的工作目录解析；
+- 所有渲染入口都会自动创建缺失的父目录。
 
 ### VSCode 扩展
 
@@ -234,7 +241,7 @@ PML/
 │   └── api/              # PMLRuntime 统一接口 + 纹理缓存
 ├── examples/             # 示例脚本与输出
 ├── docs/                 # 文档与计划
-├── tests/                # 单元测试与冒烟测试（486 项）
+├── tests/                # 单元测试与冒烟测试（496 项）
 ├── pml-vscode/           # VSCode 扩展
 └── stdlib/               # PML 标准库
 ```
