@@ -1,3 +1,59 @@
+# 版本 0.3.0 - 性能优化、正确性修复与输出路径统一
+
+## 📋 版本控制
+**版本**: 0.3.0  
+**日期**: 2026-12-22  
+**作者**: wvfp  
+**目的**: 发布 PML 0.3.0，包含解释器/渲染优化、正确性修复、工程化与输出路径统一
+
+## ✨ 主要变更
+
+### 正确性与资源安全
+- 修复 `define`/`lambda` 函数体跨 `execute()` 悬垂（函数体统一逃逸到堆）
+- 统一 `gensym` 与宏卫生重命名符号计数；解析整数/浮点溢出转为语法错误
+- `macroexpand` 真正展开宏（支持 quoted 形式）；`assert` 支持自定义消息
+- Skia shader/preshader 缓存改为有界 LRU（容量 256），动画逐帧释放 shader handle
+- GIF 导出改为流式逐帧写出，移除整份 RGBA 帧副本；错误路径返回 `Result`
+- 完整用户调用栈：树路径与字节码 VM 均记录过程名/调用点
+
+### 状态模型与架构一致性
+- runtime 隔离：模块加载器、SourceManager、CallStack 均落入当前 `PMLContext`/线程局部兜底
+- 模块导入路径以导入文件目录优先于 CWD；watch 模式支持依赖传递失效
+- 统一错误 JSON 序列化（`error_to_dict`/`error_from_dict`）与错误模型
+- REPL 改为调用 `PMLRuntime::execute_interactive()`，stdlib 加载下沉到 runtime
+- 明确运行时单线程契约，新增多线程独立 runtime 并发测试
+
+### 性能优化
+- 消除 head 双重查找、复用 varref 缓存；内建特殊形式改为 interned id 分派
+- 顶层宏前移展开；循环环境复用（未捕获闭包时）
+- `GraphicObject::Params` 写时复制与 `GraphicChildren` 结构共享（持久化场景图）
+- 真正实现 Symbol interning（interned 符号按 id 比较）
+- 新增字节码 VM（`src/pml/evaluator/bytecode.*`），热点路径编译为原生 opcode，保留整表回退
+- 预置微基准优化幅度：call-loop 约 -27%、env-loop 约 -35%、macro-expand 约 -78%、kwargs 约 -28%、scene-graph 约 -40%、draw-text 约 -18%（debug，3 次取最小）
+
+### 渲染与输出路径
+- 后端能力协商：`backend-capabilities`、`backend-supports?`，渲染入口统一经 `negotiate`/`find_best` 预检
+- 修复 `BackendRegistry` 能力位截断（`uint8_t` → 完整掩码计分）
+- 输出路径统一解析（`src/pml/graphics/output_path.*`）：
+  - 相对输出文件名无 `-o` → 源文件所在目录；`-o` 保留子目录并拒绝 `..` 逃逸
+  - 绝对路径始终按原样使用；相对 `-o` 以 CWD 解析
+  - 所有渲染入口（render/render-set/render-spritesheet/render-animation/composition）自动创建父目录
+  - composition 内建支持 `-o` 并避免 CLI 重复自动渲染
+
+### 工程化与文档
+- 版本号唯一来源 `CMakeLists.txt`（`0.3.0`），新增 `src/pml/core/version.h`（`pml::kVersion`）
+- 测试：`ctest --preset debug` **496/496 通过**；`ctest --preset asan` **483 项中 6 项跳过、0 失败**（ASan 纳入 CLI/MCP）
+- 新增 `tests/test_mcp.cpp`、`tests/test_cli.cpp`、`tests/test_output_paths.cpp` 等补盲测试
+- 第三方依赖固定完整 commit SHA / URL SHA256；移除失效 gitlink，忽略本地 `third_party/*` 与 worktree
+- 清理死代码：移除 `special_forms.cpp` 与 CLI 无效 `--gif` 选项
+- MCP 健壮性：`Content-Length` 严格解析（拒绝溢出/超限）、畸形 JSON 返回 `-32603`、`render_sprite` 返回真实宽高
+- 新增 `docs/OPTIMIZATION_PLAN.md` 记录阶段 0-5 实施与验证；README/参考文档同步更新
+
+### 发布产物
+- `pml-v0.3.0-win64.exe`（Windows x64，含 Skia/GIF 支持）
+
+---
+
 # 版本 0.2.1 - PML VSCode扩展发布
 
 ## 📋 版本控制
