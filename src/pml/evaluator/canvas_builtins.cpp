@@ -57,7 +57,7 @@ void def(std::shared_ptr<Environment> env,
 static Result<Value> builtin_canvas(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(2, args, "canvas");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     int w = value_to_int(args[0]);
     int h = value_to_int(args[1]);
@@ -92,7 +92,7 @@ static Result<Value> builtin_clear_canvas(const std::vector<Value>& /*args*/,
 static Result<Value> builtin_sprite_canvas(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(2, args, "sprite-canvas");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     int w = value_to_int(args[0]);
     int h = value_to_int(args[1]);

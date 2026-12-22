@@ -115,8 +115,9 @@ Params::Params(std::initializer_list<std::pair<ParamKey, Value>> init) {
 
 void Params::set(ParamKey key, Value value) {
     if (key == ParamKey::unknown || key == ParamKey::count) return;
-    values_[index(key)] = std::move(value);
-    set_bit(key);
+    Data& d = mut();
+    d.values[index(key)] = std::move(value);
+    set_bit(d, key);
 }
 
 void Params::set(const std::string& key, Value value) {
@@ -133,7 +134,7 @@ bool Params::contains(const std::string& key) const noexcept {
 
 const Value* Params::find(ParamKey key) const noexcept {
     if (!bit(key)) return nullptr;
-    return &values_[index(key)];
+    return &data().values[index(key)];
 }
 
 const Value* Params::find(const std::string& key) const noexcept {
@@ -141,11 +142,12 @@ const Value* Params::find(const std::string& key) const noexcept {
 }
 
 Value& Params::operator[](ParamKey key) {
+    Data& d = mut();
     if (key == ParamKey::unknown || key == ParamKey::count) {
-        return values_[0];  // dummy slot
+        return d.values[0];  // dummy slot
     }
-    set_bit(key);
-    return values_[index(key)];
+    set_bit(d, key);
+    return d.values[index(key)];
 }
 
 Value& Params::operator[](const std::string& key) {
@@ -153,17 +155,19 @@ Value& Params::operator[](const std::string& key) {
 }
 
 size_t Params::size() const noexcept {
-    return std::popcount(present_);
+    return std::popcount(data().present);
 }
 
 bool Params::empty() const noexcept {
-    return present_ == 0;
+    return data().present == 0;
 }
 
 bool Params::operator==(const Params& other) const noexcept {
-    if (present_ != other.present_) return false;
+    const Data& a = data();
+    const Data& b = other.data();
+    if (a.present != b.present) return false;
     for (size_t i = 0; i < N; ++i) {
-        if (((present_ >> i) & 1) && values_[i] != other.values_[i]) {
+        if (((a.present >> i) & 1) && a.values[i] != b.values[i]) {
             return false;
         }
     }

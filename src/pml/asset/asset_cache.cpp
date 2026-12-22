@@ -17,7 +17,7 @@ Result<std::shared_ptr<Surface>> AssetCache::load_image(
 {
     auto resolved = resolve_asset_path(path, from_file, search_roots);
     if (!resolved) {
-        return std::unexpected(resolved.error());
+        return std::unexpected(std::move(resolved).error());
     }
 
     {
@@ -31,7 +31,7 @@ Result<std::shared_ptr<Surface>> AssetCache::load_image(
 
     auto surface = backend.load_image(*resolved);
     if (!surface) {
-        return std::unexpected(surface.error());
+        return std::unexpected(std::move(surface).error());
     }
 
     std::shared_ptr<Surface> shared = std::move(*surface);

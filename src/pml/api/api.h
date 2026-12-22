@@ -12,6 +12,7 @@
 #include "pml/core/types.h"
 #include "pml/api/context.h"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -56,6 +57,16 @@ struct RenderResult {
 /// Wraps the full interpreter pipeline (lex → parse → expand → evaluate)
 /// and provides structured execution with persistent environment across calls.
 ///
+/// Threading contract:
+///   * A single PMLRuntime instance is NOT internally synchronized. Do not call
+///     execute(), execute_interactive(), validate(), reset(), or execute_file()
+///     on the same instance concurrently from multiple threads.
+///   * Separate PMLRuntime instances may be evaluated concurrently on different
+///     threads for in-memory evaluation: the active context, arena, call stack,
+///     and source cache are thread-local. Process-wide facilities such as
+///     BackendRegistry's active render backend (and the Skia GPU backend) are
+///     still shared and may only be used from one thread at a time.
+///
 /// Usage::
 ///   PMLRuntime rt;
 ///   auto result = rt.execute("(+ 1 2)");
@@ -83,6 +94,20 @@ class PMLRuntime {
     /// @return A RenderResult with the serialised last value (or error).
     [[nodiscard]] RenderResult execute(const std::string& source,
                                        const std::string& filename = "<stdin>");
+
+    /// Execute PML source interactively (REPL mode).
+    ///
+    /// Uses the same pipeline and state setup as execute(): activates the
+    /// runtime context, resets the call stack, activates the arena, records the
+    /// source for error snippets, and sets __source_file__.  Unlike execute():
+    ///   * @p on_value is invoked for every top-level expression value;
+    ///   * lex/parse/expand errors are delivered to @p on_error and stop;
+    ///   * evaluation errors are delivered to @p on_error and evaluation
+    ///     continues with the next expression.
+    void execute_interactive(const std::string& source,
+                             const std::string& filename,
+                             const std::function<void(const Value&)>& on_value,
+                             const std::function<void(const PMLException&)>& on_error);
 
     /// Execute a PML file.
     ///
@@ -142,6 +167,15 @@ class PMLRuntime {
 
     /// Create and populate the global environment with all builtins.
     void init_global_env();
+
+    /// Shared implementation for execute() and execute_interactive().
+    /// @p on_value/@p on_error may be null. When @p continue_on_error is true,
+    /// evaluation errors are reported via on_error and skipped.
+    [[nodiscard]] RenderResult execute_impl(
+        const std::string& source, const std::string& filename,
+        const std::function<void(const Value&)>* on_value,
+        const std::function<void(const PMLException&)>* on_error,
+        bool continue_on_error);
 };
 
 // ==========================================================================================================================================================================================================================================═
@@ -155,6 +189,14 @@ class PMLRuntime {
 /// Convert a PMLException to a structured error dict with repair hints.
 /// Matches Python's _error_to_dict() exactly.
 [[nodiscard]] nlohmann::json error_to_dict(const PMLException& e);
+
+/// Reconstruct a PMLException from its structured error dict.
+///
+/// Accepts both the flat location fields produced by error_to_dict()
+/// (`line`, `column`, `end_line`, `end_column`, `filename`) and the legacy
+/// nested `location` object, and recursively restores `call_stack` and
+/// `details`. Unknown error type names fall back to GeneralError.
+[[nodiscard]] PMLException error_from_dict(const nlohmann::json& j);
 
 /// Generate an LLM-friendly repair hint based on error code.
 [[nodiscard]] std::string generate_hint(ErrorCode code);

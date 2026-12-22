@@ -71,7 +71,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto handle = backend.compile_shader(*source);
-        if (!handle) return std::unexpected(std::move(handle.error()));
+        if (!handle) return std::unexpected(std::move(handle).error());
 
         return Value(static_cast<int64_t>(*handle));
     });
@@ -175,7 +175,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
                 tile_h,
                 static_cast<float>(lacunarity),
                 static_cast<float>(persistence));
-            if (!handle) return std::unexpected(std::move(handle.error()));
+            if (!handle) return std::unexpected(std::move(handle).error());
 
             return Value(static_cast<int64_t>(*handle));
         };
@@ -262,7 +262,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         // Compile
         auto effect_handle = backend.compile_shader(sksl);
-        if (!effect_handle) return std::unexpected(std::move(effect_handle.error()));
+        if (!effect_handle) return std::unexpected(std::move(effect_handle).error());
 
         // Build uniform data: cell_size (float), seed (float), jitter (float) = 12 bytes
         std::vector<uint8_t> uniform_data(12);
@@ -275,7 +275,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         auto preshader = backend.create_shader_with_uniforms(
             *effect_handle, uniform_data);
-        if (!preshader) return std::unexpected(std::move(preshader.error()));
+        if (!preshader) return std::unexpected(std::move(preshader).error());
 
         return Value(static_cast<int64_t>(*preshader));
     });
@@ -338,7 +338,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         auto result = backend.compose_with_child_shaders(
             {*base_h, *warp_h}, sksl, uniform_data);
-        if (!result) return std::unexpected(std::move(result.error()));
+        if (!result) return std::unexpected(std::move(result).error());
 
         return Value(static_cast<int64_t>(*result));
     });
@@ -415,7 +415,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         auto result = backend.compose_with_child_shaders(
             {*handle_a, *handle_b}, sksl, uniform_data);
-        if (!result) return std::unexpected(std::move(result.error()));
+        if (!result) return std::unexpected(std::move(result).error());
 
         return Value(static_cast<int64_t>(*result));
     });
@@ -438,7 +438,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto handle = backend.create_image_shader(*path);
-        if (!handle) return std::unexpected(std::move(handle.error()));
+        if (!handle) return std::unexpected(std::move(handle).error());
 
         return Value(static_cast<int64_t>(*handle));
     });
@@ -462,10 +462,10 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto surface = render_frame(backend, *canvas);
-        if (!surface) return std::unexpected(std::move(surface.error()));
+        if (!surface) return std::unexpected(std::move(surface).error());
 
         auto handle = backend.create_surface_shader(**surface);
-        if (!handle) return std::unexpected(std::move(handle.error()));
+        if (!handle) return std::unexpected(std::move(handle).error());
 
         return Value(static_cast<int64_t>(*handle));
     });
@@ -535,7 +535,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
         RenderBackend& backend = BackendRegistry::instance().active();
         auto uniforms = backend.get_shader_uniforms(handle);
         if (!uniforms) {
-            return std::unexpected(std::move(uniforms.error()));
+            return std::unexpected(std::move(uniforms).error());
         }
 
         size_t offset = 0;
@@ -680,7 +680,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
         RenderBackend& backend = BackendRegistry::instance().active();
         auto new_handle = backend.create_shader_with_uniforms(
             static_cast<uint64_t>(handle), uniform_data);
-        if (!new_handle) return std::unexpected(std::move(new_handle.error()));
+        if (!new_handle) return std::unexpected(std::move(new_handle).error());
 
         return Value(static_cast<int64_t>(*new_handle));
     });
@@ -724,7 +724,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
         RenderBackend& backend = BackendRegistry::instance().active();
         auto new_handle = backend.create_shader_with_uniforms(
             static_cast<uint64_t>(handle), data);
-        if (!new_handle) return std::unexpected(std::move(new_handle.error()));
+        if (!new_handle) return std::unexpected(std::move(new_handle).error());
 
         return Value(static_cast<int64_t>(*new_handle));
     });
@@ -879,7 +879,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
         // 6. Compose with backend
         RenderBackend& backend = BackendRegistry::instance().active();
         auto new_handle = backend.compose_with_child_shader(noise_handle, sksl);
-        if (!new_handle) return std::unexpected(std::move(new_handle.error()));
+        if (!new_handle) return std::unexpected(std::move(new_handle).error());
 
         return Value(static_cast<int64_t>(*new_handle));
     });
@@ -905,7 +905,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto uniforms = backend.get_shader_uniforms(static_cast<uint64_t>(handle));
-        if (!uniforms) return std::unexpected(std::move(uniforms.error()));
+        if (!uniforms) return std::unexpected(std::move(uniforms).error());
 
         // Build a PML list: ((name type offset size) ...)
         std::vector<Value> entries;
@@ -943,7 +943,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto children = backend.get_shader_children(static_cast<uint64_t>(handle));
-        if (!children) return std::unexpected(std::move(children.error()));
+        if (!children) return std::unexpected(std::move(children).error());
 
         // Build a PML list: ((name type index) ...)
         std::vector<Value> entries;
@@ -986,7 +986,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto uniforms = backend.get_shader_uniforms(static_cast<uint64_t>(handle));
-        if (!uniforms) return std::unexpected(std::move(uniforms.error()));
+        if (!uniforms) return std::unexpected(std::move(uniforms).error());
 
         size_t expected = 0;
         for (const auto& u : *uniforms) {
@@ -1036,7 +1036,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto result = backend.compose_with_child_shader(child_handle, *wrapper_src);
-        if (!result) return std::unexpected(std::move(result.error()));
+        if (!result) return std::unexpected(std::move(result).error());
 
         return Value(static_cast<int64_t>(*result));
     });
@@ -1092,7 +1092,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
 
         RenderBackend& backend = BackendRegistry::instance().active();
         auto result = backend.compose_with_child_shaders(handles, *wrapper_src, uniform_data);
-        if (!result) return std::unexpected(std::move(result.error()));
+        if (!result) return std::unexpected(std::move(result).error());
 
         return Value(static_cast<int64_t>(*result));
     });
@@ -1138,7 +1138,7 @@ void register_shader_builtins(std::shared_ptr<Environment> env) {
         RenderBackend& backend = BackendRegistry::instance().active();
         auto result = backend.eval_shader(handle,
             static_cast<float>(x), static_cast<float>(y));
-        if (!result) return std::unexpected(std::move(result.error()));
+        if (!result) return std::unexpected(std::move(result).error());
 
         // Return as (r g b a) list
         std::vector<Value> color;

@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 #include "test_helpers.h"
+#include "pml/api/context.h"
 #include "pml/module/module_loader.h"
 
 #include <string>
@@ -184,6 +185,73 @@ TEST(Gensym, CustomPrefix) {
     EXPECT_EQ(sym.name.substr(0, 3), "tmp");
 }
 
+TEST(Gensym, SharesCounterWithHygienicRenaming) {
+    // Bump the shared counter past any private counter would have reached.
+    uint64_t before = 0;
+    for (int i = 0; i < 100000; ++i) {
+        before = pml::next_gensym_id();
+    }
+    auto env = pml::test::make_env();
+    auto r = pml::test::eval("(gensym)", env);
+    ASSERT_TRUE(r.has_value()) << r.error().message;
+    auto& sym = *r->as_symbol();
+    ASSERT_TRUE(sym.id.has_value());
+    EXPECT_GT(*sym.id, before);
+}
+
+TEST(Gensym, DifferentNamesWithSameIdAreNotEqual) {
+    pml::Symbol a("a", 0);
+    pml::Symbol b("b", 0);
+    EXPECT_FALSE(a == b);
+    EXPECT_NE(a, b);
+}
+
+// ==========================================================================================================================================================================═
+// Symbol interning tests
+// ==========================================================================================================================================================================═
+
+TEST(SymbolInterning, ReturnsCanonicalIds) {
+    auto a = pml::Symbol::interned("interned-alpha");
+    auto b = pml::Symbol::interned("interned-alpha");
+    auto c = pml::Symbol::interned("interned-beta");
+    ASSERT_TRUE(a.id.has_value());
+    ASSERT_TRUE(b.id.has_value());
+    ASSERT_TRUE(c.id.has_value());
+    EXPECT_TRUE(a.is_interned());
+    EXPECT_EQ(*a.id, *b.id);
+    EXPECT_EQ(a, b);
+    EXPECT_NE(*a.id, *c.id);
+    EXPECT_NE(a, c);
+    // An interned symbol still equals an equivalent non-interned one by name.
+    EXPECT_EQ(a, pml::Symbol("interned-alpha"));
+    // Non-interned symbols retain the gensym-style id+name semantics.
+    EXPECT_FALSE(pml::Symbol("a", 5).is_interned());
+    EXPECT_NE(pml::Symbol("a", 5), pml::Symbol("b", 5));
+}
+
+TEST(SymbolInterning, ParserAndStringToSymbolUseInternTable) {
+    auto env = pml::test::make_env();
+    auto parsed = pml::test::parse("(foo bar foo)");
+    ASSERT_TRUE(parsed.has_value());
+    ASSERT_EQ(parsed->size(), 1u);
+    const auto* elems = pml::get_list((*parsed)[0]);
+    ASSERT_NE(elems, nullptr);
+    ASSERT_EQ(elems->size(), 3u);
+    const auto& s0 = std::get<pml::Symbol>((*elems)[0]);
+    const auto& s1 = std::get<pml::Symbol>((*elems)[1]);
+    const auto& s2 = std::get<pml::Symbol>((*elems)[2]);
+    EXPECT_TRUE(s0.is_interned());
+    EXPECT_EQ(*s0.id, *s2.id);
+    EXPECT_NE(*s0.id, *s1.id);
+
+    auto runtime = pml::test::eval("(string->symbol \"foo\")", env);
+    ASSERT_TRUE(runtime.has_value());
+    const auto* rt_sym = runtime->as_symbol();
+    ASSERT_NE(rt_sym, nullptr);
+    EXPECT_TRUE(rt_sym->is_interned());
+    EXPECT_EQ(*rt_sym->id, *s0.id);
+}
+
 // ==========================================================================================================================================================================================================================================═
 // Assert tests
 // ==========================================================================================================================================================================================================================================═
@@ -217,6 +285,14 @@ TEST(Assert, FalseAssertionWithExpression) {
     EXPECT_EQ(r.error().code, pml::ErrorCode::PMLAssertionError);
 }
 
+TEST(Assert, FalseAssertionUsesCustomMessage) {
+    auto env = pml::test::make_env();
+    auto r = pml::test::eval("(assert #f \"x must be positive\")", env);
+    ASSERT_FALSE(r.has_value());
+    EXPECT_EQ(r.error().code, pml::ErrorCode::PMLAssertionError);
+    EXPECT_EQ(r.error().message, "x must be positive");
+}
+
 // ==========================================================================================================================================================================================================================================═
 // Macroexpand tests
 // ==========================================================================================================================================================================================================================================═
@@ -229,6 +305,43 @@ TEST(Macroexpand, ReturnsExpandedForm) {
     ASSERT_TRUE(r.has_value()) << r.error().message;
     // The result should be a list
     EXPECT_TRUE(pml::is_list(*r));
+}
+
+TEST(Macroexpand, ExpandsMacroCall) {
+    auto env = pml::test::make_env();
+    auto r = pml::test::eval(
+        "(begin"
+        "  (defmacro my-when (cond body) (if cond body))"
+        "  (macroexpand (my-when #t 42)))",
+        env);
+    ASSERT_TRUE(r.has_value()) << r.error().message;
+    ASSERT_TRUE(pml::is_list(*r));
+    auto vl = *r->as_list();
+    ASSERT_NE(vl, nullptr);
+    ASSERT_EQ(vl->elements.size(), 3u);
+    ASSERT_TRUE(pml::is_symbol(vl->elements[0]));
+    EXPECT_EQ(vl->elements[0].as_symbol()->name, "if");
+    EXPECT_TRUE(vl->elements[1].is_bool());
+    EXPECT_TRUE(vl->elements[1].bool_val());
+    EXPECT_EQ(vl->elements[2].int_val(), 42);
+}
+
+TEST(Macroexpand, AcceptsQuotedForm) {
+    auto env = pml::test::make_env();
+    auto r = pml::test::eval(
+        "(begin"
+        "  (defmacro my-inc (x) (+ x 1))"
+        "  (macroexpand '(my-inc 5)))",
+        env);
+    ASSERT_TRUE(r.has_value()) << r.error().message;
+    ASSERT_TRUE(pml::is_list(*r));
+    auto vl = *r->as_list();
+    ASSERT_NE(vl, nullptr);
+    ASSERT_EQ(vl->elements.size(), 3u);
+    ASSERT_TRUE(pml::is_symbol(vl->elements[0]));
+    EXPECT_EQ(vl->elements[0].as_symbol()->name, "+");
+    EXPECT_EQ(vl->elements[1].int_val(), 5);
+    EXPECT_EQ(vl->elements[2].int_val(), 1);
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -423,4 +536,231 @@ TEST(Begin, NestedBegin) {
         "    (+ a b)))",
         env);
     EXPECT_EQ(r, 3);
+}
+
+// ==========================================================================================================================================================================================================================================═
+// Import path resolution
+// ==========================================================================================================================================================================================================================================═
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+
+// A relative import must resolve against the importing file's directory,
+// NOT the current working directory. Place two same-named modules and verify
+// the one next to the importer wins. Uses a unique temp dir and restores cwd.
+TEST(ModuleResolution, ImporterDirectoryBeatsCwd) {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() /
+                          ("pml_import_test_" + std::to_string(
+                              std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path cwd_dir = root / "cwd";
+    const fs::path imp_dir = root / "importer";
+    fs::create_directories(cwd_dir);
+    fs::create_directories(imp_dir);
+
+    auto write = [](const fs::path& p, const std::string& value) {
+        std::ofstream out(p);
+        out << "(define source-tag \"" << value << "\") (provide source-tag)\n";
+    };
+    write(cwd_dir / "helper.pml", "from-cwd");
+    write(imp_dir / "helper.pml", "from-importer-dir");
+
+    const fs::path old_cwd = fs::current_path();
+    fs::current_path(cwd_dir);  // cwd contains the WRONG module
+
+    auto env = pml::test::make_env();
+    pml::ModuleLoader loader(env);
+    auto mod = loader.load("helper.pml", (imp_dir / "main.pml").string());
+
+    fs::current_path(old_cwd);  // restore before assertions
+    std::error_code ec;
+    fs::remove_all(root, ec);
+
+    ASSERT_TRUE(mod.has_value()) << "import failed";
+    auto tag = (*mod)->get("source-tag");
+    ASSERT_TRUE(tag.has_value());
+    EXPECT_EQ(std::string(*tag->as_string()), "from-importer-dir");
+}
+
+// ==========================================================================================================================================================================================================================================═
+// Module cache invalidation (watch-mode support)
+// ==========================================================================================================================================================================================================================================═
+
+namespace {
+
+struct TempModuleDir {
+    std::filesystem::path root;
+
+    TempModuleDir() {
+        root = std::filesystem::temp_directory_path() /
+               ("pml_reload_test_" + std::to_string(
+                   std::chrono::steady_clock::now().time_since_epoch().count()));
+        std::filesystem::create_directories(root);
+    }
+
+    ~TempModuleDir() {
+        std::error_code ec;
+        std::filesystem::remove_all(root, ec);
+    }
+
+    void write(const std::filesystem::path& rel, const std::string& content) {
+        const auto path = root / rel;
+        std::error_code dir_ec;
+        std::filesystem::create_directories(path.parent_path(), dir_ec);
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << content;
+        out.close();
+        // Bump mtime explicitly so reload checks don't depend on filesystem
+        // timestamp granularity.
+        std::error_code ec;
+        auto old = std::filesystem::last_write_time(path, ec);
+        if (!ec) {
+            std::filesystem::last_write_time(path, old + std::chrono::seconds(10), ec);
+        }
+    }
+};
+
+}  // namespace
+
+TEST(ModuleReload, UnchangedModuleStaysCached) {
+    TempModuleDir dir;
+    dir.write("helper.pml",
+              "(define tag \"v1\") (provide tag)\n");
+
+    auto env = pml::test::make_env();
+    pml::PMLContext ctx;
+    pml::PMLContextScope ctx_scope(ctx);
+    ctx.module_loader = std::make_shared<pml::ModuleLoader>(env);
+    auto& loader = *ctx.module_loader;
+    const std::string main_file = (dir.root / "main.pml").string();
+
+    auto m1 = loader.load("helper.pml", main_file);
+    ASSERT_TRUE(m1.has_value());
+    EXPECT_TRUE(loader.invalidate_changed().empty());
+    auto m2 = loader.load("helper.pml", main_file);
+    ASSERT_TRUE(m2.has_value());
+    EXPECT_EQ(*m1, *m2);  // same cached Module instance
+}
+
+TEST(ModuleReload, ChangedModuleReloadsIntoFreshEnv) {
+    TempModuleDir dir;
+    dir.write("helper.pml",
+              "(define tag \"v1\") (define old-only 1) (provide tag old-only)\n");
+
+    auto env = pml::test::make_env();
+    pml::PMLContext ctx;
+    pml::PMLContextScope ctx_scope(ctx);
+    ctx.module_loader = std::make_shared<pml::ModuleLoader>(env);
+    auto& loader = *ctx.module_loader;
+    const std::string main_file = (dir.root / "main.pml").string();
+
+    auto m1 = loader.load("helper.pml", main_file);
+    ASSERT_TRUE(m1.has_value());
+    EXPECT_TRUE((*m1)->has("old-only"));
+
+    // Rewrite the module: value changes and one export disappears.
+    dir.write("helper.pml",
+              "(define tag \"v2\") (provide tag)\n");
+
+    auto removed = loader.invalidate_changed();
+    ASSERT_EQ(removed.size(), 1u);
+    auto m2 = loader.load("helper.pml", main_file);
+    ASSERT_TRUE(m2.has_value());
+    EXPECT_NE(*m1, *m2);  // reloaded, not the stale cached instance
+
+    auto tag = (*m2)->get("tag");
+    ASSERT_TRUE(tag.has_value());
+    EXPECT_EQ(std::string(*tag->as_string()), "v2");
+
+    // Old definitions do not survive: the reloaded module has a fresh env.
+    EXPECT_FALSE((*m2)->has("old-only"));
+    EXPECT_FALSE((*m2)->get("old-only").has_value());
+    // The previously returned instance still refers to its own old env.
+    EXPECT_TRUE((*m1)->has("old-only"));
+}
+
+TEST(ModuleReload, TransitiveDependentsAreInvalidated) {
+    TempModuleDir dir;
+    dir.write("dep.pml",
+              "(define value 1) (provide value)\n");
+    dir.write("mid.pml",
+              "(import \"dep.pml\" as dep) (define result dep/value) (provide result)\n");
+
+    auto env = pml::test::make_env();
+    pml::PMLContext ctx;
+    pml::PMLContextScope ctx_scope(ctx);
+    ctx.module_loader = std::make_shared<pml::ModuleLoader>(env);
+    auto& loader = *ctx.module_loader;
+    const std::string main_file = (dir.root / "main.pml").string();
+
+    auto mid1 = loader.load("mid.pml", main_file);
+    ASSERT_TRUE(mid1.has_value());
+    auto result1 = (*mid1)->get("result");
+    ASSERT_TRUE(result1.has_value());
+    EXPECT_EQ(result1->int_val(), 1);
+    ASSERT_TRUE(loader.is_loaded((dir.root / "dep.pml").string())
+                || loader.loaded_modules().size() == 2);
+
+    // Only the leaf dependency changes; the importer must be invalidated too.
+    dir.write("dep.pml",
+              "(define value 2) (provide value)\n");
+
+    auto removed = loader.invalidate_changed();
+    EXPECT_EQ(removed.size(), 2u);
+
+    auto mid2 = loader.load("mid.pml", main_file);
+    ASSERT_TRUE(mid2.has_value());
+    EXPECT_NE(*mid1, *mid2);
+    auto result2 = (*mid2)->get("result");
+    ASSERT_TRUE(result2.has_value());
+    EXPECT_EQ(result2->int_val(), 2);
+}
+
+TEST(ModuleErrors, FailedLoadIsNotCached) {
+    TempModuleDir dir;
+    dir.write("broken.pml", "(define x\n");
+
+    auto env = pml::test::make_env();
+    pml::ModuleLoader loader(env);
+    const std::string main_file = (dir.root / "main.pml").string();
+
+    auto failed = loader.load("broken.pml", main_file);
+    EXPECT_FALSE(failed.has_value());
+    EXPECT_EQ(loader.loaded_modules().size(), 0u);
+
+    dir.write("broken.pml", "(define x 42) (provide x)\n");
+    auto retried = loader.load("broken.pml", main_file);
+    ASSERT_TRUE(retried.has_value()) << (retried.error().message);
+    auto x = (*retried)->get("x");
+    ASSERT_TRUE(x.has_value());
+    EXPECT_EQ(x->int_val(), 42);
+}
+
+TEST(ModuleErrors, MissingModuleReturnsImportError) {
+    TempModuleDir dir;
+    auto env = pml::test::make_env();
+    pml::ModuleLoader loader(env);
+    const std::string main_file = (dir.root / "main.pml").string();
+
+    auto missing = loader.load("does-not-exist.pml", main_file);
+    ASSERT_FALSE(missing.has_value());
+    EXPECT_EQ(missing.error().code, pml::ErrorCode::ImportError);
+}
+
+TEST(ModuleResolution, NestedRelativeImportUsesDotDot) {
+    TempModuleDir dir;
+    dir.write("shared/util.pml", "(define tag \"nested\") (provide tag)\n");
+    dir.write("sub/entry.pml",
+              "(import \"../shared/util.pml\" as util) (define result util/tag) (provide result)\n");
+
+    auto env = pml::test::make_env();
+    pml::ModuleLoader loader(env);
+    const std::string main_file = (dir.root / "main.pml").string();
+
+    auto mod = loader.load("sub/entry.pml", main_file);
+    ASSERT_TRUE(mod.has_value()) << (mod.has_value() ? "" : mod.error().message);
+    auto result = (*mod)->get("result");
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(std::string(*result->as_string()), "nested");
 }

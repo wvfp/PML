@@ -139,7 +139,7 @@ void register_multi_texture_builtins(std::shared_ptr<Environment> env) {
         // 4. Delegate to the active render backend
         RenderBackend& backend = BackendRegistry::instance().active();
         auto new_handle = backend.bind_textures_to_shader(shader_handle, textures);
-        if (!new_handle) return std::unexpected(std::move(new_handle.error()));
+        if (!new_handle) return std::unexpected(std::move(new_handle).error());
 
         return Value(static_cast<int64_t>(*new_handle));
     });

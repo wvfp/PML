@@ -93,7 +93,7 @@ static void replace_colors_luminance(GraphicObject& obj) {
             obj.stroke = std::format("#{:02X}{:02X}{:02X}{:02X}", l, l, l, a);
         }
     }
-    for (auto& child : obj.children) {
+    for (auto& child : obj.children.mutable_vector()) {
         replace_colors_luminance(child);
     }
 }
@@ -127,7 +127,7 @@ static void replace_colors_normal(GraphicObject& obj) {
             obj.stroke = "#8080FF";
         }
     }
-    for (auto& child : obj.children) {
+    for (auto& child : obj.children.mutable_vector()) {
         replace_colors_normal(child);
     }
 }
@@ -223,7 +223,12 @@ void register_render_channels(std::shared_ptr<Environment> env) {
         uint32_t bg_color = parse_color(bg).value_or(0x00000000);
 
         // ---- Render each channel ------------------------------------------------------------------------------------
-        RenderBackend& backend = BackendRegistry::instance().active();
+        auto backend_result = BackendRegistry::instance().negotiate(
+            BackendCap::RasterCPU, "render-channels");
+        if (!backend_result) {
+            return std::unexpected(std::move(backend_result).error());
+        }
+        RenderBackend& backend = **backend_result;
 
         std::vector<std::string> results;
         results.reserve(channels.size());
@@ -251,7 +256,7 @@ void register_render_channels(std::shared_ptr<Environment> env) {
             // Draw the (possibly modified) graphic onto the surface.
             auto dr = backend.draw(*surface, channel_graphic);
             if (!dr) {
-                return std::unexpected(std::move(dr.error()));
+                return std::unexpected(std::move(dr).error());
             }
 
             // Build output path: {prefix}_{channel}.png
@@ -263,7 +268,7 @@ void register_render_channels(std::shared_ptr<Environment> env) {
             // Save as PNG via the active backend.
             auto sr = backend.save_image(*surface, output_path, "PNG");
             if (!sr) {
-                return std::unexpected(std::move(sr.error()));
+                return std::unexpected(std::move(sr).error());
             }
 
             PMLContext::current().output_files.push_back(output_path);

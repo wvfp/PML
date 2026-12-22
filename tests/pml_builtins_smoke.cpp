@@ -33,8 +33,8 @@ protected:
     pml::PMLRuntime rt;
 
     void SetUp() override {
-        saved_backend_ = pml::BackendRegistry::instance().active().info().name;
 #ifdef PML_USE_SKIA
+        saved_backend_ = pml::BackendRegistry::instance().active().info().name;
         // Ensure the Skia backend TU is linked and registered, then activate it.
         [[maybe_unused]] auto force_link = std::make_unique<pml::SkiaBackend>();
         ASSERT_TRUE(pml::BackendRegistry::instance().set_active("skia"));
@@ -42,7 +42,9 @@ protected:
     }
 
     void TearDown() override {
+#ifdef PML_USE_SKIA
         pml::BackendRegistry::instance().set_active(saved_backend_);
+#endif
     }
 };
 
@@ -93,6 +95,9 @@ static int sk_color_b(uint32_t c) { return static_cast<int>(c & 0xFF); }
 #endif // PML_USE_SKIA
 
 TEST_F(PMLBuiltinsSmokeTest, ShaderAlphaDstInMaskTest) {
+#ifndef PML_USE_SKIA
+    GTEST_SKIP() << "Shader tests require the Skia backend (disabled in this build)";
+#endif
     // apply-shader! must forward :blend-mode "dst-in" so that an SDF-style
     // alpha mask can be used to composite against the scene below.
     auto value = eval_value(rt,
@@ -133,6 +138,9 @@ TEST_F(PMLBuiltinsSmokeTest, ShaderAlphaDstInMaskTest) {
 }
 
 TEST_F(PMLBuiltinsSmokeTest, ShaderMultiplyBlendTest) {
+#ifndef PML_USE_SKIA
+    GTEST_SKIP() << "Shader tests require the Skia backend (disabled in this build)";
+#endif
     // apply-shader! must forward :blend-mode "multiply" so that a shader
     // returning a solid colour multiplies with the destination pixels.
     auto value = eval_value(rt,
@@ -169,7 +177,37 @@ TEST_F(PMLBuiltinsSmokeTest, ShaderMultiplyBlendTest) {
 #endif
 }
 
+TEST_F(PMLBuiltinsSmokeTest, TextRendersWithCachedDefaultFont) {
+#ifndef PML_USE_SKIA
+    GTEST_SKIP() << "Text rendering tests require the Skia backend (disabled in this build)";
+#endif
+    auto value = eval_value(rt,
+        "(text 8 32 \"Hello PML\" :fill \"#ff0000\" :font-size 18)");
+    const auto& text_obj = expect_graphic_object(value);
+    EXPECT_EQ(text_obj.shape_type, pml::ShapeType::Text);
+
+#ifdef PML_USE_SKIA
+    auto surf = render_to_surface(
+        pml::BackendRegistry::instance().active(), text_obj, 96, 48, 0xFF000000);
+    ASSERT_NE(surf, nullptr);
+    bool saw_red_glyph = false;
+    for (int y = 0; y < 48 && !saw_red_glyph; ++y) {
+        for (int x = 0; x < 96; ++x) {
+            uint32_t px = get_pixel(*surf, x, y);
+            if (sk_color_r(px) > 150 && sk_color_g(px) < 80 && sk_color_b(px) < 80) {
+                saw_red_glyph = true;
+                break;
+            }
+        }
+    }
+    EXPECT_TRUE(saw_red_glyph) << "draw_text should rasterize glyphs using the cached font";
+#endif
+}
+
 TEST_F(PMLBuiltinsSmokeTest, LinearGradientTileModeRepeatTest) {
+#ifndef PML_USE_SKIA
+    GTEST_SKIP() << "Shader tests require the Skia backend (disabled in this build)";
+#endif
     // linear-gradient must preserve :tile-mode "repeat" and the Skia backend
     // must honour it when rendering the fill.
     auto value = eval_value(rt,

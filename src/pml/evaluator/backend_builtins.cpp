@@ -65,23 +65,39 @@ Result<Value> builtin_backend_capabilities(const std::vector<Value>&, Environmen
     auto caps = info.capabilities;
 
     std::vector<Value> result;
-
-    if (has_capability(caps, BackendCap::RasterCPU))
-        result.push_back(Value(Symbol("raster-cpu")));
-    if (has_capability(caps, BackendCap::GPUAccel))
-        result.push_back(Value(Symbol("gpu-accel")));
-    if (has_capability(caps, BackendCap::Shaders))
-        result.push_back(Value(Symbol("shaders")));
-    if (has_capability(caps, BackendCap::VectorOutput))
-        result.push_back(Value(Symbol("vector-output")));
-    if (has_capability(caps, BackendCap::AnimationGIF))
-        result.push_back(Value(Symbol("animation-gif")));
-    if (has_capability(caps, BackendCap::FontRendering))
-        result.push_back(Value(Symbol("font-rendering")));
-    if (has_capability(caps, BackendCap::LoadPNG))
-        result.push_back(Value(Symbol("load-png")));
+    for (const auto& desc : kBackendCapabilities) {
+        if (has_capability(caps, desc.flag)) {
+            result.push_back(Value(Symbol(std::string(desc.name))));
+        }
+    }
 
     return make_list_value(std::move(result));
+}
+
+Result<Value> builtin_backend_supports(const std::vector<Value>& args, Environment&) {
+    if (args.size() != 1) {
+        return std::unexpected(arity_error(SourceLocation{}, 1, static_cast<int>(args.size())));
+    }
+
+    std::string_view cap_name;
+    if (const auto* s = args[0].as_string()) {
+        cap_name = *s;
+    } else if (const auto* sym = args[0].as_symbol()) {
+        cap_name = sym->name;
+    } else {
+        return std::unexpected(
+            type_error("backend-supports?: argument must be a capability string or symbol"));
+    }
+
+    auto cap = capability_from_name(cap_name);
+    if (!cap) {
+        return std::unexpected(
+            type_error("backend-supports?: unknown capability '" + std::string(cap_name) + "'"));
+    }
+
+    auto& registry = BackendRegistry::instance();
+    auto& backend = registry.active();
+    return Value(backend.supports(*cap));
 }
 
 Result<Value> builtin_backend_available(const std::vector<Value>& args, Environment&) {
@@ -122,6 +138,7 @@ void register_backend_builtins(std::shared_ptr<Environment> env) {
     def("set-backend!", builtin_set_backend);
     def("current-backend", builtin_current_backend);
     def("backend-capabilities", builtin_backend_capabilities);
+    def("backend-supports?", builtin_backend_supports);
     def("backend-available?", builtin_backend_available);
 }
 

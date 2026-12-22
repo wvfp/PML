@@ -4,6 +4,7 @@
 
 #include "module_loader.h"
 
+#include "pml/api/context.h"
 #include "pml/core/source_manager.h"
 #include "environment.h"
 #include "evaluator.h"
@@ -15,6 +16,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -75,7 +77,7 @@ std::shared_ptr<Module> ModuleLoader::get_cached(
     const std::string& path) const {
     auto it = m_cache.find(path);
     if (it != m_cache.end()) {
-        return it->second;
+        return it->second.module;
     }
     return nullptr;
 }
@@ -89,18 +91,59 @@ bool ModuleLoader::is_available(
 std::vector<std::shared_ptr<Module>> ModuleLoader::loaded_modules() const {
     std::vector<std::shared_ptr<Module>> result;
     result.reserve(m_cache.size());
-    for (const auto& [_, mod] : m_cache) {
-        result.push_back(mod);
+    for (const auto& [_, entry] : m_cache) {
+        result.push_back(entry.module);
     }
     return result;
 }
 
+std::vector<std::string> ModuleLoader::invalidate_changed() {
+    // 1. Modules whose own source changed (or vanished) are stale.
+    std::unordered_set<std::string> stale;
+    for (const auto& [path, entry] : m_cache) {
+        std::error_code ec;
+        auto mtime = fs::last_write_time(path, ec);
+        if (ec || mtime != entry.mtime) {
+            stale.insert(path);
+        }
+    }
+
+    // 2. Transitive closure: any module importing a stale module is stale too
+    //    (its cached export values may have been computed from the old module).
+    bool grew = true;
+    while (grew) {
+        grew = false;
+        for (const auto& [path, entry] : m_cache) {
+            if (stale.contains(path)) {
+                continue;
+            }
+            for (const auto& dep : entry.dependencies) {
+                if (stale.contains(dep)) {
+                    stale.insert(path);
+                    grew = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    std::vector<std::string> removed(stale.begin(), stale.end());
+    std::sort(removed.begin(), removed.end());
+    for (const auto& path : removed) {
+        m_cache.erase(path);
+    }
+    return removed;
+}
+
 // ==========================================================================================================================================================================================================================================═
 // resolve_path — search order:
-//   1. path as-is (absolute or relative to cwd)
-//   2. path + ".pml"
-//   3. relative to from_file directory
-//   4. relative to from_file directory + ".pml"
+//   1. absolute path as-is (and with ".pml")
+//   2. relative to the importing file's directory (and with ".pml")
+//   3. relative to the current working directory (legacy fallback)
+//
+// Relative imports resolve against the importing file, NOT the cwd, matching
+// the documented semantics. CWD is kept only as a last-resort fallback for
+// standalone scripts that import relative to the launch directory.
 // ==========================================================================================================================================================================================================================================═
 
 Result<std::string> ModuleLoader::resolve_path(
@@ -113,50 +156,49 @@ Result<std::string> ModuleLoader::resolve_path(
         return result && !ec;
     };
 
-    // 1. Try path as-is
+    // Try a path, then path + ".pml" when no extension is present.
+    auto try_base = [&](const fs::path& base, const std::string& p) -> std::optional<std::string> {
+        fs::path candidate = base / p;
+        if (is_file(candidate)) {
+            return fs::absolute(candidate).string();
+        }
+        if (fs::path(p).extension() != ".pml") {
+            fs::path with_ext = base / (p + ".pml");
+            if (is_file(with_ext)) {
+                return fs::absolute(with_ext).string();
+            }
+        }
+        return std::nullopt;
+    };
+
+    // 1. Absolute paths resolve directly.
     fs::path candidate(path);
     if (candidate.is_absolute()) {
         if (is_file(candidate)) {
             return candidate.string();
         }
-        // Try with .pml extension
         if (candidate.extension() != ".pml") {
             auto with_ext = fs::path(path + ".pml");
             if (is_file(with_ext)) {
                 return fs::absolute(with_ext).string();
             }
         }
-    } else {
-        // Relative path: resolve against current working directory
-        auto abs_candidate = fs::absolute(candidate);
-        if (is_file(abs_candidate)) {
-            return abs_candidate.string();
-        }
-        // Try with .pml extension (cwd-relative)
-        auto with_ext = fs::absolute(fs::path(path + ".pml"));
-        if (is_file(with_ext)) {
-            return with_ext.string();
+        // Absolute path that does not exist: do not fall back to relative.
+        std::string msg = std::format("Module not found: '{}'", path);
+        return std::unexpected(import_error(std::move(msg)));
+    }
+
+    // 2. Relative to the importing file's directory (documented semantics).
+    if (!from_file.empty()) {
+        auto base_dir = fs::path(from_file).parent_path();
+        if (auto found = try_base(base_dir, path)) {
+            return *found;
         }
     }
 
-    // 2. Try relative to importing file's directory
-    if (!from_file.empty()) {
-        fs::path from_path(from_file);
-        auto base_dir = from_path.parent_path();
-
-        // Try path relative to from_file directory
-        auto rel_candidate = fs::absolute(base_dir / path);
-        if (is_file(rel_candidate)) {
-            return rel_candidate.string();
-        }
-
-        // Try with .pml extension
-        if (fs::path(path).extension() != ".pml") {
-            auto rel_with_ext = fs::absolute(base_dir / fs::path(path + ".pml"));
-            if (is_file(rel_with_ext)) {
-                return rel_with_ext.string();
-            }
-        }
+    // 3. Relative to the current working directory (legacy fallback).
+    if (auto found = try_base(fs::current_path(), path)) {
+        return *found;
     }
 
     // Not found
@@ -176,14 +218,26 @@ Result<std::shared_ptr<Module>> ModuleLoader::load(
 
     auto resolved = resolve_path(path, from_file);
     if (!resolved) {
-        return std::unexpected(resolved.error());
+        return std::unexpected(std::move(resolved).error());
     }
     const std::string& resolved_path = *resolved;
+
+    // Record the dependency edge on the module currently being loaded, even
+    // when the target is already cached (so later invalidation of the cached
+    // dependency also invalidates its importers). Circular re-entry is
+    // handled below and must not self-register as a dependency.
+    if (!m_load_stack.empty() &&
+        m_loading.find(resolved_path) == m_loading.end()) {
+        auto& deps = m_load_stack.back().dependencies;
+        if (std::find(deps.begin(), deps.end(), resolved_path) == deps.end()) {
+            deps.push_back(resolved_path);
+        }
+    }
 
     // Check cache — idempotent loading
     auto cache_it = m_cache.find(resolved_path);
     if (cache_it != m_cache.end()) {
-        return cache_it->second;
+        return cache_it->second.module;
     }
 
     // Circular dependency detection
@@ -191,22 +245,35 @@ Result<std::shared_ptr<Module>> ModuleLoader::load(
         return std::unexpected(circular_import_error(resolved_path));
     }
 
-    // Mark as loading
+    // Record the file's mtime at load time for later staleness checks.
+    std::error_code ec;
+    auto mtime = fs::last_write_time(resolved_path, ec);
+    if (ec) {
+        mtime = fs::file_time_type{};
+    }
+
+    // Mark as loading and push a frame to collect this module's dependencies.
     m_loading.insert(resolved_path);
+    m_load_stack.push_back(LoadFrame{resolved_path, {}});
 
     // Perform the actual load
     auto module_result = do_load(resolved_path, path);
 
-    // Unmark regardless of success/failure
+    // Pop the frame and unmark regardless of success/failure
+    LoadFrame frame = std::move(m_load_stack.back());
+    m_load_stack.pop_back();
     m_loading.erase(resolved_path);
 
     if (!module_result) {
-        return std::unexpected(module_result.error());
+        return std::unexpected(std::move(module_result).error());
     }
 
-    // Cache the module
+    // Cache the module with its mtime and dependency list. Each reload builds
+    // a fresh module environment in do_load(), so definitions removed from the
+    // file do not survive invalidation.
     auto module = *module_result;
-    m_cache[resolved_path] = module;
+    m_cache[resolved_path] =
+        CacheEntry{module, mtime, std::move(frame.dependencies)};
     return module;
 }
 
@@ -234,14 +301,14 @@ Result<std::shared_ptr<Module>> ModuleLoader::do_load(
     Lexer lexer(source, resolved_path);
     auto tokens_result = lexer.tokenize();
     if (!tokens_result) {
-        return std::unexpected(tokens_result.error());
+        return std::unexpected(std::move(tokens_result).error());
     }
 
     // 3. Parse
     Parser parser(std::move(*tokens_result), resolved_path);
     auto ast_result = parser.parse();
     if (!ast_result) {
-        return std::unexpected(ast_result.error());
+        return std::unexpected(std::move(ast_result).error());
     }
 
     // 4. Create isolated module environment
@@ -250,18 +317,17 @@ Result<std::shared_ptr<Module>> ModuleLoader::do_load(
     // 5. Set __source_file__ for relative import resolution within the module
     module_env->define("__source_file__", Value(std::string(resolved_path)));
 
-    // 6. Macro expansion pass
+    // 6. Expand each top-level form right before evaluating it so macros
+    //    defined earlier in this module are expanded once at load time.
     Expander expander(module_env);
-    auto expanded_result = expander.expand_all(*ast_result);
-    if (!expanded_result) {
-        return std::unexpected(expanded_result.error());
-    }
-
-    // 7. Evaluate all expressions in module environment
-    for (const auto& expr : *expanded_result) {
-        auto eval_result = eval_to_value(expr, module_env);
+    for (const auto& expr : *ast_result) {
+        auto expanded = expander.expand(expr);
+        if (!expanded) {
+            return std::unexpected(std::move(expanded).error());
+        }
+        auto eval_result = eval_to_value(*expanded, module_env);
         if (!eval_result) {
-            return std::unexpected(eval_result.error());
+            return std::unexpected(std::move(eval_result).error());
         }
     }
 
@@ -280,18 +346,30 @@ Result<std::shared_ptr<Module>> ModuleLoader::do_load(
 // ==========================================================================================================================================================================================================================================═
 
 std::shared_ptr<ModuleLoader> get_global_loader(std::shared_ptr<Environment> env) {
-    // Walk to the root (top-level) environment
-    auto root = std::move(env);
-    while (root->parent) {
-        root = root->parent;
+    // Prefer the per-runtime loader owned by the active context. Without this,
+    // module-available?/module-list and other callers would share one
+    // process-wide loader (and its cache) across every PMLRuntime instance.
+    if (auto* ctx = PMLContext::current_ptr()) {
+        if (ctx->module_loader) {
+            return ctx->module_loader;
+        }
     }
 
-    // Last-resort fallback when no PMLContext is active (e.g., standalone tests).
-    static std::shared_ptr<ModuleLoader> s_fallback;
-    if (!s_fallback) {
-        s_fallback = std::make_shared<ModuleLoader>(std::move(root));
+    // Last-resort fallback when no PMLContext is active (e.g., standalone
+    // tests): store the loader in the per-thread fallback context so fallback
+    // state is not shared between threads.
+    auto& fallback_ctx = PMLContext::fallback();
+    if (!fallback_ctx.module_loader) {
+        // Walk to the root (top-level) environment for the fallback loader.
+        auto root = std::move(env);
+        while (root && root->parent) {
+            root = root->parent;
+        }
+        if (root) {
+            fallback_ctx.module_loader = std::make_shared<ModuleLoader>(std::move(root));
+        }
     }
-    return s_fallback;
+    return fallback_ctx.module_loader;
 }
 
 }  // namespace pml

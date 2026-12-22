@@ -56,12 +56,12 @@ static Result<Value> builtin_translate(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(2, args, "translate");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     auto tx = arg_as_double(args, 0, "translate");
-    if (!tx) return std::unexpected(tx.error());
+    if (!tx) return std::unexpected(std::move(tx).error());
     auto ty = arg_as_double(args, 1, "translate");
-    if (!ty) return std::unexpected(ty.error());
+    if (!ty) return std::unexpected(std::move(ty).error());
 
     return Value(std::make_shared<AffineTransform>(
         AffineTransform::translate(*tx, *ty)));
@@ -75,10 +75,10 @@ static Result<Value> builtin_rotate(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(1, args, "rotate");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     auto angle = arg_as_double(args, 0, "rotate");
-    if (!angle) return std::unexpected(angle.error());
+    if (!angle) return std::unexpected(std::move(angle).error());
 
     return Value(std::make_shared<AffineTransform>(
         AffineTransform::rotate(*angle)));
@@ -92,7 +92,7 @@ static Result<Value> builtin_scale(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_min_arity(1, args, "scale");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     if (args.size() > 2) {
         return std::unexpected(arity_error(
@@ -100,12 +100,12 @@ static Result<Value> builtin_scale(
     }
 
     auto sx = arg_as_double(args, 0, "scale");
-    if (!sx) return std::unexpected(sx.error());
+    if (!sx) return std::unexpected(std::move(sx).error());
 
     double sy = *sx;
     if (args.size() == 2) {
         auto sy_r = arg_as_double(args, 1, "scale");
-        if (!sy_r) return std::unexpected(sy_r.error());
+        if (!sy_r) return std::unexpected(std::move(sy_r).error());
         sy = *sy_r;
     }
 
@@ -121,12 +121,12 @@ static Result<Value> builtin_shear(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(2, args, "shear");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     auto shx = arg_as_double(args, 0, "shear");
-    if (!shx) return std::unexpected(shx.error());
+    if (!shx) return std::unexpected(std::move(shx).error());
     auto shy = arg_as_double(args, 1, "shear");
-    if (!shy) return std::unexpected(shy.error());
+    if (!shy) return std::unexpected(std::move(shy).error());
 
     return Value(std::make_shared<AffineTransform>(
         AffineTransform::shear(*shx, *shy)));
@@ -140,7 +140,7 @@ static Result<Value> builtin_identity_matrix(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(0, args, "identity-matrix");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     return Value(std::make_shared<AffineTransform>(
         AffineTransform::identity()));
@@ -154,7 +154,7 @@ static Result<Value> builtin_compose(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(2, args, "compose");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     const auto* t1 = args[0].as_transform();
     if (!t1 || !*t1) {
@@ -179,7 +179,7 @@ static Result<Value> builtin_matrix_inverse(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(1, args, "matrix-inverse");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     const auto* t = args[0].as_transform();
     if (!t || !*t) {
@@ -203,7 +203,7 @@ static Result<Value> builtin_matrix_apply(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(3, args, "matrix-apply");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     const auto* t = args[0].as_transform();
     if (!t || !*t) {
@@ -212,9 +212,9 @@ static Result<Value> builtin_matrix_apply(
     }
 
     auto x = arg_as_double(args, 1, "matrix-apply");
-    if (!x) return std::unexpected(x.error());
+    if (!x) return std::unexpected(std::move(x).error());
     auto y = arg_as_double(args, 2, "matrix-apply");
-    if (!y) return std::unexpected(y.error());
+    if (!y) return std::unexpected(std::move(y).error());
 
     auto [rx, ry] = (*t)->apply(*x, *y);
     return make_list_value({Value(rx), Value(ry)});
@@ -228,7 +228,7 @@ static Result<Value> builtin_matrix_p(
     const std::vector<Value>& args, Environment& /*env*/)
 {
     auto r = expect_arity(1, args, "matrix?");
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
     return Value(args[0].is_transform());
 }
 

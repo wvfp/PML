@@ -13,7 +13,6 @@
         "CMAKE_CXX_STANDARD_REQUIRED": "ON",
         "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "PML_BUILD_CAIRO": "OFF",
         "PML_BUILD_SKIA":  "ON",
         "PML_BUILD_GIF":   "ON",
         "PML_SKIA_DIR":   "${sourceDir}/third_party/skia",
@@ -32,8 +31,7 @@
           "CMAKE_CXX_STANDARD_REQUIRED": "ON",
           "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
           "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-          "PML_BUILD_CAIRO": "OFF",
-          "PML_BUILD_SKIA":  "ON",
+            "PML_BUILD_SKIA":  "ON",
           "PML_BUILD_GIF":   "ON",
           "PML_SKIA_DIR":   "${sourceDir}/third_party/skia",
           "PML_SKIA_OUT":   "${sourceDir}/third_party/skia/out/llvm.x64.release"
@@ -51,11 +49,10 @@
           "CMAKE_CXX_STANDARD_REQUIRED": "ON",
           "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
           "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-          "PML_BUILD_CAIRO": "OFF",
-          "PML_BUILD_SKIA":  "ON",
+            "PML_BUILD_SKIA":  "ON",
           "PML_BUILD_GIF":   "ON",
           "PML_SKIA_DIR":   "${sourceDir}/third_party/skia",
-          "PML_SKIA_OUT":   "${sourceDir}/third_party/skia/out/llvm.arm64.release"
+          "PML_SKIA_OUT":   "${sourceDir}/third_party/skia/out/llvm.arm64.debug"
         }
       },
       {
@@ -70,18 +67,42 @@
           "CMAKE_CXX_STANDARD_REQUIRED": "ON",
           "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
           "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-          "PML_BUILD_CAIRO": "OFF",
-          "PML_BUILD_SKIA":  "ON",
+            "PML_BUILD_SKIA":  "ON",
           "PML_BUILD_GIF":   "ON",
           "PML_SKIA_DIR":   "${sourceDir}/third_party/skia",
           "PML_SKIA_OUT":   "${sourceDir}/third_party/skia/out/llvm.arm64.release"
         }
+      },
+      {
+        "name": "asan",
+        "displayName": "Address Sanitizer (MSVC)",
+        "description": "ASan build using MSVC's /fsanitize=address. Skia and GIF are disabled because the prebuilt Skia libs are not ASan-instrumented and cannot be linked (LNK2038 STL annotation mismatch); CLI and MCP are built so their tests run under ASan. Shader-only tests self-skip without Skia.",
+        "inherits": "debug",
+        "binaryDir": "${sourceDir}/build/asan",
+        "cacheVariables": {
+          "CMAKE_C_FLAGS": "/fsanitize=address /Zi /Od",
+          "CMAKE_CXX_FLAGS": "/fsanitize=address /Zi /Od /EHsc",
+          "CMAKE_EXE_LINKER_FLAGS": "/fsanitize=address",
+          "PML_BUILD_SKIA": "OFF",
+          "PML_BUILD_GIF":  "OFF",
+          "PML_BUILD_CLI":  "ON",
+          "PML_BUILD_MCP":  "ON",
+          "PML_BUILD_TESTS": "ON"
+        }
       }
-    ],
+  ],
     "buildPresets": [
       { "name": "debug",   "configurePreset": "debug",   "configuration": "Debug"   },
       { "name": "release", "configurePreset": "release", "configuration": "Release" },
       { "name": "debug-linux",   "configurePreset": "debug-linux",   "configuration": "Debug"   },
-      { "name": "release-linux", "configurePreset": "release-linux", "configuration": "Release" }
+      { "name": "release-linux", "configurePreset": "release-linux", "configuration": "Release" },
+      { "name": "asan", "configurePreset": "asan", "configuration": "Debug" }
+    ],
+    "testPresets": [
+      { "name": "debug",          "configurePreset": "debug",          "configuration": "Debug"   },
+      { "name": "release",        "configurePreset": "release",        "configuration": "Release" },
+      { "name": "debug-linux",    "configurePreset": "debug-linux",    "configuration": "Debug"   },
+      { "name": "release-linux",  "configurePreset": "release-linux",  "configuration": "Release" },
+      { "name": "asan",           "configurePreset": "asan",           "configuration": "Debug" }
     ]
 }

@@ -84,7 +84,7 @@ static Result<Value> builtin_image(const std::vector<Value>& args,
 
     auto resolved = resolve_asset_path(*path, current_source_file(env));
     if (!resolved) {
-        return std::unexpected(resolved.error());
+        return std::unexpected(std::move(resolved).error());
     }
 
     auto kwargs = kw::parse_kwargs(args, 1);
@@ -143,7 +143,7 @@ static Result<Value> builtin_bitmap_layer(const std::vector<Value>& args,
 
     auto resolved = resolve_asset_path(*path, current_source_file(env));
     if (!resolved) {
-        return std::unexpected(resolved.error());
+        return std::unexpected(std::move(resolved).error());
     }
 
     auto kwargs = kw::parse_kwargs(args, 1);
@@ -241,17 +241,17 @@ static Result<Value> builtin_load_spritesheet(const std::vector<Value>& args,
     std::string from_file = current_source_file(env);
     auto resolved_json = resolve_asset_path(*json_path, from_file);
     if (!resolved_json) {
-        return std::unexpected(resolved_json.error());
+        return std::unexpected(std::move(resolved_json).error());
     }
 
     auto resolved_image = resolve_asset_path(*image_path, from_file);
     if (!resolved_image) {
-        return std::unexpected(resolved_image.error());
+        return std::unexpected(std::move(resolved_image).error());
     }
 
     auto json_result = read_json_file(*resolved_json);
     if (!json_result) {
-        return std::unexpected(json_result.error());
+        return std::unexpected(std::move(json_result).error());
     }
     const auto& json = *json_result;
 

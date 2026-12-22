@@ -8,22 +8,29 @@
 // ==========================================================================================================================================================================================================================================═
 
 #include "evaluator.h"
+#include "bytecode.h"
+#include "evaluator_internal.h"
 
 #include "module_loader.h"
 
 #include "pml/api/context.h"
 #include "pml/core/call_stack.h"
+#include "pml/core/kwargs.h"
 #include "pml/evaluator/builtins_helpers.h"
+#include "pml/frontend/expander.h"
 
 #include <algorithm>
 #include <atomic>
 #include <format>
+#include <memory>
+#include <mutex>
 #include <sstream>
 #include <optional>
 #include <ranges>
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -75,26 +82,6 @@ Value expr_to_value(const Expr& expr) {
         expr);
 }
 
-// ---- make_body: Wrap body expression list into a single Expr ------------------------------------─
-
-/// Convert a vector of body expressions into a single Expr suitable for
-/// Procedure::body. If there are multiple expressions, they are wrapped
-/// in a (begin ...) form. Single expressions are returned as-is.
-Expr make_body_from_vector(const std::vector<Expr>& body_exprs) {
-    if (body_exprs.empty()) {
-        return make_nil();
-    }
-    if (body_exprs.size() == 1) {
-        return body_exprs[0];
-    }
-    // Wrap multiple expressions in (begin ...)
-    std::vector<Expr> begin_form;
-    begin_form.reserve(1 + body_exprs.size());
-    begin_form.push_back(Symbol("begin"));
-    begin_form.insert(begin_form.end(), body_exprs.begin(), body_exprs.end());
-    return make_list(std::move(begin_form));
-}
-
 // ---- extract_symbol_name: Get param name from Expr for lambda/defmacro ----------------
 
 /// Extract a symbol name from an Expr that should be a Symbol.
@@ -139,6 +126,32 @@ Result<void> check_arity_range(int min_expected, int max_expected, int got,
 }
 
 }  // anonymous namespace
+
+// ---- make_body: Wrap body expression list into a single Expr ------------------------------------─
+
+/// Convert a vector of body expressions into a single Expr suitable for
+/// Procedure::body. If there are multiple expressions, they are wrapped
+/// in a (begin ...) form. Single expressions are returned as-is.
+///
+/// A Procedure outlives the per-execute() arena (it lives in the long-lived
+/// Environment), so every node here is cloned onto the global heap — exactly
+/// as defmacro does for Macro bodies.
+Expr make_body_from_vector(const std::vector<Expr>& body_exprs) {
+    if (body_exprs.empty()) {
+        return make_nil();
+    }
+    if (body_exprs.size() == 1) {
+        return clone_expr_to_heap(body_exprs[0]);
+    }
+    // Wrap multiple expressions in (begin ...), all on the global heap.
+    std::vector<Expr> begin_form;
+    begin_form.reserve(1 + body_exprs.size());
+    begin_form.push_back(Symbol::interned("begin"));
+    for (const auto& e : body_exprs) {
+        begin_form.push_back(clone_expr_to_heap(e));
+    }
+    return make_list_heap(std::move(begin_form));
+}
 
 // ==========================================================================================================================================================================================================================================═
 // Procedure::call — implemented here to avoid circular dependency
@@ -193,7 +206,7 @@ Result<EvalResult> expand_macro(
 
     ctx.macro_depth -= 1;
     if (!result) {
-        return std::unexpected(result.error());
+        return std::unexpected(std::move(result).error());
     }
     return *result;
 }
@@ -219,25 +232,57 @@ bool is_truthy(const Value& value) noexcept {
 // ==========================================================================================================================================================================================================================================═
 
 Result<Value> trampoline(Result<EvalResult> result) {
+    bool or_falsy_to_false = false;
+    bool has_frame = false;
+    std::string frame_name;
+    SourceLocation frame_site;
+
     while (result.has_value() && std::holds_alternative<TailCall>(*result)) {
-        const auto& tc = std::get<TailCall>(*result);
-        result = evaluate(tc.expr, tc.env);
+        auto tc = std::move(std::get<TailCall>(*result));
+        if (tc.or_falsy_to_false) or_falsy_to_false = true;
+        if (!tc.function_name.empty() || tc.call_site.line > 0) {
+            frame_name = std::move(tc.function_name);
+            frame_site = std::move(tc.call_site);
+            has_frame = true;
+        } else {
+            // Tail call without call-site metadata replaces the frame.
+            frame_name.clear();
+            frame_site = SourceLocation{};
+            has_frame = false;
+        }
+        result = evaluate(tc.expr, std::move(tc.env));
     }
     if (!result) {
-        return std::unexpected(result.error());
+        auto err = std::move(result).error();
+        if (has_frame) {
+            err.call_stack.insert(err.call_stack.begin(),
+                                  CallFrame{std::move(frame_name),
+                                            std::move(frame_site)});
+        }
+        return std::unexpected(std::move(err));
     }
-    return std::get<Value>(*result);
+    Value value = std::move(std::get<Value>(*result));
+    if (or_falsy_to_false && !is_truthy(value)) {
+        return Value(false);
+    }
+    return value;
 }
 
 // ==========================================================================================================================================================================================================================================═
 // evaluate_arguments
 // ==========================================================================================================================================================================================================================================═
 
-Result<EvaluatedArguments> evaluate_arguments(
-    const std::vector<Expr>& exprs, std::shared_ptr<Environment> env) {
+namespace {
+
+template <typename Container>
+Result<EvaluatedArguments> evaluate_arguments_from(
+    const Container& exprs, size_t start, const std::shared_ptr<Environment>& env) {
 
     EvaluatedArguments result;
-    size_t i = 0;
+    if (start < exprs.size()) {
+        result.positional.reserve(exprs.size() - start);
+    }
+    size_t i = start;
 
     while (i < exprs.size()) {
         const Expr& current = exprs[i];
@@ -250,7 +295,7 @@ Result<EvaluatedArguments> evaluate_arguments(
             }
             auto val = eval_to_value(exprs[i + 1], env);
             if (!val) {
-                return std::unexpected(val.error());
+                return std::unexpected(std::move(val).error());
             }
             result.keyword[kw->name] = std::move(*val);
             i += 2;
@@ -258,7 +303,7 @@ Result<EvaluatedArguments> evaluate_arguments(
             // Positional argument — evaluate normally
             auto val = eval_to_value(current, env);
             if (!val) {
-                return std::unexpected(val.error());
+                return std::unexpected(std::move(val).error());
             }
             result.positional.push_back(std::move(*val));
             i += 1;
@@ -268,113 +313,172 @@ Result<EvaluatedArguments> evaluate_arguments(
     return result;
 }
 
-// ---- apply_with_param_info: ParamInfo-based argument matching (&optional/&key/&rest) ---------─
+}  // namespace
 
-/// Apply a Procedure that has ParamInfo (&optional/&key/&rest support).
-/// Default expressions are lazily evaluated at call time in the
-/// incrementally-built environment, so defaults can reference preceding params.
-static Result<EvalResult> apply_with_param_info(
+Result<EvaluatedArguments> evaluate_arguments(
+    const std::vector<Expr>& exprs, std::shared_ptr<Environment> env) {
+    return evaluate_arguments_from(exprs, 0, env);
+}
+
+Result<EvaluatedArguments> evaluate_arguments(
+    const ArenaExprVector& exprs, size_t start, std::shared_ptr<Environment> env) {
+    return evaluate_arguments_from(exprs, start, env);
+}
+
+// ---- bind_procedure_env: build a call environment for a Procedure -------------
+
+/// Build the call frame environment for a user Procedure, handling
+/// `&optional`/`&key`/`&rest` (ParamInfo), "." rest syntax, and simple
+/// positional parameter lists.  Shared by both the tree evaluator's
+/// apply_function and the bytecode VM.
+Result<std::shared_ptr<Environment>> bind_procedure_env(
     const Procedure& proc,
     const std::vector<Value>& args,
     const std::unordered_map<std::string, Value>& kwargs,
-    Environment& env) {
+    SourceLocation /*call_site*/) {
 
-    const auto& info = *proc.param_info;
-    size_t arg_pos = 0;
+    // ParamInfo-based matching (&optional/&key/&rest)
+    if (proc.param_info.has_value()) {
+        const auto& info = *proc.param_info;
 
-    // Build call environment incrementally so default expressions
-    // can reference earlier-bound parameters.
-    auto call_env = proc.closure_env;
+        // Single call frame populated incrementally so default expressions can
+        // reference earlier-bound parameters without creating a chain of child
+        // environments per parameter.
+        auto call_env = std::make_shared<Environment>(proc.closure_env);
+        if (!info.names.empty()) {
+            call_env->reserve(info.names.size());
+        }
 
-    // -- Local helper: evaluate a default expression to a Value --
-    auto eval_default = [&](const Expr& expr) -> Result<Value> {
-        auto result = evaluate(expr, call_env);
-        if (!result) return std::unexpected(result.error());
-        if (auto* v = std::get_if<Value>(&*result))
-            return std::move(*v);
-        auto tv = trampoline(std::get<TailCall>(std::move(*result)));
-        if (!tv) return std::unexpected(tv.error());
-        return std::move(*tv);
-    };
+        auto eval_default = [&](const Expr& expr) -> Result<Value> {
+            auto result = evaluate(expr, call_env);
+            if (!result) return std::unexpected(std::move(result).error());
+            if (auto* v = std::get_if<Value>(&*result))
+                return std::move(*v);
+            auto tv = trampoline(std::get<TailCall>(std::move(*result)));
+            if (!tv) return std::unexpected(std::move(tv).error());
+            return std::move(*tv);
+        };
 
-    // 1. Required parameters
-    {
-        std::vector<std::string> rnames;
-        std::vector<Value> rvalues;
-        rnames.reserve(info.required_count);
-        rvalues.reserve(info.required_count);
+        // 1. Required parameters
+        if (args.size() < info.required_count) {
+            return std::unexpected(arity_error(
+                SourceLocation{}, static_cast<int>(info.required_count),
+                static_cast<int>(args.size())));
+        }
+        size_t arg_pos = 0;
         for (size_t i = 0; i < info.required_count; ++i, ++arg_pos) {
-            if (arg_pos >= args.size()) {
-                return std::unexpected(arity_error(
-                    SourceLocation{}, static_cast<int>(info.required_count),
-                    static_cast<int>(args.size())));
-            }
-            rnames.push_back(info.names[i]);
-            rvalues.push_back(args[arg_pos]);
+            call_env->define(info.names[i], args[arg_pos]);
         }
-        if (!rnames.empty())
-            call_env = call_env->extend(rnames, rvalues);
+
+        // 2. Optional parameters (lazy defaults evaluated at call time)
+        {
+            size_t def_idx = 0;
+            for (size_t i = 0; i < info.optional_count; ++i) {
+                size_t name_idx = info.required_count + i;
+                Value val;
+                if (arg_pos < args.size()) {
+                    val = args[arg_pos++];
+                } else if (def_idx < info.default_exprs.size()) {
+                    auto dv = eval_default(info.default_exprs[def_idx]);
+                    if (!dv) return std::unexpected(std::move(dv).error());
+                    val = std::move(*dv);
+                } else {
+                    val = Value(nullptr);
+                }
+                call_env->define(info.names[name_idx], val);
+                def_idx++;
+            }
+        }
+
+        // 3. Keyword parameters (lazy defaults evaluated at call time)
+        {
+            size_t key_start = info.required_count + info.optional_count;
+            size_t def_idx = info.optional_count;
+            for (size_t i = key_start; i < info.names.size(); ++i) {
+                if (info.has_rest && i == info.rest_index) continue;
+                const std::string& key_name = info.names[i];
+                Value val;
+                auto it = kwargs.find(key_name);
+                if (it != kwargs.end()) {
+                    val = it->second;
+                } else if (def_idx < info.default_exprs.size()) {
+                    auto dv = eval_default(info.default_exprs[def_idx]);
+                    if (!dv) return std::unexpected(std::move(dv).error());
+                    val = std::move(*dv);
+                } else {
+                    val = Value(nullptr);
+                }
+                call_env->define(key_name, val);
+                def_idx++;
+            }
+        }
+
+        // 4. &rest parameter
+        if (info.has_rest) {
+            std::vector<Value> rest_values;
+            rest_values.reserve(args.size() - arg_pos);
+            while (arg_pos < args.size()) {
+                rest_values.push_back(args[arg_pos++]);
+            }
+            call_env->define(info.names[info.rest_index],
+                             make_list_value(std::move(rest_values)));
+        } else if (arg_pos < args.size()) {
+            return std::unexpected(arity_error(
+                SourceLocation{}, static_cast<int>(info.required_count + info.optional_count),
+                static_cast<int>(args.size())));
+        }
+
+        return call_env;
     }
 
-    // 2. Optional parameters (lazy defaults evaluated at call time)
-    {
-        size_t def_idx = 0;
-        for (size_t i = 0; i < info.optional_count; ++i) {
-            size_t name_idx = info.required_count + i;
-            Value val;
-            if (arg_pos < args.size()) {
-                val = args[arg_pos++];
-            } else if (def_idx < info.default_exprs.size()) {
-                auto dv = eval_default(info.default_exprs[def_idx]);
-                if (!dv) return std::unexpected(dv.error());
-                val = std::move(*dv);
-            } else {
-                val = Value(nullptr);
-            }
-            call_env = call_env->extend({info.names[name_idx]}, {val});
-            def_idx++;
-        }
+    const auto& params = proc.params;
+    const size_t expected = params.size();
+    const size_t got = args.size();
+
+    // Handle rest parameter via "." convention
+    // (lambda (x . rest) body) → params = [x, ".", "rest"]
+    bool has_rest = false;
+    size_t fixed_count = expected;
+    auto dot_it = std::find(params.begin(), params.end(), ".");
+    if (dot_it != params.end()) {
+        has_rest = true;
+        fixed_count = static_cast<size_t>(std::distance(params.begin(), dot_it));
     }
 
-    // 3. Keyword parameters (lazy defaults evaluated at call time)
-    {
-        size_t key_start = info.required_count + info.optional_count;
-        size_t def_idx = info.optional_count;
-        for (size_t i = key_start; i < info.names.size(); ++i) {
-            if (info.has_rest && i == info.rest_index) continue;
-            const std::string& key_name = info.names[i];
-            Value val;
-            auto it = kwargs.find(key_name);
-            if (it != kwargs.end()) {
-                val = it->second;
-            } else if (def_idx < info.default_exprs.size()) {
-                auto dv = eval_default(info.default_exprs[def_idx]);
-                if (!dv) return std::unexpected(dv.error());
-                val = std::move(*dv);
-            } else {
-                val = Value(nullptr);
-            }
-            call_env = call_env->extend({key_name}, {val});
-            def_idx++;
+    if (has_rest) {
+        if (got < fixed_count) {
+            return std::unexpected(arity_error(
+                SourceLocation{},
+                static_cast<int>(fixed_count),
+                static_cast<int>(got)));
         }
-    }
+        std::vector<std::string> fixed_params;
+        std::vector<Value> fixed_args;
+        fixed_params.reserve(fixed_count);
+        fixed_args.reserve(fixed_count);
+        for (size_t j = 0; j < fixed_count; ++j) {
+            fixed_params.push_back(params[j]);
+            fixed_args.push_back(args[j]);
+        }
+        auto call_env = proc.closure_env->extend(fixed_params, fixed_args);
 
-    // 4. &rest parameter
-    if (info.has_rest) {
+        const std::string rest_name = *(dot_it + 1);
         std::vector<Value> rest_values;
-        rest_values.reserve(args.size() - arg_pos);
-        while (arg_pos < args.size()) {
-            rest_values.push_back(args[arg_pos++]);
+        rest_values.reserve(got - fixed_count);
+        for (size_t j = fixed_count; j < got; ++j) {
+            rest_values.push_back(args[j]);
         }
-        call_env = call_env->extend({info.names[info.rest_index]},
-                                     {make_list_value(std::move(rest_values))});
-    } else if (arg_pos < args.size()) {
-        return std::unexpected(arity_error(
-            SourceLocation{}, static_cast<int>(info.required_count + info.optional_count),
-            static_cast<int>(args.size())));
+        call_env->define(rest_name, make_list_value(std::move(rest_values)));
+        return call_env;
     }
 
-    return TailCall{proc.body, call_env};
+    if (expected != got) {
+        return std::unexpected(arity_error(
+            SourceLocation{},
+            static_cast<int>(expected),
+            static_cast<int>(got)));
+    }
+    return proc.closure_env->extend(params, args);
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -395,81 +499,23 @@ Result<EvalResult> apply_function(
             return std::unexpected(
                 type_error("Cannot apply null procedure"));
         }
-
-        // ParamInfo-based matching (&optional/&key/&rest)
-        if (arg->param_info.has_value()) {
-            return apply_with_param_info(*arg, args, kwargs, *env);
+        auto bound = bind_procedure_env(*arg, args, kwargs, call_site);
+        if (!bound) {
+            auto err = std::move(bound).error();
+            if (arg->name.has_value() || call_site.line > 0) {
+                err.call_stack.insert(
+                    err.call_stack.begin(),
+                    CallFrame{arg->name.value_or(""), call_site});
+            }
+            return std::unexpected(std::move(err));
         }
-
-        const auto& params = arg->params;
-        size_t expected = params.size();
-        size_t got = args.size();
-
-        // Handle rest parameter via "." convention
-        // (lambda (x . rest) body) → params = [x, ".", "rest"]
-        bool has_rest = false;
-        size_t fixed_count = expected;
-
-        auto dot_it = std::find(params.begin(), params.end(), ".");
-        if (dot_it != params.end()) {
-            has_rest = true;
-            fixed_count = std::distance(params.begin(), dot_it);
-            // fixed_count is the number of params before the "."
-            // The param after "." is the rest param name
+        (void)ensure_procedure_chunk(*arg);
+        TailCall tc{arg->body, std::move(*bound)};
+        if (arg->name.has_value() || call_site.line > 0) {
+            tc.function_name = arg->name.value_or("");
+            tc.call_site = std::move(call_site);
         }
-
-        if (has_rest) {
-            // Need at least `fixed_count` args
-            if (got < fixed_count) {
-                return std::unexpected(arity_error(
-                    SourceLocation{},
-                    static_cast<int>(fixed_count),
-                    static_cast<int>(got)));
-            }
-
-            // Bind fixed params
-            std::vector<std::string> fixed_params;
-            std::vector<Value> fixed_args;
-            fixed_params.reserve(fixed_count);
-            fixed_args.reserve(fixed_count);
-            for (size_t j = 0; j < fixed_count; ++j) {
-                fixed_params.push_back(params[j]);
-                fixed_args.push_back(args[j]);
-            }
-
-            auto call_env =
-                arg->closure_env->extend(fixed_params, fixed_args);
-
-            // Rest param name
-            std::string rest_name = *(dot_it + 1);
-
-            // Create rest list from remaining args
-            std::vector<Value> rest_values;
-            rest_values.reserve(got - fixed_count);
-            for (size_t j = fixed_count; j < got; ++j) {
-                rest_values.push_back(args[j]);
-            }
-            call_env->define(rest_name,
-                             make_list_value(std::move(rest_values)));
-
-            // Return a tail call so the trampoline can evaluate the body
-            // without growing the C++ stack.
-            return TailCall{arg->body, call_env};
-
-        } else {
-            // Simple parameter matching
-            if (expected != got) {
-                return std::unexpected(arity_error(
-                    SourceLocation{},
-                    static_cast<int>(expected),
-                    static_cast<int>(got)));
-            }
-
-            auto call_env = arg->closure_env->extend(params, args);
-            // Return a tail call so the trampoline can evaluate the body
-            // without growing the C++ stack.
-            return TailCall{arg->body, call_env};
-        }
+        return tc;
     }
 
     // ---- BuiltinProcedure ----------------------------------------------------------------------------
@@ -479,26 +525,36 @@ Result<EvalResult> apply_function(
             return std::unexpected(
                 type_error("Cannot apply null builtin procedure"));
         }
-        // Push call frame for error reporting.
-        auto guard = CallStack::instance().push_guard(arg->name, call_site);
         // Forward kwargs merged into args vector for builtins that
         // accept keyword arguments (accepts_kwargs=true).
         // The flat-list pattern (:key val :key2 val2) is used so
         // builtins can call parse_kwargs(args, pos) to extract them.
+        auto attach_frame = [&](PMLException err) -> Result<EvalResult> {
+            // Push the call-stack frame on demand (only on failure) instead of
+            // pushing/popping for every successful builtin invocation.
+            err.call_stack.insert(err.call_stack.begin(),
+                                  CallFrame{arg->name, call_site});
+            return std::unexpected(std::move(err));
+        };
         if (arg->accepts_kwargs && !kwargs.empty()) {
-            std::vector<Value> merged = args;
+            std::vector<Value> merged;
             merged.reserve(args.size() + kwargs.size() * 2);
+            merged.insert(merged.end(), args.begin(), args.end());
             for (const auto& [key, val] : kwargs) {
-                merged.push_back(Value(Keyword(key)));
+                merged.emplace_back(Keyword(key));
                 merged.push_back(val);
             }
+            // Let parse_kwargs reuse the already-built map instead of parsing
+            // the flattened keyword pairs back into another map.
+            kwargs::ActiveKwargsScope kw_scope(
+                &kwargs, &merged, args.size());
             auto result = arg->call(merged, *env);
-            if (!result) return std::unexpected(result.error());
-            return *result;
+            if (!result) return attach_frame(std::move(result).error());
+            return std::move(*result);
         }
         auto result = arg->call(args, *env);
-        if (!result) return std::unexpected(result.error());
-        return *result;
+        if (!result) return attach_frame(std::move(result).error());
+        return std::move(*result);
     }
 
     // ---- Anything else is not callable ------------------------------------------------─
@@ -508,8 +564,220 @@ Result<EvalResult> apply_function(
 }
 
 // ==========================================================================================================================================================================================================================================═
+// Special form registry — interned ids for direct dispatch
+// ==========================================================================================================================================================================================================================================═
+
+namespace {
+
+using SpecialFormId = uint32_t;
+
+/// Immutable snapshot of the special-form dispatch table.  Published via an
+/// atomic pointer so readers (evaluate) never take a lock and never observe a
+/// partially-mutated table; writers build a new snapshot under a mutex.
+struct SpecialFormData {
+    std::unordered_map<std::string, SpecialFormId> name_to_id;
+    std::vector<SpecialForm> forms;  // index 0 is unused
+    std::unordered_map<std::string, SpecialForm> compat_map;
+    std::unordered_set<std::string> overridden;
+    uint32_t generation = 1;
+};
+
+struct SpecialFormRegistry {
+    std::mutex mutex;
+    std::atomic<const SpecialFormData*> current{nullptr};
+    // All published snapshots are kept alive for the process lifetime so
+    // lock-free readers can hold references/pointers safely.
+    std::vector<std::unique_ptr<SpecialFormData>> versions;
+
+    SpecialFormRegistry() {
+        auto data = std::make_unique<SpecialFormData>();
+        data->forms.emplace_back();  // id 0: "not a special form"
+        auto add = [&](const char* name, SpecialForm form) {
+            SpecialFormId id = static_cast<SpecialFormId>(data->forms.size());
+            data->compat_map.emplace(name, form);
+            data->forms.push_back(std::move(form));
+            data->name_to_id.emplace(name, id);
+            ++data->generation;
+        };
+        add("quote", eval_quote);
+        add("if", eval_if);
+        add("cond", eval_cond);
+        add("define", eval_define);
+        add("lambda", eval_lambda);
+        add("let", eval_let_star);       // sequential (was parallel before Wave 3)
+        add("let*", eval_let_star);      // sequential (alias for let)
+        add("let-par", eval_let_par);    // parallel (was let before Wave 3)
+        add("letrec", eval_letrec);
+        add("begin", eval_begin);
+        add("set!", eval_set);
+        add("and", eval_and);
+        add("or", eval_or);
+        add("do", eval_do);
+        add("quasiquote", eval_quasiquote);
+        add("provide", eval_provide);
+        add("import", eval_import);
+        add("defmacro", eval_defmacro);
+        add("macroexpand", eval_macroexpand);
+        add("assert", eval_assert);
+        add("gensym", eval_gensym);
+        add("when", eval_when);
+        add("unless", eval_unless);
+        add("dotimes", eval_dotimes);
+        add("for", eval_for);
+        add("for-comp", eval_for_comp);
+        add("case", eval_case);
+        add("with-exception-handler", eval_with_exception_handler);
+        add("scene", eval_scene);
+        const SpecialFormData* raw = data.get();
+        current.store(raw, std::memory_order_release);
+        versions.push_back(std::move(data));
+    }
+
+    void set(const std::string& name, const SpecialForm& form) {
+        std::lock_guard<std::mutex> lock(mutex);
+        auto data = std::make_unique<SpecialFormData>(
+            *current.load(std::memory_order_relaxed));
+        data->overridden.insert(name);
+        auto it = data->name_to_id.find(name);
+        if (it != data->name_to_id.end()) {
+            data->forms[it->second] = form;
+            data->compat_map[name] = form;
+        } else {
+            SpecialFormId id = static_cast<SpecialFormId>(data->forms.size());
+            data->forms.push_back(form);
+            data->name_to_id.emplace(name, id);
+            data->compat_map.emplace(name, form);
+        }
+        ++data->generation;
+        const SpecialFormData* raw = data.get();
+        versions.push_back(std::move(data));
+        current.store(raw, std::memory_order_release);
+    }
+};
+
+SpecialFormRegistry& special_form_registry() {
+    static SpecialFormRegistry reg;
+    return reg;
+}
+
+inline const SpecialFormData& special_form_data() {
+    return *special_form_registry().current.load(std::memory_order_acquire);
+}
+
+inline uint32_t sf_generation() {
+    return special_form_data().generation;
+}
+
+SpecialFormId find_special_form_id(const std::string& name) {
+    const auto& data = special_form_data();
+    auto it = data.name_to_id.find(name);
+    return it == data.name_to_id.end() ? 0 : it->second;
+}
+
+}  // namespace
+
+bool is_special_form_name(const std::string& name) {
+    return find_special_form_id(name) != 0;
+}
+
+bool is_special_form_overridden(const std::string& name) {
+    const auto& data = special_form_data();
+    return data.overridden.find(name) != data.overridden.end();
+}
+
+uint32_t special_form_generation() {
+    return sf_generation();
+}
+
+// ==========================================================================================================================================================================================================================================═
 // evaluate — main dispatch
 // ==========================================================================================================================================================================================================================================═
+
+// Legacy tree-walking evaluation of a list form.  Used for forms the bytecode
+// compiler deliberately routes through an explicit fallback opcode.
+Result<EvalResult> evaluate_list_tree_impl(
+    const ListExpr& list, std::shared_ptr<Environment> env) {
+    const auto& elements = list.elements;
+    if (elements.empty()) {
+        return Value(make_list_value({}));  // empty list
+    }
+
+    const Expr& head = elements[0];
+
+    // ---- Special forms (interned-id dispatch with per-node cache) ------
+    if (const auto* head_sym = std::get_if<Symbol>(&head)) {
+        const uint32_t gen = sf_generation();
+        if (list.head_form_generation != gen) {
+            list.head_form_id = find_special_form_id(head_sym->name);
+            list.head_form_generation = gen;
+        }
+        if (list.head_form_id != 0) {
+            const auto& data = special_form_data();
+            if (list.head_form_id < data.forms.size()) {
+                return data.forms[list.head_form_id](
+                    list.elements, env, list.location);
+            }
+            list.head_form_generation = 0;  // id no longer valid
+        }
+    }
+
+    // ---- Evaluate the head once (special form / macro / callable) -----
+    auto func_val = eval_to_value(head, env);
+    if (!func_val) {
+        return std::unexpected(std::move(func_val).error());
+    }
+
+    // Macro values are expanded rather than applied (covers macros
+    // bound in the environment as well as module-qualified ones).
+    if (const auto* mac = func_val->as_macro()) {
+        if (*mac) {
+            std::vector<Expr> macro_args;
+            macro_args.reserve(elements.size() - 1);
+            for (size_t i = 1; i < elements.size(); ++i) {
+                macro_args.push_back(elements[i]);
+            }
+            return expand_macro(**mac, macro_args, env);
+        }
+    }
+
+    // Evaluate arguments and apply function (no argument-vector copy)
+    auto eval_args = evaluate_arguments(list.elements, 1, env);
+    if (!eval_args) {
+        return std::unexpected(std::move(eval_args).error());
+    }
+
+    return apply_function(
+        *func_val,
+        eval_args->positional,
+        eval_args->keyword,
+        env,
+        list.location);
+}
+
+Result<Value> lookup_symbol(
+    const std::shared_ptr<Environment>& env, const std::string& name) {
+    // Handle module access: prefix/symbol
+    auto slash_pos = name.find('/');
+    if (slash_pos != std::string::npos) {
+        std::string prefix = name.substr(0, slash_pos);
+        std::string member = name.substr(slash_pos + 1);
+
+        auto prefix_val = env->try_lookup(prefix);
+        if (prefix_val.has_value()) {
+            if (const auto* mod = prefix_val->as_module()) {
+                if (*mod) {
+                    auto member_result = (*mod)->get(member);
+                    if (!member_result) {
+                        return std::unexpected(std::move(member_result).error());
+                    }
+                    return *member_result;
+                }
+            }
+        }
+    }
+
+    return env->lookup(name);
+}
 
 Result<EvalResult> evaluate(
     const Expr& expr, std::shared_ptr<Environment> env) {
@@ -530,30 +798,11 @@ Result<EvalResult> evaluate(
 
             // ---- Symbol lookup ------------------------------------------------------------------------------------
             if constexpr (std::is_same_v<T, Symbol>) {
-                const std::string& name = arg.name;
-
-                // Handle module access: prefix/symbol
-                auto slash_pos = name.find('/');
-                if (slash_pos != std::string::npos) {
-                    std::string prefix = name.substr(0, slash_pos);
-                    std::string member = name.substr(slash_pos + 1);
-
-                    auto prefix_val = env->try_lookup(prefix);
-                    if (prefix_val.has_value()) {
-                        // Check if prefix_val is a Module
-                        if (const auto* mod = prefix_val->as_module()) {
-                            if (*mod) {
-                                auto member_result = (*mod)->get(member);
-                                if (!member_result) {
-                                    return std::unexpected(member_result.error());
-                                }
-                                return *member_result;
-                            }
-                        }
-                    }
+                auto value = lookup_symbol(env, arg.name);
+                if (!value) {
+                    return std::unexpected(std::move(value).error());
                 }
-
-                return env->lookup(name);
+                return *value;
             }
 
             // ---- Keyword — return as-is (used as parameter markers) --------
@@ -561,81 +810,19 @@ Result<EvalResult> evaluate(
                 return Value(arg);
             }
 
-            // ---- List — special form, macro, or function call --------------------─
+            // ---- List — bytecode VM with legacy tree fallback --------------------─
             if constexpr (std::is_same_v<T, std::shared_ptr<ListExpr>>) {
-                const auto& elements = arg->elements;
-
-                if (elements.empty()) {
-                    return Value(make_list_value({}));  // empty list
+                if (arg->elements.empty()) {
+                    return Value(make_list_value({}));
                 }
-
-                const Expr& head = elements[0];
-
-                // ---- Special forms ----------------------------------------------------------------------------
-                if (const auto* head_sym = std::get_if<Symbol>(&head)) {
-                    const auto& forms = get_special_forms();
-                    auto it = forms.find(head_sym->name);
-                    if (it != forms.end()) {
-                        return it->second(arg->elements, env, arg->location);
+                if (auto* chunk = get_compiled_chunk(arg, true)) {
+                    auto r = run_bytecode(chunk, env);
+                    if (!r) {
+                        return std::unexpected(std::move(r).error());
                     }
-
-                    // ---- Macro expansion (by name) --------------------------------------------
-                    auto macro_val = env->try_lookup(head_sym->name);
-                    if (macro_val.has_value()) {
-                        if (const auto* mac = macro_val->as_macro()) {
-                            if (*mac) {
-                                // Collect args (rest of list)
-                                std::vector<Expr> macro_args;
-                                macro_args.reserve(elements.size() - 1);
-                                for (size_t i = 1; i < elements.size(); ++i) {
-                                    macro_args.push_back(elements[i]);
-                                }
-                                return expand_macro(**mac, macro_args, env);
-                            }
-                        }
-                    }
+                    return Value(std::move(*r));
                 }
-
-                // ---- Regular function call ------------------------------------------------------------
-                auto func_val = eval_to_value(head, env);
-                if (!func_val) {
-                    return std::unexpected(func_val.error());
-                }
-
-                // Check if the evaluated function is a Macro
-                // (for higher-order macro use / immediate macro values)
-                if (const auto* mac = func_val->as_macro()) {
-                    if (*mac) {
-                        std::vector<Expr> macro_args;
-                        macro_args.reserve(elements.size() - 1);
-                        for (size_t i = 1; i < elements.size(); ++i) {
-                            macro_args.push_back(elements[i]);
-                        }
-                        return expand_macro(**mac, macro_args, env);
-                    }
-                }
-
-                // Evaluate arguments and apply function
-                std::vector<Expr> arg_exprs;
-                arg_exprs.reserve(elements.size() - 1);
-                for (size_t i = 1; i < elements.size(); ++i) {
-                    arg_exprs.push_back(elements[i]);
-                }
-
-                auto eval_args = evaluate_arguments(arg_exprs, env);
-                if (!eval_args) {
-                    return std::unexpected(eval_args.error());
-                }
-
-                // apply_function returns an EvalResult (either a final value
-                // or a TailCall).  Because this is the final action of the
-                // function-call evaluation, we return it directly.
-                return apply_function(
-                    *func_val,
-                    eval_args->positional,
-                    eval_args->keyword,
-                    env,
-                    arg->location);
+                return evaluate_list_tree_impl(*arg, env);
             }
 
             // ---- Unreachable (exhaustive variant) --------------------------------------------
@@ -666,12 +853,12 @@ Result<Value> expand_quasiquote(
             if (head_sym->name == "unquote") {
                 if (depth == 0) {
                     auto val = eval_to_value(elements[1], env);
-                    if (!val) return std::unexpected(val.error());
+                    if (!val) return std::unexpected(std::move(val).error());
                     return *val;
                 }
                 // Escape one level: preserve (unquote <expanded>).
                 auto expanded = expand_quasiquote(elements[1], env, depth - 1);
-                if (!expanded) return std::unexpected(expanded.error());
+                if (!expanded) return std::unexpected(std::move(expanded).error());
                 return make_list_value({Value(Symbol("unquote")), std::move(*expanded)});
             }
             if (head_sym->name == "unquote-splicing") {
@@ -681,13 +868,13 @@ Result<Value> expand_quasiquote(
                 }
                 // Escape one level: preserve (unquote-splicing <expanded>).
                 auto expanded = expand_quasiquote(elements[1], env, depth - 1);
-                if (!expanded) return std::unexpected(expanded.error());
+                if (!expanded) return std::unexpected(std::move(expanded).error());
                 return make_list_value({Value(Symbol("unquote-splicing")), std::move(*expanded)});
             }
             if (head_sym->name == "quasiquote") {
                 // Increase depth and preserve (quasiquote <expanded>).
                 auto expanded = expand_quasiquote(elements[1], env, depth + 1);
-                if (!expanded) return std::unexpected(expanded.error());
+                if (!expanded) return std::unexpected(std::move(expanded).error());
                 return make_list_value({Value(Symbol("quasiquote")), std::move(*expanded)});
             }
         }
@@ -706,7 +893,7 @@ Result<Value> expand_quasiquote(
                     if (sub_sym->name == "unquote-splicing") {
                         if (depth == 0) {
                             auto val = eval_to_value(sub[1], env);
-                            if (!val) return std::unexpected(val.error());
+                            if (!val) return std::unexpected(std::move(val).error());
                             const auto* vl = val->as_list();
                             if (!vl || !*vl) {
                                 return std::unexpected(
@@ -719,7 +906,7 @@ Result<Value> expand_quasiquote(
                         }
                         // Escape one level: preserve (unquote-splicing <expanded>).
                         auto expanded = expand_quasiquote(sub[1], env, depth - 1);
-                        if (!expanded) return std::unexpected(expanded.error());
+                        if (!expanded) return std::unexpected(std::move(expanded).error());
                         new_elements.push_back(make_list_value(
                             {Value(Symbol("unquote-splicing")), std::move(*expanded)}));
                         continue;
@@ -727,7 +914,7 @@ Result<Value> expand_quasiquote(
                     if (sub_sym->name == "quasiquote") {
                         // Increase depth and preserve nested quasiquote.
                         auto expanded = expand_quasiquote(item, env, depth + 1);
-                        if (!expanded) return std::unexpected(expanded.error());
+                        if (!expanded) return std::unexpected(std::move(expanded).error());
                         new_elements.push_back(std::move(*expanded));
                         continue;
                     }
@@ -737,7 +924,7 @@ Result<Value> expand_quasiquote(
 
         // Regular element — recursively quasiquote at the same depth
         auto expanded = expand_quasiquote(item, env, depth);
-        if (!expanded) return std::unexpected(expanded.error());
+        if (!expanded) return std::unexpected(std::move(expanded).error());
         new_elements.push_back(std::move(*expanded));
     }
 
@@ -774,7 +961,7 @@ Result<EvalResult> eval_if(
 
     auto cond = eval_to_value(expr[1], env);
     if (!cond) {
-        return std::unexpected(cond.error());
+        return std::unexpected(std::move(cond).error());
     }
 
     if (is_truthy(*cond)) {
@@ -822,14 +1009,14 @@ Result<EvalResult> eval_cond(
                     return evaluate((*clause_list)[j], env);
                 }
                 auto val = eval_to_value((*clause_list)[j], env);
-                if (!val) return std::unexpected(val.error());
+                if (!val) return std::unexpected(std::move(val).error());
             }
             return Value(nullptr);
         }
 
         // Evaluate test
         auto test_val = eval_to_value(test, env);
-        if (!test_val) return std::unexpected(test_val.error());
+        if (!test_val) return std::unexpected(std::move(test_val).error());
 
         if (is_truthy(*test_val)) {
             // Evaluate all expressions in this clause, return last
@@ -838,7 +1025,7 @@ Result<EvalResult> eval_cond(
                     return evaluate((*clause_list)[j], env);
                 }
                 auto val = eval_to_value((*clause_list)[j], env);
-                if (!val) return std::unexpected(val.error());
+                if (!val) return std::unexpected(std::move(val).error());
             }
             return Value(nullptr);
         }
@@ -859,7 +1046,7 @@ Result<EvalResult> eval_when(
 
     auto cond = eval_to_value(expr[1], env);
     if (!cond) {
-        return std::unexpected(cond.error());
+        return std::unexpected(std::move(cond).error());
     }
 
     if (is_truthy(*cond)) {
@@ -870,7 +1057,7 @@ Result<EvalResult> eval_when(
                 return evaluate(expr[i], env);
             }
             auto val = eval_to_value(expr[i], env);
-            if (!val) return std::unexpected(val.error());
+            if (!val) return std::unexpected(std::move(val).error());
         }
     }
 
@@ -889,7 +1076,7 @@ Result<EvalResult> eval_unless(
 
     auto cond = eval_to_value(expr[1], env);
     if (!cond) {
-        return std::unexpected(cond.error());
+        return std::unexpected(std::move(cond).error());
     }
 
     if (!is_truthy(*cond)) {
@@ -900,7 +1087,7 @@ Result<EvalResult> eval_unless(
                 return evaluate(expr[i], env);
             }
             auto val = eval_to_value(expr[i], env);
-            if (!val) return std::unexpected(val.error());
+            if (!val) return std::unexpected(std::move(val).error());
         }
     }
 
@@ -930,7 +1117,7 @@ Result<EvalResult> eval_dotimes(
     }
 
     auto count_val = eval_to_value((*bindings)[1], env);
-    if (!count_val) return std::unexpected(count_val.error());
+    if (!count_val) return std::unexpected(std::move(count_val).error());
 
     int64_t count = 0;
     if (count_val->is_int()) {
@@ -942,13 +1129,20 @@ Result<EvalResult> eval_dotimes(
             "dotimes: count must be a number"));
     }
 
+    std::shared_ptr<Environment> iter_env;
     for (int64_t i = 0; i < count; ++i) {
-        auto iter_env = std::make_shared<Environment>(env);
+        // Reuse the iteration frame unless the previous iteration's frame was
+        // captured (e.g. by a closure), in which case a fresh frame is needed.
+        if (!iter_env || iter_env.use_count() > 1) {
+            iter_env = std::make_shared<Environment>(env);
+        } else {
+            iter_env->reset_local_scope();
+        }
         iter_env->define(*var_name, Value(i));
 
         for (size_t j = 2; j < expr.size(); ++j) {
             auto val = eval_to_value(expr[j], iter_env);
-            if (!val) return std::unexpected(val.error());
+            if (!val) return std::unexpected(std::move(val).error());
         }
     }
 
@@ -978,10 +1172,10 @@ Result<EvalResult> eval_for(
     }
 
     auto start_val = eval_to_value((*bindings)[1], env);
-    if (!start_val) return std::unexpected(start_val.error());
+    if (!start_val) return std::unexpected(std::move(start_val).error());
 
     auto end_val = eval_to_value((*bindings)[2], env);
-    if (!end_val) return std::unexpected(end_val.error());
+    if (!end_val) return std::unexpected(std::move(end_val).error());
 
     auto to_int = [](const Value& v) -> Result<int64_t> {
         if (v.is_int()) return v.int_val();
@@ -990,16 +1184,16 @@ Result<EvalResult> eval_for(
     };
 
     auto start_i = to_int(*start_val);
-    if (!start_i) return std::unexpected(start_i.error());
+    if (!start_i) return std::unexpected(std::move(start_i).error());
     auto end_i = to_int(*end_val);
-    if (!end_i) return std::unexpected(end_i.error());
+    if (!end_i) return std::unexpected(std::move(end_i).error());
 
     int64_t step = 1;
     if (bindings->size() >= 4) {
         auto step_val = eval_to_value((*bindings)[3], env);
-        if (!step_val) return std::unexpected(step_val.error());
+        if (!step_val) return std::unexpected(std::move(step_val).error());
         auto step_i = to_int(*step_val);
-        if (!step_i) return std::unexpected(step_i.error());
+        if (!step_i) return std::unexpected(std::move(step_i).error());
         step = *step_i;
         if (step == 0) return std::unexpected(general_error("for: step must not be zero"));
     }
@@ -1008,13 +1202,18 @@ Result<EvalResult> eval_for(
         return step > 0 ? v < end : v > end;
     };
 
+    std::shared_ptr<Environment> iter_env;
     for (int64_t i = *start_i; cmp(i, *end_i); i += step) {
-        auto iter_env = std::make_shared<Environment>(env);
+        if (!iter_env || iter_env.use_count() > 1) {
+            iter_env = std::make_shared<Environment>(env);
+        } else {
+            iter_env->reset_local_scope();
+        }
         iter_env->define(*var_name, Value(i));
 
         for (size_t j = 2; j < expr.size(); ++j) {
             auto val = eval_to_value(expr[j], iter_env);
-            if (!val) return std::unexpected(val.error());
+            if (!val) return std::unexpected(std::move(val).error());
         }
     }
 
@@ -1037,7 +1236,7 @@ Result<EvalResult> eval_for_comp(
     process = [&](size_t bi, std::shared_ptr<Environment> cur_env) -> Result<void> {
         if (bi >= expr.size() - 1) {
             auto val = eval_to_value(expr.back(), cur_env);
-            if (!val) return std::unexpected(val.error());
+            if (!val) return std::unexpected(std::move(val).error());
             results.push_back(*val);
             return {};
         }
@@ -1054,22 +1253,34 @@ Result<EvalResult> eval_for_comp(
                 "for-comp: first element of binding must be a symbol"));
         }
 
+        // Reuse this binding level's child frame unless a previous iteration's
+        // frame escaped (closure capture); then allocate a fresh frame.
+        std::shared_ptr<Environment> sub_env;
+        auto next_sub_env = [&]() -> std::shared_ptr<Environment>& {
+            if (!sub_env || sub_env.use_count() > 1) {
+                sub_env = std::make_shared<Environment>(cur_env);
+            } else {
+                sub_env->reset_local_scope();
+            }
+            return sub_env;
+        };
+
         if (get_list((*binding_list)[2])) {
             auto collection = eval_to_value((*binding_list)[2], cur_env);
-            if (!collection) return std::unexpected(collection.error());
+            if (!collection) return std::unexpected(std::move(collection).error());
 
             if (auto* vec = collection->as_vector()) {
                 for (const auto& item : (*vec)->elements) {
-                    auto sub_env = std::make_shared<Environment>(cur_env);
-                    sub_env->define(*var_name, item);
-                    auto r = process(bi + 1, sub_env);
+                    auto& env_slot = next_sub_env();
+                    env_slot->define(*var_name, item);
+                    auto r = process(bi + 1, env_slot);
                     if (!r) return r;
                 }
             } else if (auto* lst = collection->as_list()) {
                 for (const auto& item : (*lst)->elements) {
-                    auto sub_env = std::make_shared<Environment>(cur_env);
-                    sub_env->define(*var_name, item);
-                    auto r = process(bi + 1, sub_env);
+                    auto& env_slot = next_sub_env();
+                    env_slot->define(*var_name, item);
+                    auto r = process(bi + 1, env_slot);
                     if (!r) return r;
                 }
             } else {
@@ -1083,10 +1294,10 @@ Result<EvalResult> eval_for_comp(
             }
 
             auto start_val = eval_to_value((*binding_list)[2], cur_env);
-            if (!start_val) return std::unexpected(start_val.error());
+            if (!start_val) return std::unexpected(std::move(start_val).error());
 
             auto end_val = eval_to_value((*binding_list)[3], cur_env);
-            if (!end_val) return std::unexpected(end_val.error());
+            if (!end_val) return std::unexpected(std::move(end_val).error());
 
             auto to_int = [](const Value& v) -> Result<int64_t> {
                 if (v.is_int()) return v.int_val();
@@ -1096,14 +1307,14 @@ Result<EvalResult> eval_for_comp(
             };
 
             auto start_i = to_int(*start_val);
-            if (!start_i) return std::unexpected(start_i.error());
+            if (!start_i) return std::unexpected(std::move(start_i).error());
             auto end_i = to_int(*end_val);
-            if (!end_i) return std::unexpected(end_i.error());
+            if (!end_i) return std::unexpected(std::move(end_i).error());
 
             for (int64_t i = *start_i; i < *end_i; ++i) {
-                auto sub_env = std::make_shared<Environment>(cur_env);
-                sub_env->define(*var_name, Value(i));
-                auto r = process(bi + 1, sub_env);
+                auto& env_slot = next_sub_env();
+                env_slot->define(*var_name, Value(i));
+                auto r = process(bi + 1, env_slot);
                 if (!r) return r;
             }
         }
@@ -1111,7 +1322,7 @@ Result<EvalResult> eval_for_comp(
     };
 
     auto r = process(1, env);
-    if (!r) return std::unexpected(r.error());
+    if (!r) return std::unexpected(std::move(r).error());
 
     return Value(std::make_shared<ValueVector>(std::move(results)));
 }
@@ -1129,7 +1340,7 @@ Result<EvalResult> eval_case(
     // Evaluate the key expression
     auto key_val = eval_to_value(expr[1], env);
     if (!key_val) {
-        return std::unexpected(key_val.error());
+        return std::unexpected(std::move(key_val).error());
     }
 
     // Iterate over clauses (expr[2:])
@@ -1160,7 +1371,7 @@ Result<EvalResult> eval_case(
                     return evaluate((*clause_list)[j], env);
                 }
                 auto val = eval_to_value((*clause_list)[j], env);
-                if (!val) return std::unexpected(val.error());
+                if (!val) return std::unexpected(std::move(val).error());
             }
             return Value(nullptr);
         }
@@ -1172,7 +1383,7 @@ Result<EvalResult> eval_case(
         if (const auto* values_list = get_list(first)) {
             for (const auto& val_expr : *values_list) {
                 auto val = eval_to_value(val_expr, env);
-                if (!val) return std::unexpected(val.error());
+                if (!val) return std::unexpected(std::move(val).error());
                 if (deep_equal(*key_val, *val)) {
                     matched = true;
                     break;
@@ -1181,7 +1392,7 @@ Result<EvalResult> eval_case(
         } else {
             // Single value — evaluate it and compare
             auto val = eval_to_value(first, env);
-            if (!val) return std::unexpected(val.error());
+            if (!val) return std::unexpected(std::move(val).error());
             if (deep_equal(*key_val, *val)) {
                 matched = true;
             }
@@ -1194,7 +1405,7 @@ Result<EvalResult> eval_case(
                     return evaluate((*clause_list)[j], env);
                 }
                 auto val = eval_to_value((*clause_list)[j], env);
-                if (!val) return std::unexpected(val.error());
+                if (!val) return std::unexpected(std::move(val).error());
             }
             return Value(nullptr);
         }
@@ -1205,17 +1416,9 @@ Result<EvalResult> eval_case(
 
 // ---- define: (define <name> <expr>) or (define (<name> <params>) <body>...) ----
 
-struct ParseParamsResult {
-    std::vector<std::string> params;
-    std::string dot_rest_name;
-    bool saw_dot = false;
-    bool saw_ampersand = false;
-    ParamInfo pinfo;
-};
-
 /// Parse a list of parameter expressions (from lambda or define shorthand).
 /// Supports simple symbols, '. rest' syntax, and &optional/&key/&rest.
-static Result<ParseParamsResult> parse_lambda_params(
+Result<ParseParamsResult> parse_lambda_params(
     const std::vector<Expr>& param_exprs) {
 
     std::vector<std::string> params;
@@ -1371,7 +1574,7 @@ Result<EvalResult> eval_define(
             param_exprs.push_back((*target_list)[j]);
         }
         auto parsed = parse_lambda_params(param_exprs);
-        if (!parsed) return std::unexpected(parsed.error());
+        if (!parsed) return std::unexpected(std::move(parsed).error());
 
         // Body starts at index 2
         std::vector<Expr> body_exprs;
@@ -1408,7 +1611,7 @@ Result<EvalResult> eval_define(
 
     auto value = eval_to_value(expr[2], env);
     if (!value) {
-        return std::unexpected(value.error());
+        return std::unexpected(std::move(value).error());
     }
 
     env->define(*name_opt, *value);
@@ -1436,7 +1639,7 @@ Result<EvalResult> eval_lambda(
     // Parse parameters using shared helper
     std::vector<Expr> param_exprs(params_list->begin(), params_list->end());
     auto parsed = parse_lambda_params(param_exprs);
-    if (!parsed) return std::unexpected(parsed.error());
+    if (!parsed) return std::unexpected(std::move(parsed).error());
 
     std::optional<ParamInfo> param_info_opt;
     if (parsed->saw_ampersand) {
@@ -1500,7 +1703,7 @@ Result<EvalResult> eval_let_par(
 
         // All values are evaluated in the OUTER environment (parallel)
         auto val = eval_to_value((*binding_list)[1], env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
         values.push_back(std::move(*val));
     }
 
@@ -1512,7 +1715,7 @@ Result<EvalResult> eval_let_par(
             return evaluate(expr[i], child_env);
         }
         auto val = eval_to_value(expr[i], child_env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
     }
     return Value(nullptr);
 }
@@ -1553,7 +1756,7 @@ Result<EvalResult> eval_let_star(
 
         // Each value is evaluated in the growing child environment
         auto val = eval_to_value((*binding_list)[1], child_env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
 
         child_env->define(*name_opt, *val);
     }
@@ -1563,7 +1766,7 @@ Result<EvalResult> eval_let_star(
             return evaluate(expr[i], child_env);
         }
         auto val = eval_to_value(expr[i], child_env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
     }
     return Value(nullptr);
 }
@@ -1613,9 +1816,9 @@ Result<EvalResult> eval_letrec(
         const auto& binding = (*bindings_list)[bi];
         const auto* binding_list = get_list(binding);
         auto val = eval_to_value((*binding_list)[1], child_env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
         auto set_r = child_env->set(names[bi], *val);
-        if (!set_r) return std::unexpected(set_r.error());
+        if (!set_r) return std::unexpected(std::move(set_r).error());
     }
 
     // Evaluate body
@@ -1624,7 +1827,7 @@ Result<EvalResult> eval_letrec(
             return evaluate(expr[i], child_env);
         }
         auto val = eval_to_value(expr[i], child_env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
     }
     return Value(nullptr);
 }
@@ -1639,7 +1842,7 @@ Result<EvalResult> eval_begin(
             return evaluate(expr[i], env);
         }
         auto val = eval_to_value(expr[i], env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
     }
     return Value(nullptr);
 }
@@ -1663,12 +1866,12 @@ Result<EvalResult> eval_set(
 
     auto value = eval_to_value(expr[2], env);
     if (!value) {
-        return std::unexpected(value.error());
+        return std::unexpected(std::move(value).error());
     }
 
     auto set_result = env->set(*name_opt, *value);
     if (!set_result) {
-        return std::unexpected(set_result.error());
+        return std::unexpected(std::move(set_result).error());
     }
 
     return Value(nullptr);
@@ -1682,11 +1885,15 @@ Result<EvalResult> eval_and(
     Value result(true);  // Start with true (identity for and)
 
     for (size_t i = 1; i < expr.size(); ++i) {
+        if (i + 1 == expr.size()) {
+            // Tail position: propagate TailCall so the trampoline can run it.
+            return evaluate(expr[i], env);
+        }
         auto val = eval_to_value(expr[i], env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
 
         if (!is_truthy(*val)) {
-            return *val;  // Return first falsy value (short-circuit)
+            return std::move(*val);  // Return first falsy value (short-circuit)
         }
         result = std::move(*val);
     }
@@ -1700,11 +1907,24 @@ Result<EvalResult> eval_or(
     const ArenaExprVector& expr, std::shared_ptr<Environment> env,
     SourceLocation /*call_site*/) {
     for (size_t i = 1; i < expr.size(); ++i) {
+        if (i + 1 == expr.size()) {
+            // Tail position: evaluate the last expression and normalise a
+            // falsy result to #f (preserving the historical `or` result).
+            auto tail = evaluate(expr[i], env);
+            if (!tail) return tail;
+            if (auto* tc = std::get_if<TailCall>(&*tail)) {
+                tc->or_falsy_to_false = true;
+                return std::move(*tail);
+            }
+            Value& value = std::get<Value>(*tail);
+            if (is_truthy(value)) return std::move(value);
+            return Value(false);
+        }
         auto val = eval_to_value(expr[i], env);
-        if (!val) return std::unexpected(val.error());
+        if (!val) return std::unexpected(std::move(val).error());
 
         if (is_truthy(*val)) {
-            return *val;  // Return first truthy value (short-circuit)
+            return std::move(*val);  // Return first truthy value (short-circuit)
         }
     }
 
@@ -1776,7 +1996,7 @@ Result<EvalResult> eval_do(
     // Initialize variables (evaluate inits in the outer environment)
     for (size_t i = 0; i < names.size(); ++i) {
         auto init_val = eval_to_value(inits[i], env);
-        if (!init_val) return std::unexpected(init_val.error());
+        if (!init_val) return std::unexpected(std::move(init_val).error());
         loop_env->define(names[i], *init_val);
     }
 
@@ -1784,7 +2004,7 @@ Result<EvalResult> eval_do(
     while (true) {
         // Evaluate test
         auto test_val = eval_to_value((*test_clause)[0], loop_env);
-        if (!test_val) return std::unexpected(test_val.error());
+        if (!test_val) return std::unexpected(std::move(test_val).error());
 
         if (is_truthy(*test_val)) {
             // Return result expression (if any)
@@ -1797,7 +2017,7 @@ Result<EvalResult> eval_do(
         // Execute body
         for (size_t i = 3; i < expr.size(); ++i) {
             auto body_val = eval_to_value(expr[i], loop_env);
-            if (!body_val) return std::unexpected(body_val.error());
+            if (!body_val) return std::unexpected(std::move(body_val).error());
         }
 
         // Update variables (evaluate steps in current env, then assign)
@@ -1805,13 +2025,13 @@ Result<EvalResult> eval_do(
         new_values.reserve(steps.size());
         for (const auto& step : steps) {
             auto step_val = eval_to_value(step, loop_env);
-            if (!step_val) return std::unexpected(step_val.error());
+            if (!step_val) return std::unexpected(std::move(step_val).error());
             new_values.push_back(std::move(*step_val));
         }
 
         for (size_t i = 0; i < names.size(); ++i) {
             auto set_r = loop_env->set(names[i], new_values[i]);
-            if (!set_r) return std::unexpected(set_r.error());
+            if (!set_r) return std::unexpected(std::move(set_r).error());
         }
     }
 }
@@ -1829,7 +2049,7 @@ Result<EvalResult> eval_quasiquote(
 
     // Expand quasiquote directly into a runtime value.
     auto result = expand_quasiquote(expr[1], env);
-    if (!result) return std::unexpected(result.error());
+    if (!result) return std::unexpected(std::move(result).error());
     return *result;
 }
 
@@ -2028,20 +2248,30 @@ Result<EvalResult> eval_macroexpand(
                         static_cast<int>(expr.size()) - 1));
     }
 
-    // The argument should be a macro call expression
-    const Expr& form = expr[1];
+    Expr form = expr[1];
 
-    // Try to expand it using the Expander
-    // For now, just return the expression as a quoted value
-    return expr_to_value(form);
+    // (macroexpand '(form)) — accept a quoted form as well as a bare one.
+    if (const auto* lst = get_list(form)) {
+        if (lst->size() == 2 && is_symbol((*lst)[0]) &&
+            std::get<Symbol>((*lst)[0]).name == "quote") {
+            form = (*lst)[1];
+        }
+    }
+
+    Expander expander(env);
+    auto expanded = expander.expand(form);
+    if (!expanded) {
+        return std::unexpected(std::move(expanded).error());
+    }
+    return expr_to_value(*expanded);
 }
 
-// ---- assert: (assert <expr>) — evaluate and error if falsy ------------------------------------
+// ---- assert: (assert <expr> [message]) — evaluate and error if falsy ---------------------------
 
 Result<EvalResult> eval_assert(
     const ArenaExprVector& expr, std::shared_ptr<Environment> env,
     SourceLocation call_site) {
-    if (expr.size() != 2) {
+    if (expr.size() < 2 || expr.size() > 3) {
         return std::unexpected(
             arity_error(call_site, 1,
                         static_cast<int>(expr.size()) - 1));
@@ -2049,15 +2279,23 @@ Result<EvalResult> eval_assert(
 
     auto val = eval_to_value(expr[1], env);
     if (!val) {
-        return std::unexpected(val.error());
+        return std::unexpected(std::move(val).error());
     }
 
     if (!is_truthy(*val)) {
-        std::ostringstream ss;
-        ss << expr[1];
-        return std::unexpected(assertion_error(
-            call_site,
-            std::format("assertion failed: {}", ss.str())));
+        std::string message;
+        if (expr.size() == 3) {
+            auto msg_val = eval_to_value(expr[2], env);
+            if (!msg_val) {
+                return std::unexpected(std::move(msg_val).error());
+            }
+            message = value_to_string(*msg_val);
+        } else {
+            std::ostringstream ss;
+            ss << expr[1];
+            message = std::format("assertion failed: {}", ss.str());
+        }
+        return std::unexpected(assertion_error(call_site, std::move(message)));
     }
 
     return Value(true);  // Return #t on success
@@ -2068,8 +2306,6 @@ Result<EvalResult> eval_assert(
 Result<EvalResult> eval_gensym(
     const ArenaExprVector& expr, std::shared_ptr<Environment> /*env*/,
     SourceLocation /*call_site*/) {
-    static std::atomic<uint64_t> s_counter{0};
-
     std::string prefix = "g";
     if (expr.size() >= 2) {
         if (const auto* s = std::get_if<std::string>(&expr[1])) {
@@ -2077,7 +2313,7 @@ Result<EvalResult> eval_gensym(
         }
     }
 
-    uint64_t id = s_counter.fetch_add(1, std::memory_order_relaxed);
+    uint64_t id = next_gensym_id();
     return Value(Symbol(std::format("{}{}", prefix, id), id));
 }
 
@@ -2098,11 +2334,11 @@ Result<EvalResult> eval_with_exception_handler(
 
     // Evaluate the handler so we can call it on error.
     auto handler_val = eval_to_value(expr[1], env);
-    if (!handler_val) return std::unexpected(handler_val.error());
+    if (!handler_val) return std::unexpected(std::move(handler_val).error());
 
     // Evaluate the thunk to get a procedure, then call it with no args.
     auto thunk_val = eval_to_value(expr[2], env);
-    if (!thunk_val) return std::unexpected(thunk_val.error());
+    if (!thunk_val) return std::unexpected(std::move(thunk_val).error());
 
     // Fully resolve the thunk call via trampoline so that any error from
     // the thunk's body (e.g. (error "boom")) is caught here, not deferred
@@ -2123,7 +2359,7 @@ Result<EvalResult> eval_with_exception_handler(
     auto handler_result = trampoline(
         apply_function(*handler_val, {error_value}, {}, env));
     if (handler_result) return Value(*handler_result);
-    return std::unexpected(handler_result.error());
+    return std::unexpected(std::move(handler_result).error());
 }
 
 // ---- scene: (scene width height [:bg color] [:output path] elements...) -------------------------
@@ -2139,9 +2375,9 @@ Result<EvalResult> eval_scene(
 
     // 1. Evaluate width and height
     auto w_val = eval_to_value(expr[1], env);
-    if (!w_val) return std::unexpected(w_val.error());
+    if (!w_val) return std::unexpected(std::move(w_val).error());
     auto h_val = eval_to_value(expr[2], env);
-    if (!h_val) return std::unexpected(h_val.error());
+    if (!h_val) return std::unexpected(std::move(h_val).error());
 
     int w = value_to_int(*w_val);
     int h = value_to_int(*h_val);
@@ -2158,7 +2394,7 @@ Result<EvalResult> eval_scene(
                 if (i + 1 >= expr.size())
                     return std::unexpected(type_error(call_site, "scene: :bg expects a string argument"));
                 auto bg_val = eval_to_value(expr[i + 1], env);
-                if (!bg_val) return std::unexpected(bg_val.error());
+                if (!bg_val) return std::unexpected(std::move(bg_val).error());
                 if (const auto* s = bg_val->as_string())
                     bg = *s;
                 i += 2;
@@ -2166,7 +2402,7 @@ Result<EvalResult> eval_scene(
                 if (i + 1 >= expr.size())
                     return std::unexpected(type_error(call_site, "scene: :output expects a string argument"));
                 auto out_val = eval_to_value(expr[i + 1], env);
-                if (!out_val) return std::unexpected(out_val.error());
+                if (!out_val) return std::unexpected(std::move(out_val).error());
                 if (const auto* s = out_val->as_string())
                     output = *s;
                 i += 2;
@@ -2188,7 +2424,7 @@ Result<EvalResult> eval_scene(
         Expr(bg)
     });
     auto canvas_val = eval_to_value(canvas_call, env);
-    if (!canvas_val) return std::unexpected(canvas_val.error());
+    if (!canvas_val) return std::unexpected(std::move(canvas_val).error());
 
     // 4. Add each element with (add <element-expr>)
     for (size_t idx : element_indices) {
@@ -2197,7 +2433,7 @@ Result<EvalResult> eval_scene(
             expr[idx]
         });
         auto add_val = eval_to_value(add_call, env);
-        if (!add_val) return std::unexpected(add_val.error());
+        if (!add_val) return std::unexpected(std::move(add_val).error());
     }
 
     // 5. Render if output path specified
@@ -2207,7 +2443,7 @@ Result<EvalResult> eval_scene(
             Expr(output)
         });
         auto render_val = eval_to_value(render_call, env);
-        if (!render_val) return std::unexpected(render_val.error());
+        if (!render_val) return std::unexpected(std::move(render_val).error());
     }
 
     // 6. Return the canvas value
@@ -2218,47 +2454,12 @@ Result<EvalResult> eval_scene(
 // Special forms dispatch table
 // ==========================================================================================================================================================================================================================================═
 
-std::unordered_map<std::string, SpecialForm>& get_mutable_special_forms() {
-    static std::unordered_map<std::string, SpecialForm> forms = {
-        {"quote", eval_quote},
-        {"if", eval_if},
-        {"cond", eval_cond},
-        {"define", eval_define},
-        {"lambda", eval_lambda},
-        {"let", eval_let_star}, // sequential (was parallel before Wave 3)
-        {"let*", eval_let_star}, // sequential (alias for let)
-        {"let-par", eval_let_par}, // parallel (was let before Wave 3)
-        {"letrec", eval_letrec},
-        {"begin", eval_begin},
-        {"set!", eval_set},
-        {"and", eval_and},
-        {"or", eval_or},
-        {"do", eval_do},
-        {"quasiquote", eval_quasiquote},
-        {"provide", eval_provide},
-        {"import", eval_import},
-        {"defmacro", eval_defmacro},
-        {"macroexpand", eval_macroexpand},
-        {"assert", eval_assert},
-        {"gensym", eval_gensym},
-        {"when", eval_when},
-        {"unless", eval_unless},
-        {"dotimes", eval_dotimes},
-        {"for", eval_for},
-        {"for-comp", eval_for_comp},
-        {"case", eval_case},
-        {"with-exception-handler", eval_with_exception_handler},
-        {"scene", eval_scene},
-    };
-    return forms;
-}
-
 const std::unordered_map<std::string, SpecialForm>& get_special_forms() {
-    return get_mutable_special_forms();
+    return special_form_data().compat_map;
 }
 
 void register_special_form(const std::string& name, const SpecialForm& form) {
-    get_mutable_special_forms()[name] = form;
+    special_form_registry().set(name, form);
 }
 
 }  // namespace pml

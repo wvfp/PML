@@ -12,9 +12,9 @@
 
 #include "perlin_noise.h"
 #include "rough.h"  // for pml::RoughPoint
+#include "pml/core/error.h"
 
 #include <cstdint>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -68,11 +68,11 @@ using PerturbResult = std::vector<std::vector<RoughPoint>>;
 
 /// Expand a scalar (size-1) config field to match the polygon's edge/corner count.
 /// If the input already matches `n`, return it unchanged.
-/// Throws std::invalid_argument if size is neither 1 nor n.
+/// Returns an error if size is neither 1 nor n.
 
-std::vector<double> expand_scalar(const std::vector<double>& input, size_t n);
-std::vector<bool>   expand_scalar(const std::vector<bool>& input,   size_t n);
-std::vector<int>    expand_scalar(const std::vector<int>& input,    size_t n);
+[[nodiscard]] Result<std::vector<double>> expand_scalar(const std::vector<double>& input, size_t n);
+[[nodiscard]] Result<std::vector<bool>>   expand_scalar(const std::vector<bool>& input,   size_t n);
+[[nodiscard]] Result<std::vector<int>>    expand_scalar(const std::vector<int>& input,    size_t n);
 
 // ==========================================================================================================================================================================================================================================═
 // Main perturbation function
@@ -84,9 +84,10 @@ std::vector<int>    expand_scalar(const std::vector<int>& input,    size_t n);
 // The caller is responsible for concatenating edges into a flat vertex list
 // (e.g. for passing to `polygon`).
 //
-// Throws std::invalid_argument for degenerate inputs (< 3 vertices).
+// Returns an error for degenerate inputs (< 3 vertices) or mismatched config
+// array sizes.
 
-PerturbResult perturb_polygon(
+[[nodiscard]] Result<PerturbResult> perturb_polygon(
     const std::vector<RoughPoint>& vertices,
     const PerturbConfig& config,
     const PerlinNoise2D& noise

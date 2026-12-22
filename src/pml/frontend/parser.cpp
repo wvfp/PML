@@ -7,8 +7,10 @@
 
 #include "parser.h"
 
+#include <charconv>
 #include <format>
 #include <functional>
+#include <stdexcept>
 #include <utility>
 
 namespace pml {
@@ -78,9 +80,9 @@ auto Parser::parse_expr() -> Result<Expr> {
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
-                return std::unexpected(expr.error());
+                return std::unexpected(std::move(expr).error());
             }
-            return make_list({Symbol("quote"), std::move(*expr)}, loc);
+            return make_list({Symbol::interned("quote"), std::move(*expr)}, loc);
         }
 
         // Quasiquote sugar: `expr → (quasiquote expr)
@@ -90,9 +92,9 @@ auto Parser::parse_expr() -> Result<Expr> {
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
-                return std::unexpected(expr.error());
+                return std::unexpected(std::move(expr).error());
             }
-            return make_list({Symbol("quasiquote"), std::move(*expr)}, loc);
+            return make_list({Symbol::interned("quasiquote"), std::move(*expr)}, loc);
         }
 
         // Unquote-splicing: ,@expr → (unquote-splicing expr)
@@ -102,9 +104,9 @@ auto Parser::parse_expr() -> Result<Expr> {
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
-                return std::unexpected(expr.error());
+                return std::unexpected(std::move(expr).error());
             }
-            return make_list({Symbol("unquote-splicing"), std::move(*expr)}, loc);
+            return make_list({Symbol::interned("unquote-splicing"), std::move(*expr)}, loc);
         }
 
         // Unquote: ,expr → (unquote expr)
@@ -114,9 +116,9 @@ auto Parser::parse_expr() -> Result<Expr> {
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
-                return std::unexpected(expr.error());
+                return std::unexpected(std::move(expr).error());
             }
-            return make_list({Symbol("unquote"), std::move(*expr)}, loc);
+            return make_list({Symbol::interned("unquote"), std::move(*expr)}, loc);
         }
 
         // #( — anonymous function (lambda shorthand)
@@ -178,12 +180,56 @@ auto Parser::parse_atom() -> Result<Expr> {
     const Token& token = current();
     (void)advance();
 
-    switch (token.type) {
-        case TokenType::INTEGER:
-            return Expr{static_cast<int64_t>(std::stoll(token.value))};
+    const SourceLocation loc{token.line, token.column, filename};
 
-        case TokenType::FLOAT:
-            return Expr{std::stod(token.value)};
+    switch (token.type) {
+        case TokenType::INTEGER: {
+            try {
+                size_t consumed = 0;
+                const long long value = std::stoll(token.value, &consumed);
+                if (consumed != token.value.size()) {
+                    return std::unexpected(syntax_error(
+                        loc,
+                        std::format("Invalid integer literal: {}", token.value)
+                    ));
+                }
+                return Expr{static_cast<int64_t>(value)};
+            } catch (const std::out_of_range&) {
+                return std::unexpected(syntax_error(
+                    loc,
+                    std::format("Integer literal out of range for 64-bit integer: {}", token.value)
+                ));
+            } catch (const std::invalid_argument&) {
+                return std::unexpected(syntax_error(
+                    loc,
+                    std::format("Invalid integer literal: {}", token.value)
+                ));
+            }
+        }
+
+        case TokenType::FLOAT: {
+            try {
+                size_t consumed = 0;
+                const double value = std::stod(token.value, &consumed);
+                if (consumed != token.value.size()) {
+                    return std::unexpected(syntax_error(
+                        loc,
+                        std::format("Invalid float literal: {}", token.value)
+                    ));
+                }
+                return Expr{value};
+            } catch (const std::out_of_range&) {
+                return std::unexpected(syntax_error(
+                    loc,
+                    std::format("Float literal out of range: {}", token.value)
+                ));
+            } catch (const std::invalid_argument&) {
+                return std::unexpected(syntax_error(
+                    loc,
+                    std::format("Invalid float literal: {}", token.value)
+                ));
+            }
+        }
 
         case TokenType::STRING:
             return Expr{token.value};
@@ -195,11 +241,11 @@ auto Parser::parse_atom() -> Result<Expr> {
             return Expr{Keyword{token.value}};
 
         case TokenType::SYMBOL:
-            return Expr{Symbol{token.value}};
+            return Expr{Symbol::interned(token.value)};
 
         default:
             return std::unexpected(syntax_error(
-                SourceLocation{token.line, token.column, filename},
+                loc,
                 std::format("Unexpected token: {}", token.value)
             ));
     }
@@ -218,7 +264,7 @@ auto Parser::parse_fnlit() -> Result<Expr> {
     // Parse the body list: (expr ...)
     // parse_list() returns a ListExpr with all body expressions as elements
     auto list_result = parse_list();
-    if (!list_result) return std::unexpected(list_result.error());
+    if (!list_result) return std::unexpected(std::move(list_result).error());
 
     auto* lst = get_list(*list_result);
     if (!lst) {
@@ -242,6 +288,7 @@ auto Parser::parse_fnlit() -> Result<Expr> {
 
     // Detect % / %n placeholders in body
     int max_arg = 0;
+    bool bad_placeholder = false;
 
     // Recursive walker: find %/%n symbols and replace bare % with %1
     std::function<void(Expr&)> process = [&](Expr& e) {
@@ -256,8 +303,16 @@ auto Parser::parse_fnlit() -> Result<Expr> {
                     if (c < '0' || c > '9') { all_digits = false; break; }
                 }
                 if (all_digits) {
-                    int n = std::stoi(sym->name.substr(1));
-                    max_arg = std::max(max_arg, n);
+                    const std::string digits = sym->name.substr(1);
+                    int n = 0;
+                    const auto [ptr, ec] =
+                        std::from_chars(digits.data(), digits.data() + digits.size(), n);
+                    if (ec != std::errc{} || ptr != digits.data() + digits.size() || n <= 0
+                        || n > 256) {
+                        bad_placeholder = true;
+                    } else {
+                        max_arg = std::max(max_arg, n);
+                    }
                 }
             }
         } else if (auto* inner_lst = get_list(e)) {
@@ -277,15 +332,21 @@ auto Parser::parse_fnlit() -> Result<Expr> {
         process(e);
     }
 
+    if (bad_placeholder) {
+        return std::unexpected(syntax_error(
+            loc, "#() placeholder index must be between 1 and 256"
+        ));
+    }
+
     // Build params list: (%1 %2 ... %max_n)
     std::vector<Expr> params;
     for (int i = 1; i <= max_arg; ++i) {
-        params.push_back(Expr(Symbol(std::format("%{}", i))));
+        params.push_back(Expr(Symbol::interned(std::format("%{}", i))));
     }
 
     // Build (lambda (%1 ... %n) body...)
     std::vector<Expr> lambda_children;
-    lambda_children.push_back(Expr(Symbol{"lambda"}));
+    lambda_children.push_back(Expr(Symbol::interned("lambda")));
     lambda_children.push_back(make_list(std::move(params), loc));
     for (auto& e : body) {
         lambda_children.push_back(std::move(e));

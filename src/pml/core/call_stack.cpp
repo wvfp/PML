@@ -16,12 +16,11 @@ namespace pml {
 // ==========================================================================================================================================================================================================================================═
 
 CallStack& CallStack::instance() {
-    if (auto* ctx = PMLContext::current_ptr()) {
-        if (ctx->call_stack) {
-            return *ctx->call_stack;
-        }
+    auto& ctx = PMLContext::current();
+    if (ctx.call_stack) {
+        return *ctx.call_stack;
     }
-    thread_local CallStack cs;
+    static thread_local CallStack cs;
     return cs;
 }
 

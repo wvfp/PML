@@ -15,7 +15,9 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace pml {
@@ -31,6 +33,10 @@ using BackendFactory = std::function<std::unique_ptr<RenderBackend>()>;
 /// activating it.
 class BackendRegistry {
 public:
+    /// Construct an empty registry. The process-wide singleton is obtained
+    /// via `instance()`; direct construction is useful for isolated tests.
+    BackendRegistry() = default;
+
     BackendRegistry(const BackendRegistry&) = delete;
     BackendRegistry& operator=(const BackendRegistry&) = delete;
 
@@ -57,14 +63,21 @@ public:
     [[nodiscard]] auto create(const std::string& name)
         -> std::unique_ptr<RenderBackend>;
 
-    /// Create the "best" available backend (highest capabilities bitmask).
-    [[nodiscard]] auto create_best()
+    /// Create the "best" available backend. When `required` is non-zero,
+    /// only backends advertising all required capability bits are considered.
+    /// Ranking is by number of capability bits (tie-break: higher raw mask).
+    /// Returns nullptr if no backend satisfies `required`.
+    [[nodiscard]] auto create_best(BackendCap required = static_cast<BackendCap>(0))
         -> std::unique_ptr<RenderBackend>;
 
     // ---- Queries ----------------------------------------------------------------------------------------------------------------─
 
     /// Return metadata for all registered backends.
     [[nodiscard]] auto available() const -> std::vector<BackendInfo>;
+
+    /// Find the best registered backend satisfying `required` without creating it.
+    [[nodiscard]] auto find_best(BackendCap required = static_cast<BackendCap>(0)) const
+        -> std::optional<BackendInfo>;
 
     // ---- Active backend management ----------------------------------------------------------------------------─
 
@@ -75,9 +88,14 @@ public:
     /// Creates the best available backend if none has been set yet.
     [[nodiscard]] auto active() -> RenderBackend&;
 
-private:
-    BackendRegistry() = default;
+    /// Capability negotiation for the active backend. Returns the active
+    /// backend if it supports every bit in `required`; otherwise returns a
+    /// PMLException naming the missing capabilities and, when possible,
+    /// hinting at a registered backend that satisfies them.
+    [[nodiscard]] auto negotiate(BackendCap required, std::string_view operation = {})
+        -> Result<RenderBackend*>;
 
+private:
     struct BackendEntry {
         std::string name;
         std::string description;

@@ -20,6 +20,7 @@
 #include "kwargs.h"
 #include "environment.h" // full definition for env->define()
 #include "pml/api/context.h" // PMLContext::current().output_files
+#include "pml/core/version.h"
 
 #include <algorithm>
 #include <cctype>
@@ -151,7 +152,7 @@ using pml::kwargs::value_to_string_req;
 // Check a Result<void> and propagate any error.
 [[nodiscard]] Result<void> check_result(Result<void>&& r) {
     if (!r)
-        return std::unexpected(std::move(r.error()));
+        return std::unexpected(std::move(r).error());
     return {};
 }
 
@@ -350,6 +351,13 @@ auto parse_svg_path(const std::string& svg_path) -> Result<std::vector<PathComma
     return commands;
 }
 
+// Negotiate the active backend against the capabilities a render path needs.
+[[nodiscard]] Result<RenderBackend*> negotiate_render_backend(
+    BackendCap required, std::string_view operation)
+{
+    return BackendRegistry::instance().negotiate(required, operation);
+}
+
 // Render a single frame of a canvas to a freshly-created surface.
 // Shared by static render() and animation render.
 Result<std::unique_ptr<Surface>> render_frame(RenderBackend& backend,
@@ -379,13 +387,13 @@ Result<std::unique_ptr<Surface>> render_frame(RenderBackend& backend,
             auto centered = obj.with_transform(composed);
             auto r = backend.draw(*surface, centered);
             if (!r)
-                return std::unexpected(std::move(r.error()));
+                return std::unexpected(std::move(r).error());
         }
     } else {
         for (const auto& obj : canvas.objects) {
             auto r = backend.draw(*surface, obj);
             if (!r)
-                return std::unexpected(std::move(r.error()));
+                return std::unexpected(std::move(r).error());
         }
     }
 
@@ -417,6 +425,13 @@ static void apply_skin_bindings_to_canvas(Canvas& canvas) {
     if (fps <= 0)
         fps = 30;
 
+    auto backend_result = negotiate_render_backend(
+        BackendCap::AnimationGIF, "render (animation)");
+    if (!backend_result) {
+        return std::unexpected(std::move(backend_result).error());
+    }
+    RenderBackend& backend = **backend_result;
+
     auto timeline = get_or_create_timeline();
     timeline->play();
 
@@ -428,8 +443,6 @@ static void apply_skin_bindings_to_canvas(Canvas& canvas) {
 
     int num_frames = std::max(1, static_cast<int>(std::ceil(total_duration * fps)));
 
-    RenderBackend& backend = BackendRegistry::instance().active();
-
     // Preserve original canvas objects so repeated renders are deterministic.
     auto original_objects = canvas->objects;
 
@@ -437,6 +450,19 @@ static void apply_skin_bindings_to_canvas(Canvas& canvas) {
     std::vector<Surface*> frame_ptrs;
     frame_surfaces.reserve(static_cast<size_t>(num_frames));
     frame_ptrs.reserve(static_cast<size_t>(num_frames));
+
+    // Tracks the currently live baked shader handle for each animated base
+    // handle so per-frame handles can be updated and released instead of
+    // accumulating in the backend cache.
+    std::unordered_map<uint64_t, uint64_t> active_uniform_handles;
+
+    auto release_uniform_handles = [&]() {
+        for (auto& [base, handle] : active_uniform_handles) {
+            (void)base;
+            backend.release_shader(handle);
+        }
+        active_uniform_handles.clear();
+    };
 
     for (int i = 0; i < num_frames; ++i) {
         double t = static_cast<double>(i) / static_cast<double>(fps);
@@ -470,8 +496,11 @@ static void apply_skin_bindings_to_canvas(Canvas& canvas) {
 
         // Process shader uniform animations: evaluate at time t, create new
         // shader handles with baked uniform values, and update any canvas
-        // object that references the animated base shader.
+        // object that references the animated base shader (or the handle
+        // baked during the previous frame).
         if (!timeline->uniform_animations.empty()) {
+            std::unordered_map<uint64_t, uint64_t> replacements;
+            std::vector<uint64_t> handles_to_release;
             for (const auto& ua : timeline->uniform_animations) {
                 if (t > ua.duration) continue;
                 double progress = ua.duration > 0.0
@@ -488,21 +517,40 @@ static void apply_skin_bindings_to_canvas(Canvas& canvas) {
                 if (!new_handle) continue;
 
                 uint64_t nh = *new_handle;
+                replacements[ua.base_shader_handle] = nh;
+                auto prev = active_uniform_handles.find(ua.base_shader_handle);
+                if (prev != active_uniform_handles.end()) {
+                    replacements[prev->second] = nh;
+                    handles_to_release.push_back(prev->second);
+                }
+                active_uniform_handles[ua.base_shader_handle] = nh;
+            }
+
+            if (!replacements.empty()) {
                 for (auto& obj : canvas->objects) {
                     auto* sp = obj.params.find(ParamKey::shader);
-                    if (sp && sp->is_int() &&
-                        static_cast<uint64_t>(sp->int_val()) == ua.base_shader_handle) {
-                        obj = obj.with_param(ParamKey::shader,
-                            Value(static_cast<int64_t>(nh)));
+                    if (sp && sp->is_int()) {
+                        auto rit = replacements.find(
+                            static_cast<uint64_t>(sp->int_val()));
+                        if (rit != replacements.end()) {
+                            obj = obj.with_param(ParamKey::shader,
+                                Value(static_cast<int64_t>(rit->second)));
+                        }
                     }
                 }
+            }
+            for (uint64_t h : handles_to_release) {
+                backend.release_shader(h);
             }
         }
 
         // Render this frame.
         auto frame = render_frame(backend, *canvas);
-        if (!frame)
-            return std::unexpected(std::move(frame.error()));
+        if (!frame) {
+            release_uniform_handles();
+            canvas->objects = std::move(original_objects);
+            return std::unexpected(std::move(frame).error());
+        }
 
         frame_ptrs.push_back(frame->get());
         frame_surfaces.push_back(std::move(*frame));
@@ -510,13 +558,14 @@ static void apply_skin_bindings_to_canvas(Canvas& canvas) {
 
     // Restore original object state for deterministic re-renders.
     canvas->objects = std::move(original_objects);
+    release_uniform_handles();
 
     timeline->current_time = total_duration;
     timeline->state = TimelineState::Finished;
 
     auto sr = backend.save_animation(frame_ptrs, filename, fmt, fps);
     if (!sr)
-        return std::unexpected(std::move(sr.error()));
+        return std::unexpected(std::move(sr).error());
 
     PMLContext::current().output_files.push_back(filename);
     return filename;
@@ -547,7 +596,11 @@ auto render(const std::string& filename,
         return render_animation(resolved, format, canvas, effective_fps, duration_override);
     }
 
-    RenderBackend& backend = BackendRegistry::instance().active();
+    auto backend_result = negotiate_render_backend(BackendCap::RasterCPU, "render");
+    if (!backend_result) {
+        return std::unexpected(std::move(backend_result).error());
+    }
+    RenderBackend& backend = **backend_result;
 
     // Preserve original canvas objects so skin binding application is non-destructive.
     auto original_objects = canvas->objects;
@@ -556,13 +609,13 @@ auto render(const std::string& filename,
     auto surface_result = render_frame(backend, *canvas);
     canvas->objects = std::move(original_objects);
     if (!surface_result)
-        return std::unexpected(std::move(surface_result.error()));
+        return std::unexpected(std::move(surface_result).error());
     auto& surface = *surface_result;
 
     ensure_parent_dir(resolved);
     auto sr = backend.save_image(*surface, resolved, format);
     if (!sr)
-        return std::unexpected(std::move(sr.error()));
+        return std::unexpected(std::move(sr).error());
 
     PMLContext::current().output_files.push_back(resolved);
 
@@ -574,7 +627,7 @@ auto render(const std::string& filename,
         meta["anchor"] = canvas->anchor;
         meta["padding"] = canvas->padding;
         meta["format"] = format;
-        meta["pml_version"] = "0.1.0";
+        meta["pml_version"] = pml::kVersion;
         auto wj = write_json_file(meta_path(resolved), meta);
         if (!wj) { /* non-fatal — match Python behaviour */
         }
@@ -595,7 +648,11 @@ auto render_set(const std::string& name,
 
     const std::string resolved_name = resolve_output_path(name);
 
-    RenderBackend& backend = BackendRegistry::instance().active();
+    auto backend_result = negotiate_render_backend(BackendCap::RasterCPU, "render-set");
+    if (!backend_result) {
+        return std::unexpected(std::move(backend_result).error());
+    }
+    RenderBackend& backend = **backend_result;
     std::vector<std::string> results;
     results.reserve(scales.size());
 
@@ -617,7 +674,7 @@ auto render_set(const std::string& name,
 
         auto dr = backend.draw(*surface, scaled);
         if (!dr)
-            return std::unexpected(std::move(dr.error()));
+            return std::unexpected(std::move(dr).error());
 
         std::string suffix = "@" + std::to_string(s) + "x";
         std::string ext;
@@ -635,7 +692,7 @@ auto render_set(const std::string& name,
         std::string out_name = resolved_name + suffix + ext;
         auto sr = backend.save_image(*surface, out_name, fmt);
         if (!sr)
-            return std::unexpected(std::move(sr.error()));
+            return std::unexpected(std::move(sr).error());
 
         PMLContext::current().output_files.push_back(out_name);
         results.push_back(std::move(out_name));
@@ -660,7 +717,12 @@ auto render_spritesheet(const std::string& filename,
     const int total_w = cols * (cell_width + padding) + padding;
     const int total_h = rows * (cell_height + padding) + padding;
 
-    RenderBackend& backend = BackendRegistry::instance().active();
+    auto backend_result =
+        negotiate_render_backend(BackendCap::RasterCPU, "render-spritesheet");
+    if (!backend_result) {
+        return std::unexpected(std::move(backend_result).error());
+    }
+    RenderBackend& backend = **backend_result;
 
     uint32_t bg_col = bg_color_to_uint32(bg);
     auto surface = backend.create_surface(total_w, total_h, bg_col);
@@ -681,11 +743,11 @@ auto render_spritesheet(const std::string& filename,
         if (cell_surface) {
             auto dr = backend.draw(*cell_surface, sprites[i]);
             if (!dr)
-                return std::unexpected(std::move(dr.error()));
+                return std::unexpected(std::move(dr).error());
 
             auto cr = backend.composite(*surface, *cell_surface, x, y);
             if (!cr)
-                return std::unexpected(std::move(cr.error()));
+                return std::unexpected(std::move(cr).error());
         }
 
         frames.push_back({
@@ -703,7 +765,7 @@ auto render_spritesheet(const std::string& filename,
 
     auto sr = backend.save_image(*surface, resolved, format);
     if (!sr)
-        return std::unexpected(std::move(sr.error()));
+        return std::unexpected(std::move(sr).error());
 
     PMLContext::current().output_files.push_back(resolved);
 
@@ -718,7 +780,7 @@ auto render_spritesheet(const std::string& filename,
     meta["cell_height"] = cell_height;
     meta["padding"] = padding;
     meta["frames"] = std::move(frames);
-    meta["pml_version"] = "0.1.0";
+    meta["pml_version"] = pml::kVersion;
 
     auto wj = write_json_file(spritesheet_meta_path(resolved), meta);
     if (!wj) { /* non-fatal */
@@ -757,7 +819,7 @@ void register_render(std::shared_ptr<Environment> env) {
             // First arg: filename
             auto filename = value_to_string_req(args[0]);
             if (!filename)
-                return std::unexpected(std::move(filename.error()));
+                return std::unexpected(std::move(filename).error());
 
             // Remaining args: kwargs
             std::string fmt;
@@ -784,7 +846,7 @@ void register_render(std::shared_ptr<Environment> env) {
 
             auto result = render(*filename, fmt, nullptr, fps, duration_override);
             if (!result)
-                return std::unexpected(std::move(result.error()));
+                return std::unexpected(std::move(result).error());
 
             return Value(std::move(*result));
         };
@@ -812,7 +874,7 @@ void register_render(std::shared_ptr<Environment> env) {
 
             auto name = value_to_string_req(args[0]);
             if (!name)
-                return std::unexpected(std::move(name.error()));
+                return std::unexpected(std::move(name).error());
 
             auto kwargs = parse_kwargs(args, 1);
 
@@ -864,7 +926,7 @@ void register_render(std::shared_ptr<Environment> env) {
 
             auto results = render_set(*name, *content_obj, scales, base_w, base_h, fmt);
             if (!results)
-                return std::unexpected(std::move(results.error()));
+                return std::unexpected(std::move(results).error());
 
             // Convert result list to PML Value list
             auto val_list = std::make_shared<ValueList>();
@@ -895,7 +957,7 @@ void register_render(std::shared_ptr<Environment> env) {
 
             auto filename = value_to_string_req(args[0]);
             if (!filename)
-                return std::unexpected(std::move(filename.error()));
+                return std::unexpected(std::move(filename).error());
 
             // Collect sprites from positional args (after filename, before first Keyword)
             std::vector<GraphicObject> sprites;
@@ -920,7 +982,7 @@ void register_render(std::shared_ptr<Environment> env) {
 
             auto result = render_spritesheet(*filename, sprites, cols, cell_w, cell_h, padding, bg);
             if (!result)
-                return std::unexpected(std::move(result.error()));
+                return std::unexpected(std::move(result).error());
 
             return Value(std::move(*result));
         };
@@ -1106,7 +1168,7 @@ void register_render(std::shared_ptr<Environment> env) {
 
             // Use the existing render() function to save to file
             auto r = render(output, "PNG", canvas);
-            if (!r) return std::unexpected(std::move(r.error()));
+            if (!r) return std::unexpected(std::move(r).error());
             return Value(std::move(*r));
         };
 

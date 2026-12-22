@@ -451,7 +451,10 @@ Result<void> draw_polygon(SkCanvas* canvas, const GraphicObject& obj,
         // Apply perturbation
         PerlinNoise2D noise(edge_seed);
         auto perturbed = perturb_polygon(vertices, config, noise);
-        final_points = flatten_perturb_result(perturbed);
+        if (!perturbed) {
+            return std::unexpected(std::move(perturbed).error());
+        }
+        final_points = flatten_perturb_result(*perturbed);
     }
 
     // Build path from final points
@@ -494,6 +497,53 @@ Result<void> draw_polygon(SkCanvas* canvas, const GraphicObject& obj,
     return {};
 }
 
+namespace {
+
+struct DefaultTextFonts {
+    sk_sp<SkFontMgr> font_mgr;
+    sk_sp<SkTypeface> typeface;
+};
+
+const DefaultTextFonts& default_text_fonts()
+{
+    static const DefaultTextFonts fonts = [] {
+        DefaultTextFonts result;
+#if defined(PML_SKIA_USE_DWRITE)
+        result.font_mgr = SkFontMgr_New_DirectWrite();
+#elif defined(PML_SKIA_USE_FONTCONFIG)
+        result.font_mgr = SkFontMgr_New_FontConfig(nullptr, nullptr);
+#elif defined(PML_SKIA_USE_CORETEXT)
+        result.font_mgr = SkFontMgr_New_CoreText(nullptr);
+#else
+        // Safe fallback: empty font manager (no system fonts, but compiles everywhere)
+        result.font_mgr = SkFontMgr::RefEmpty();
+#endif
+        if (!result.font_mgr) return result;
+        result.typeface =
+            result.font_mgr->matchFamilyStyle(nullptr, SkFontStyle());
+        if (!result.typeface) {
+            result.typeface =
+                result.font_mgr->matchFamilyStyle("sans-serif", SkFontStyle());
+        }
+        if (!result.typeface) {
+            result.typeface =
+                result.font_mgr->matchFamilyStyle("DejaVu Sans", SkFontStyle());
+        }
+        if (!result.typeface) {
+            result.typeface =
+                result.font_mgr->matchFamilyStyle("Arial", SkFontStyle());
+        }
+        if (!result.typeface) {
+            result.typeface = result.font_mgr->matchFamilyStyle(
+                "Microsoft YaHei", SkFontStyle());
+        }
+        return result;
+    }();
+    return fonts;
+}
+
+}  // namespace
+
 Result<void> draw_text(SkCanvas* canvas, const GraphicObject& obj,
                        sk_sp<SkShader> shader)
 {
@@ -510,30 +560,11 @@ Result<void> draw_text(SkCanvas* canvas, const GraphicObject& obj,
         paint.setColor(SK_ColorBLACK);
     }
 
-#if defined(PML_SKIA_USE_DWRITE)
-    sk_sp<SkFontMgr> font_mgr = SkFontMgr_New_DirectWrite();
-#elif defined(PML_SKIA_USE_FONTCONFIG)
-    sk_sp<SkFontMgr> font_mgr = SkFontMgr_New_FontConfig(nullptr, nullptr);
-#elif defined(PML_SKIA_USE_CORETEXT)
-    sk_sp<SkFontMgr> font_mgr = SkFontMgr_New_CoreText(nullptr);
-#else
-    // Safe fallback: empty font manager (no system fonts, but compiles everywhere)
-    sk_sp<SkFontMgr> font_mgr = SkFontMgr::RefEmpty();
-#endif
-
-    sk_sp<SkTypeface> typeface = font_mgr->matchFamilyStyle(nullptr, SkFontStyle());
-    if (!typeface) {
-        typeface = font_mgr->matchFamilyStyle("sans-serif", SkFontStyle());
-    }
-    if (!typeface) {
-        typeface = font_mgr->matchFamilyStyle("DejaVu Sans", SkFontStyle());
-    }
-    if (!typeface) {
-        typeface = font_mgr->matchFamilyStyle("Arial", SkFontStyle());
-    }
-    if (!typeface) {
-        typeface = font_mgr->matchFamilyStyle("Microsoft YaHei", SkFontStyle());
-    }
+    // The system font manager and default typeface are process-wide and
+    // immutable; resolve them once and reuse across draws.
+    auto& fonts = default_text_fonts();
+    sk_sp<SkFontMgr> font_mgr = fonts.font_mgr;
+    sk_sp<SkTypeface> typeface = fonts.typeface;
     if (!typeface) {
         return std::unexpected(general_error(
             "skia draw_text: failed to resolve a default typeface"));
@@ -635,7 +666,7 @@ Result<void> draw_image(SkCanvas* canvas, const GraphicObject& obj,
     auto& backend = BackendRegistry::instance().active();
     auto surface_result = ctx.assets->load_image(backend, src);
     if (!surface_result) {
-        return std::unexpected(surface_result.error());
+        return std::unexpected(std::move(surface_result).error());
     }
 
     auto* skia_surf = dynamic_cast<SkiaSurface*>(surface_result->get());

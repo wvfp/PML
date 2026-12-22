@@ -1,6 +1,7 @@
 add_library(pml_evaluator
     environment.cpp
     evaluator.cpp
+    bytecode.cpp
     builtins.cpp
     builtins_arithmetic.cpp
     builtins_io.cpp

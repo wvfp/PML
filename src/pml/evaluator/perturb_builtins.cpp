@@ -99,7 +99,7 @@ static Result<Value> builtin_perturb_polygon(
     // Require at least 1 positional arg: the vertex list
     auto r = expect_min_arity(1, args, "perturb-polygon");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     // ---- Parse vertices (same layout as polygon's first argument) --------------------
     //
@@ -189,13 +189,12 @@ static Result<Value> builtin_perturb_polygon(
     // ---- Create Perlin noise and perturb --------------------------------------------------------------------─
 
     PerlinNoise2D noise(seed);
-    PerturbResult perturbed;
-    try {
-        perturbed = perturb_polygon(vertices, config, noise);
-    } catch (const std::invalid_argument& e) {
+    auto perturbed_result = perturb_polygon(vertices, config, noise);
+    if (!perturbed_result) {
         return std::unexpected(
-            type_error(std::string("perturb-polygon: ") + e.what()));
+            type_error("perturb-polygon: " + perturbed_result.error().message));
     }
+    PerturbResult& perturbed = *perturbed_result;
 
     // ---- Flatten result → nested PML list --------------------------------------------------------------------
     //

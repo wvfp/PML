@@ -97,7 +97,7 @@ Result<Value> builtin_linear(const std::vector<Value>& args, Environment& /*env*
     }
 
     auto stops = parse_stops(args[0]);
-    if (!stops) return std::unexpected(stops.error());
+    if (!stops) return std::unexpected(std::move(stops).error());
 
     auto kwargs = parse_kwargs(args, 1);
     double x1 = kw_double(kwargs, "x1", 0.0);
@@ -126,7 +126,7 @@ Result<Value> builtin_radial(const std::vector<Value>& args, Environment& /*env*
     }
 
     auto stops = parse_stops(args[0]);
-    if (!stops) return std::unexpected(stops.error());
+    if (!stops) return std::unexpected(std::move(stops).error());
 
     auto kwargs = parse_kwargs(args, 1);
     double cx = kw_double(kwargs, "cx", 0.5);
@@ -153,7 +153,7 @@ Result<Value> builtin_sweep(const std::vector<Value>& args, Environment& /*env*/
     }
 
     auto stops = parse_stops(args[0]);
-    if (!stops) return std::unexpected(stops.error());
+    if (!stops) return std::unexpected(std::move(stops).error());
 
     auto kwargs = parse_kwargs(args, 1);
     double cx  = kw_double(kwargs, "cx", 0.5);

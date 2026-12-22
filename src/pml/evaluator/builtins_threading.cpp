@@ -46,7 +46,7 @@ static Result<Value> apply_threaded(
     // Evaluate the function (element 0)
     auto fn_result = eval_to_value((*form_list)[0], env);
     if (!fn_result) {
-        return std::unexpected(fn_result.error());
+        return std::unexpected(std::move(fn_result).error());
     }
     Value fn = std::move(*fn_result);
 
@@ -55,7 +55,7 @@ static Result<Value> apply_threaded(
     for (size_t j = 1; j < form_list->size(); ++j) {
         auto arg_result = eval_to_value((*form_list)[j], env);
         if (!arg_result) {
-            return std::unexpected(arg_result.error());
+            return std::unexpected(std::move(arg_result).error());
         }
         evaluated_args.push_back(std::move(*arg_result));
     }
@@ -81,7 +81,7 @@ static Result<Value> apply_threaded(
     // Apply the function with all arguments
     auto app_result = apply_function(fn, call_args, {}, env);
     if (!app_result) {
-        return std::unexpected(app_result.error());
+        return std::unexpected(std::move(app_result).error());
     }
 
     // Handle tail calls via trampoline
@@ -105,7 +105,7 @@ Result<EvalResult> eval_thread_first(
     // Evaluate initial value
     auto val_result = eval_to_value(expr[1], env);
     if (!val_result) {
-        return std::unexpected(val_result.error());
+        return std::unexpected(std::move(val_result).error());
     }
     Value current = std::move(*val_result);
 
@@ -113,7 +113,7 @@ Result<EvalResult> eval_thread_first(
     for (size_t i = 2; i < expr.size(); ++i) {
         auto result = apply_threaded(current, expr[i], 0, env);
         if (!result) {
-            return std::unexpected(result.error());
+            return std::unexpected(std::move(result).error());
         }
         current = std::move(*result);
     }
@@ -138,7 +138,7 @@ Result<EvalResult> eval_thread_last(
     // Evaluate initial value
     auto val_result = eval_to_value(expr[1], env);
     if (!val_result) {
-        return std::unexpected(val_result.error());
+        return std::unexpected(std::move(val_result).error());
     }
     Value current = std::move(*val_result);
 
@@ -146,7 +146,7 @@ Result<EvalResult> eval_thread_last(
     for (size_t i = 2; i < expr.size(); ++i) {
         auto result = apply_threaded(current, expr[i], -1, env);
         if (!result) {
-            return std::unexpected(result.error());
+            return std::unexpected(std::move(result).error());
         }
         current = std::move(*result);
     }

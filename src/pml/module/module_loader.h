@@ -10,10 +10,12 @@
 #include "error.h"
 #include "types.h"
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace pml {
 
@@ -72,13 +74,35 @@ public:
     /// Return all currently loaded modules.
     [[nodiscard]] std::vector<std::shared_ptr<Module>> loaded_modules() const;
 
+    /// Drop cached modules whose source file changed on disk (mtime differs or
+    /// the file is gone), together with every cached module that transitively
+    /// imports one of them. Unchanged modules stay cached.
+    ///
+    /// Call this between re-executions (e.g. watch mode) so subsequent imports
+    /// reload modified modules into fresh module environments.
+    ///
+    /// @return Sorted list of resolved paths removed from the cache.
+    [[nodiscard]] std::vector<std::string> invalidate_changed();
+
 private:
+    struct CacheEntry {
+        std::shared_ptr<Module> module;
+        std::filesystem::file_time_type mtime{};
+        std::vector<std::string> dependencies;  ///< resolved paths imported by this module
+    };
+
+    struct LoadFrame {
+        std::string path;
+        std::vector<std::string> dependencies;
+    };
+
     std::shared_ptr<Environment> m_global_env;
-    std::unordered_map<std::string, std::shared_ptr<Module>> m_cache;
+    std::unordered_map<std::string, CacheEntry> m_cache;
     std::unordered_set<std::string> m_loading;  // circular dep detection
+    std::vector<LoadFrame> m_load_stack;        // active imports (dependency tracking)
 
     /// Resolve a module path to an absolute file path.
-    /// Tries: path as-is, path + ".pml", relative to from_file.
+    /// Tries: absolute path, relative to from_file, then cwd (legacy).
     /// Returns ImportError if not found.
     [[nodiscard]] Result<std::string> resolve_path(
         const std::string& path, const std::string& from_file) const;
@@ -92,10 +116,9 @@ private:
 // Global ModuleLoader accessor
 // ==========================================================================================================================================================================================================================================═
 
-/// Get or create the global ModuleLoader instance.
-/// On first call, walks `env` to find the root environment and creates the
-/// loader. Subsequent calls return the cached instance (the env argument is
-/// ignored).
+/// Get the ModuleLoader for the active PMLRuntime (via PMLContext).
+/// When no runtime context is active (e.g. standalone unit tests), falls back
+/// to a process-wide loader created from the root of `env` on first call.
 [[nodiscard]] std::shared_ptr<ModuleLoader> get_global_loader(
     std::shared_ptr<Environment> env);
 

@@ -53,7 +53,7 @@ Result<SpriteSheet> SpriteSheetPacker::pack(
 
         if (frames[i]) {
             auto composite_result = m_backend.composite(*result.surface, *frames[i], x, y);
-            if (!composite_result) return std::unexpected(composite_result.error());
+            if (!composite_result) return std::unexpected(std::move(composite_result).error());
         }
 
         result.frames.push_back(SpriteSheetFrame{

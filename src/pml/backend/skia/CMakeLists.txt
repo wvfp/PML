@@ -14,6 +14,7 @@ endif()
 
 # Skia backend — split across domain-specific files for maintainability.
 add_library(pml_backend_skia
+    ${CMAKE_SOURCE_DIR}/src/pml/api/texture_cache.cpp
     textured_draw.cpp
     skia_backend.cpp
     skia_backend_atlas.cpp
@@ -31,5 +32,6 @@ target_link_libraries(pml_backend_skia PUBLIC
     pml_backend
     pml_graphics
     pml_asset
+    pml_api          # TextureCache::instance() uses PMLContext::current()
     pml::skia_deps
 )

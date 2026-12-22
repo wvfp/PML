@@ -1,7 +1,6 @@
 #include "layer_builtins.h"
 
 #include "aseprite_writer.h"
-#include "blend_mode_skia.h"
 #include "compositor.h"
 #include "composition.h"
 #include "layer.h"
@@ -258,7 +257,7 @@ static Result<Value> builtin_composition_render(const std::vector<Value>& args,
     std::string path = (std::filesystem::path(output_dir) / *filename_opt).string();
 
     auto result = render_composition_to_disk(**comp_ptr, output_dir, *filename_opt);
-    if (!result) return std::unexpected(result.error());
+    if (!result) return std::unexpected(std::move(result).error());
 
     PMLContext::current().output_files.push_back(path);
     return Value(path);
@@ -371,28 +370,28 @@ static Result<Value> builtin_composition_animate(const std::vector<Value>& args,
             fn_args.emplace_back(t);
 
             auto fn_result = call_step_fn(*step_fn, fn_args, env, loc);
-            if (!fn_result) return std::unexpected(fn_result.error());
+            if (!fn_result) return std::unexpected(std::move(fn_result).error());
 
             auto comp_result = composition_from_step_result(*fn_result, base_comp, fps, loc);
-            if (!comp_result) return std::unexpected(comp_result.error());
+            if (!comp_result) return std::unexpected(std::move(comp_result).error());
             frame_comp = *comp_result;
         }
 
         auto surface = compositor.render(*frame_comp);
-        if (!surface) return std::unexpected(surface.error());
+        if (!surface) return std::unexpected(std::move(surface).error());
         frame_surfaces.push_back(std::move(*surface));
     }
 
     SpriteSheetPacker packer(backend, padding);
     auto sheet_result = packer.pack(frame_surfaces, cols);
-    if (!sheet_result) return std::unexpected(sheet_result.error());
+    if (!sheet_result) return std::unexpected(std::move(sheet_result).error());
 
     std::filesystem::path out_dir(output_dir);
     std::filesystem::create_directories(out_dir);
 
     std::string png_path = (out_dir / (*basename_opt + ".png")).string();
     auto save_result = backend.save_image(*sheet_result->surface, png_path, "png");
-    if (!save_result) return std::unexpected(save_result.error());
+    if (!save_result) return std::unexpected(std::move(save_result).error());
 
     if (meta == "aseprite") {
         AsepriteMeta ameta;
@@ -432,7 +431,7 @@ static Result<Value> builtin_project_render_all(const std::vector<Value>& args,
     for (const auto& comp : PMLContext::current().compositions) {
         if (!comp) continue;
         auto result = render_composition_to_disk(*comp, output_dir);
-        if (!result) return std::unexpected(result.error());
+        if (!result) return std::unexpected(std::move(result).error());
     }
     return Value(nullptr);
 }
@@ -466,7 +465,7 @@ Result<std::string> render_composition_to_disk(const Composition& comp,
 
     Compositor compositor(backend);
     auto surface = compositor.render(comp);
-    if (!surface) return std::unexpected(surface.error());
+    if (!surface) return std::unexpected(std::move(surface).error());
 
     std::string out_filename = filename.empty() ? (comp.name() + ".png") : filename;
     std::filesystem::path out_path(output_dir);
@@ -474,7 +473,7 @@ Result<std::string> render_composition_to_disk(const Composition& comp,
     std::filesystem::create_directories(out_path.parent_path());
 
     auto save_result = backend.save_image(**surface, out_path.string(), "png");
-    if (!save_result) return std::unexpected(save_result.error());
+    if (!save_result) return std::unexpected(std::move(save_result).error());
 
     PMLContext::current().output_files.push_back(out_path.string());
     return out_path.string();

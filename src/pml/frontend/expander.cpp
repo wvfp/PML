@@ -89,7 +89,7 @@ Result<Expr> Expander::expand(const Expr& expr, int depth) const {
             for (size_t i = 2; i < list.size(); ++i) {
                 auto expanded = expand(list[i], depth);
                 if (!expanded) {
-                    return std::unexpected(expanded.error());
+                    return std::unexpected(std::move(expanded).error());
                 }
                 result.push_back(std::move(*expanded));
             }
@@ -106,7 +106,7 @@ Result<Expr> Expander::expand(const Expr& expr, int depth) const {
                 for (size_t i = 2; i < list.size(); ++i) {
                     auto expanded = expand(list[i], depth);
                     if (!expanded) {
-                        return std::unexpected(expanded.error());
+                        return std::unexpected(std::move(expanded).error());
                     }
                     result.push_back(std::move(*expanded));
                 }
@@ -122,7 +122,7 @@ Result<Expr> Expander::expand(const Expr& expr, int depth) const {
     for (const auto& elem : list) {
         auto expanded = expand(elem, depth);
         if (!expanded) {
-            return std::unexpected(expanded.error());
+            return std::unexpected(std::move(expanded).error());
         }
         result.push_back(std::move(*expanded));
     }
@@ -140,7 +140,7 @@ Result<std::vector<Expr>> Expander::expand_all(
     for (const auto& expr : ast) {
         auto expanded = expand(expr);
         if (!expanded) {
-            return std::unexpected(expanded.error());
+            return std::unexpected(std::move(expanded).error());
         }
         result.push_back(std::move(*expanded));
     }

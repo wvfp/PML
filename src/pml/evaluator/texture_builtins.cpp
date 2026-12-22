@@ -72,9 +72,9 @@ Result<EvalResult> define_texture_special(
             "define-texture: second argument must be a list of two numbers (width height)"));
     }
     auto eval_w = eval_to_value((*size_lst)[0], env);
-    if (!eval_w) return std::unexpected(eval_w.error());
+    if (!eval_w) return std::unexpected(std::move(eval_w).error());
     auto eval_h = eval_to_value((*size_lst)[1], env);
-    if (!eval_h) return std::unexpected(eval_h.error());
+    if (!eval_h) return std::unexpected(std::move(eval_h).error());
 
     auto to_int = [](const Value& v) -> int {
         return static_cast<int>(v.to_double());
@@ -89,7 +89,7 @@ Result<EvalResult> define_texture_special(
     // 3) Evaluate body expressions — last one is the GraphicObject.
     Expr body_expr = expr[expr.size() - 1];
     auto body_val = eval_to_value(body_expr, env);
-    if (!body_val) return std::unexpected(body_val.error());
+    if (!body_val) return std::unexpected(std::move(body_val).error());
 
     const auto* go_ptr = body_val->as_graphic_object();
     if (!go_ptr || !*go_ptr) {

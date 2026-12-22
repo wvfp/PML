@@ -42,7 +42,7 @@ auto Lexer::tokenize() -> Result<std::vector<Token>> {
         }
         auto tok = read_token();
         if (!tok) {
-            return std::unexpected(tok.error());
+            return std::unexpected(std::move(tok).error());
         }
         tokens.push_back(std::move(*tok));
     }

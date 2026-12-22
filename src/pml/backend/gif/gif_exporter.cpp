@@ -16,7 +16,6 @@ extern "C" int GifQuantizeBuffer(unsigned int Width, unsigned int Height,
 #include <cmath>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -39,90 +38,102 @@ struct GifCloser {
 
 using GifHandle = std::unique_ptr<GifFileType, GifCloser>;
 
-// ---- Throw helpers --------------------------------------------------------------------------------------------------------------------─
+// ---- Error helpers --------------------------------------------------------------------------------------------------------------------─
 
-[[noreturn]] void throw_gif_error(const std::string& context, int giflib_error)
+PMLException gif_error(const std::string& context, int giflib_error)
 {
     const char* msg = GifErrorString(giflib_error);
-    throw std::runtime_error("GIF export: " + context + ": "
-                             + (msg ? msg : "unknown error"));
+    return resource_error("GIF export: " + context + ": "
+                          + (msg ? msg : "unknown error"));
 }
 
-[[noreturn]] void throw_gif_error(const std::string& context, GifFileType* gif)
+PMLException gif_error(const std::string& context, GifFileType* gif)
 {
     // gif->Error holds the last error code
-    throw_gif_error(context, gif->Error);
+    return gif_error(context, gif->Error);
 }
 
 } // anonymous namespace
 
 // ==========================================================================================================================================================================================================================================═
-// export_gif
+// GifWriter — streaming implementation
 // ==========================================================================================================================================================================================================================================═
 
-void export_gif(const std::vector<std::vector<uint8_t>>& frames,
-                int width, int height,
-                const std::string& path,
-                double fps)
-{
-    // ---- Preconditions --------------------------------------------------------------------------------------------------------
-    if (frames.empty()) {
-        throw std::runtime_error("GIF export: no frames provided");
+struct GifWriter::Impl {
+    int width{};
+    int height{};
+    int delay_cs{1};
+    size_t pixel_count{};
+    GifHandle gif;
+    std::vector<GifByteType> red_plane;
+    std::vector<GifByteType> green_plane;
+    std::vector<GifByteType> blue_plane;
+    std::vector<GifPixelType> quantized;
+    std::vector<GifColorType> palette_storage;
+    bool finished{false};
+
+    Impl(int w, int h, double fps)
+        : width(w), height(h), pixel_count(static_cast<size_t>(w) * static_cast<size_t>(h))
+    {
+        // Frame delay in centiseconds (giflib units)
+        delay_cs = std::max(1, static_cast<int>(std::round(100.0 / fps)));
+
+        red_plane.resize(pixel_count);
+        green_plane.resize(pixel_count);
+        blue_plane.resize(pixel_count);
+        quantized.resize(pixel_count);
+        palette_storage.resize(256);
     }
 
-    const size_t expected_frame_size = static_cast<size_t>(width)
-                                       * static_cast<size_t>(height) * 4;
-    for (size_t i = 0; i < frames.size(); ++i) {
-        if (frames[i].size() != expected_frame_size) {
-            throw std::runtime_error(
-                "GIF export: frame " + std::to_string(i) + " has size "
-                + std::to_string(frames[i].size()) + ", expected "
-                + std::to_string(expected_frame_size));
+    static Result<std::unique_ptr<Impl>> open(
+        int w, int h, const std::string& path, double fps)
+    {
+        if (w <= 0 || h <= 0) {
+            return std::unexpected(resource_error("GIF export: invalid frame dimensions"));
         }
+
+        int open_err = 0;
+        GifFileType* raw_gif = EGifOpenFileName(path.c_str(), false, &open_err);
+        if (!raw_gif) {
+            return std::unexpected(gif_error("failed to open " + path, open_err));
+        }
+
+        auto impl = std::unique_ptr<Impl>(new Impl(w, h, fps));
+        impl->gif.reset(raw_gif);
+
+        // GIF89a header (required for animation + GCE)
+        EGifSetGifVersion(impl->gif.get(), true);
+
+        // Logical screen descriptor: no global color map; each frame provides
+        // its own local color map.
+        if (EGifPutScreenDesc(impl->gif.get(), w, h, 8, 0, nullptr) == GIF_ERROR) {
+            return std::unexpected(gif_error("failed to write screen descriptor", impl->gif.get()));
+        }
+        return impl;
     }
 
-    // ---- Open output file ------------------------------------------------------------------------------------------------─
-    int open_err = 0;
-    GifFileType* raw_gif = EGifOpenFileName(path.c_str(), false, &open_err);
-    if (!raw_gif) {
-        throw_gif_error("failed to open " + path, open_err);
-    }
-    GifHandle gif(raw_gif);
+    Result<void> add_frame(const uint8_t* rgba, size_t size)
+    {
+        if (finished) {
+            return std::unexpected(resource_error("GIF export: writer already finished"));
+        }
+        const size_t expected_frame_size = pixel_count * 4;
+        if (size != expected_frame_size) {
+            return std::unexpected(resource_error(
+                "GIF export: frame has size " + std::to_string(size)
+                + ", expected " + std::to_string(expected_frame_size)));
+        }
+        if (!rgba) {
+            return std::unexpected(resource_error("GIF export: null frame data"));
+        }
 
-    // ---- GIF89a header (required for animation + GCE) ----------------------------------------─
-    EGifSetGifVersion(gif.get(), true);
-
-    // ---- Logical screen descriptor --------------------------------------------------------------------------------
-    // No global color map; each frame provides its own local color map.
-    if (EGifPutScreenDesc(gif.get(), width, height, 8, 0, nullptr) == GIF_ERROR) {
-        throw_gif_error("failed to write screen descriptor", gif.get());
-    }
-
-    // ---- Frame delay in centiseconds (giflib units) --------------------------------------------─
-    const int delay_cs = std::max(1, static_cast<int>(std::round(100.0 / fps)));
-
-    // ---- Reusable buffers ------------------------------------------------------------------------------------------------─
-    const size_t pixel_count = static_cast<size_t>(width)
-                               * static_cast<size_t>(height);
-    std::vector<GifByteType> red_plane(pixel_count);
-    std::vector<GifByteType> green_plane(pixel_count);
-    std::vector<GifByteType> blue_plane(pixel_count);
-    std::vector<GifPixelType> quantized(pixel_count);
-    std::vector<GifColorType> palette_storage(256);
-
-    // ---- Frame loop ------------------------------------------------------------------------------------------------------------─
-    for (const auto& frame : frames) {
         // 1. Composite RGBA onto white background & separate RGB planes
-        //
-        //    Alpha blending formula:
-        //      out = (alpha * fg + (255 - alpha) * bg) / 255
-        //    bg = white (255, 255, 255)
         for (size_t i = 0; i < pixel_count; ++i) {
             const size_t off = i * 4;
-            const int r = frame[off];
-            const int g = frame[off + 1];
-            const int b = frame[off + 2];
-            const int a = frame[off + 3];
+            const int r = rgba[off];
+            const int g = rgba[off + 1];
+            const int b = rgba[off + 2];
+            const int a = rgba[off + 3];
             const int inv_a = 255 - a;
 
             red_plane[i]   = static_cast<GifByteType>((a * r + inv_a * 255) / 255);
@@ -141,12 +152,10 @@ void export_gif(const std::vector<std::vector<uint8_t>>& frames,
                 blue_plane.data(),
                 quantized.data(),
                 palette_storage.data()) == GIF_ERROR) {
-            throw std::runtime_error("GIF export: quantization failed");
+            return std::unexpected(resource_error("GIF export: quantization failed"));
         }
 
         // 3. Create local color map
-        // GifMakeMapObject requires the color count to be a power of two.
-        // GifQuantizeBuffer may return an arbitrary count, so round up.
         int map_size = 1;
         while (map_size < color_count && map_size < 256) {
             map_size <<= 1;
@@ -158,13 +167,10 @@ void export_gif(const std::vector<std::vector<uint8_t>>& frames,
         ColorMapObject* local_map = GifMakeMapObject(
             map_size, palette_storage.data());
         if (!local_map) {
-            throw std::runtime_error("GIF export: failed to create color map");
+            return std::unexpected(resource_error("GIF export: failed to create color map"));
         }
 
         // 4. Write Graphics Control Extension (GCE)
-        //
-        //    Disposal mode 2 = restore to background color.
-        //    Delay time in centiseconds = 100 / fps.
         {
             GraphicsControlBlock gcb{};
             gcb.DisposalMode = DISPOSE_BACKGROUND;
@@ -176,39 +182,115 @@ void export_gif(const std::vector<std::vector<uint8_t>>& frames,
             EGifGCBToExtension(&gcb, gce_ext);
             if (EGifPutExtension(gif.get(), GRAPHICS_EXT_FUNC_CODE,
                                  4, gce_ext) == GIF_ERROR) {
+                auto err = gif_error("failed to write GCE extension", gif.get());
                 GifFreeMapObject(local_map);
-                throw_gif_error("failed to write GCE extension", gif.get());
+                return std::unexpected(std::move(err));
             }
         }
 
         // 5. Write image descriptor with local color map
         if (EGifPutImageDesc(gif.get(), 0, 0, width, height,
                              false, local_map) == GIF_ERROR) {
+            auto err = gif_error("failed to write image descriptor", gif.get());
             GifFreeMapObject(local_map);
-            throw_gif_error("failed to write image descriptor", gif.get());
+            return std::unexpected(std::move(err));
         }
 
         // 6. Write quantized pixel data
         if (EGifPutLine(gif.get(), quantized.data(),
                         static_cast<int>(pixel_count)) == GIF_ERROR) {
+            auto err = gif_error("failed to write pixel data", gif.get());
             GifFreeMapObject(local_map);
-            throw_gif_error("failed to write pixel data", gif.get());
+            return std::unexpected(std::move(err));
         }
 
         GifFreeMapObject(local_map);
+        return {};
     }
 
-    // ---- Close file (writes GIF trailer) --------------------------------------------------------------------
-    // GifHandle destructor calls EGifCloseFile automatically.
-    // On normal exit, release the handle to close explicitly and check errors.
-    int close_err = 0;
-    if (EGifCloseFile(raw_gif, &close_err) == GIF_ERROR) {
-        // Prevent double-close in deleter
-        static_cast<void>(gif.release());
-        throw_gif_error("failed to close " + path, close_err);
+    Result<void> finish()
+    {
+        if (finished) return {};
+        finished = true;
+
+        int close_err = 0;
+        if (EGifCloseFile(gif.release(), &close_err) == GIF_ERROR) {
+            return std::unexpected(gif_error("failed to close GIF file", close_err));
+        }
+        return {};
     }
-    // Release so the deleter does not double-close
-    static_cast<void>(gif.release());
+};
+
+GifWriter::GifWriter() = default;
+
+GifWriter::GifWriter(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
+
+GifWriter::~GifWriter() = default;
+
+GifWriter::GifWriter(GifWriter&&) noexcept = default;
+GifWriter& GifWriter::operator=(GifWriter&&) noexcept = default;
+
+Result<GifWriter> GifWriter::open(
+    int width, int height, const std::string& path, double fps)
+{
+    auto impl = Impl::open(width, height, path, fps);
+    if (!impl) {
+        return std::unexpected(std::move(impl).error());
+    }
+    return GifWriter(std::move(*impl));
+}
+
+Result<void> GifWriter::add_frame(const uint8_t* rgba, size_t size)
+{
+    if (!impl_) {
+        return std::unexpected(resource_error("GIF export: writer is not open"));
+    }
+    return impl_->add_frame(rgba, size);
+}
+
+Result<void> GifWriter::finish()
+{
+    if (!impl_) return {};
+    return impl_->finish();
+}
+
+// ==========================================================================================================================================================================================================================================═
+// export_gif
+// ==========================================================================================================================================================================================================================================═
+
+Result<void> export_gif(const std::vector<std::vector<uint8_t>>& frames,
+                        int width, int height,
+                        const std::string& path,
+                        double fps)
+{
+    // ---- Preconditions --------------------------------------------------------------------------------------------------------
+    if (frames.empty()) {
+        return std::unexpected(resource_error("GIF export: no frames provided"));
+    }
+
+    const size_t expected_frame_size = static_cast<size_t>(width)
+                                       * static_cast<size_t>(height) * 4;
+    for (size_t i = 0; i < frames.size(); ++i) {
+        if (frames[i].size() != expected_frame_size) {
+            return std::unexpected(resource_error(
+                "GIF export: frame " + std::to_string(i) + " has size "
+                + std::to_string(frames[i].size()) + ", expected "
+                + std::to_string(expected_frame_size)));
+        }
+    }
+
+    auto writer_result = GifWriter::open(width, height, path, fps);
+    if (!writer_result) {
+        return std::unexpected(std::move(writer_result).error());
+    }
+    GifWriter& writer = *writer_result;
+    for (const auto& frame : frames) {
+        auto ar = writer.add_frame(frame.data(), frame.size());
+        if (!ar) {
+            return std::unexpected(std::move(ar).error());
+        }
+    }
+    return writer.finish();
 }
 
 } // namespace pml::backend::gif

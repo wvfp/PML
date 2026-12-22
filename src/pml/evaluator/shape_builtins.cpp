@@ -173,7 +173,7 @@ void apply_fill_gradient(
 static Result<Value> builtin_circle(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(3, args, "circle");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     double cx = value_to_double(args[0]);
     double cy = value_to_double(args[1]);
@@ -231,7 +231,7 @@ static Result<Value> builtin_circle(const std::vector<Value>& args, Environment&
 static Result<Value> builtin_rect(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(4, args, "rect");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     double x = value_to_double(args[0]);
     double y = value_to_double(args[1]);
@@ -296,7 +296,7 @@ static Result<Value> builtin_rect(const std::vector<Value>& args, Environment& /
 static Result<Value> builtin_ellipse(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(4, args, "ellipse");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     double cx = value_to_double(args[0]);
     double cy = value_to_double(args[1]);
@@ -356,7 +356,7 @@ static Result<Value> builtin_ellipse(const std::vector<Value>& args, Environment
 static Result<Value> builtin_line(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(4, args, "line");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     double x1 = value_to_double(args[0]);
     double y1 = value_to_double(args[1]);
@@ -409,7 +409,7 @@ static Result<Value> builtin_line(const std::vector<Value>& args, Environment& /
 static Result<Value> builtin_polygon(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(1, args, "polygon");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     // First positional arg: list of points
     const auto* points_list = args[0].as_list();
@@ -520,7 +520,7 @@ static Result<Value> builtin_polygon(const std::vector<Value>& args, Environment
 static Result<Value> builtin_text(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(3, args, "text");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     double x = value_to_double(args[0]);
     double y = value_to_double(args[1]);

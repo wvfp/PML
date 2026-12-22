@@ -40,6 +40,28 @@ auto to_string(ErrorCode code) -> std::string_view {
     return "UnknownError";
 }
 
+auto error_code_from_string(std::string_view name) -> std::optional<ErrorCode> {
+    using enum ErrorCode;
+    if (name == "PMLSyntaxError")           return PMLSyntaxError;
+    if (name == "PMLTypeError")             return PMLTypeError;
+    if (name == "UnboundVariableError")     return UnboundVariableError;
+    if (name == "ArityError")               return ArityError;
+    if (name == "ImportError")              return ImportError;
+    if (name == "CircularImportError")      return CircularImportError;
+    if (name == "MacroExpansionDepthError") return MacroExpansionDepthError;
+    if (name == "AccessError")              return AccessError;
+    if (name == "ResourceError")            return ResourceError;
+    if (name == "IKNoSolutionError")        return IKNoSolutionError;
+    if (name == "PMLAssertionError")        return PMLAssertionError;
+    if (name == "LayerError")               return LayerError;
+    if (name == "CompositionError")         return CompositionError;
+    if (name == "BlendModeNotSupported")    return BlendModeNotSupported;
+    if (name == "FilterError")              return FilterError;
+    if (name == "FilterNotSupported")       return FilterNotSupported;
+    if (name == "GeneralError")             return GeneralError;
+    return std::nullopt;
+}
+
 // ---- PMLException::what() ----------------------------------------------------------------------------------------------------─
 
 auto PMLException::what() const -> std::string {

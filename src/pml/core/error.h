@@ -51,6 +51,11 @@ enum class ErrorCode {
 /// Convert ErrorCode to human-readable name (e.g. "PMLSyntaxError").
 [[nodiscard]] auto to_string(ErrorCode code) -> std::string_view;
 
+/// Parse a human-readable error name (e.g. "PMLSyntaxError") back to an
+/// ErrorCode. Returns std::nullopt for unknown names.
+[[nodiscard]] auto error_code_from_string(std::string_view name)
+    -> std::optional<ErrorCode>;
+
 /// A PML error with code, optional location, message, optional repair hint,
 /// optional runtime call stack, and optional nested sub-errors.
 struct PMLException {

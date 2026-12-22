@@ -50,7 +50,7 @@ void def(std::shared_ptr<Environment> env,
 static Result<Value> builtin_fill(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(2, args, "fill");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -71,7 +71,7 @@ static Result<Value> builtin_fill(const std::vector<Value>& args, Environment& /
 static Result<Value> builtin_stroke(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(2, args, "stroke");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -94,7 +94,7 @@ static Result<Value> builtin_stroke(const std::vector<Value>& args, Environment&
 static Result<Value> builtin_no_fill(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(1, args, "no-fill");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -113,7 +113,7 @@ static Result<Value> builtin_no_fill(const std::vector<Value>& args, Environment
 static Result<Value> builtin_no_stroke(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(1, args, "no-stroke");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -130,7 +130,7 @@ static Result<Value> builtin_no_stroke(const std::vector<Value>& args, Environme
 static Result<Value> builtin_stroke_width(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(2, args, "stroke-width");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -155,7 +155,7 @@ static Result<Value> builtin_stroke_width(const std::vector<Value>& args, Enviro
 static Result<Value> builtin_with_transform(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(2, args, "with-transform");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -182,7 +182,7 @@ static Result<Value> builtin_translate_object(const std::vector<Value>& args,
                                               Environment& /*env*/) {
     auto r = expect_arity(3, args, "translate-object");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -208,7 +208,7 @@ static Result<Value> builtin_translate_object(const std::vector<Value>& args,
 static Result<Value> builtin_rotate_object(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(2, args, "rotate-object");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     const auto* go_ptr = args[0].as_graphic_object();
     if (!go_ptr || !*go_ptr) {
@@ -231,7 +231,7 @@ static Result<Value> builtin_rotate_object(const std::vector<Value>& args, Envir
 static Result<Value> builtin_scale_object(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_min_arity(2, args, "scale-object");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     if (args.size() > 3) {
         return std::unexpected(arity_error(SourceLocation{}, 3, static_cast<int>(args.size())));

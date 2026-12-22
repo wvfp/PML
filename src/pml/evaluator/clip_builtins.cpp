@@ -43,7 +43,7 @@ Result<EvalResult> with_clip_special(
 
     // 1) Evaluate clip shape expression.
     auto clip_val = eval_to_value(expr[1], env);
-    if (!clip_val) return std::unexpected(clip_val.error());
+    if (!clip_val) return std::unexpected(std::move(clip_val).error());
 
     const auto* clip_go_ptr = clip_val->as_graphic_object();
     if (!clip_go_ptr || !*clip_go_ptr) {
@@ -53,7 +53,7 @@ Result<EvalResult> with_clip_special(
 
     // 2) Evaluate body expression.
     auto body_val = eval_to_value(expr[expr.size() - 1], env);
-    if (!body_val) return std::unexpected(body_val.error());
+    if (!body_val) return std::unexpected(std::move(body_val).error());
 
     const auto* body_go_ptr = body_val->as_graphic_object();
     if (!body_go_ptr || !*body_go_ptr) {

@@ -4,6 +4,7 @@
 
 #include "environment.h"
 
+#include <algorithm>
 #include <format>
 #include <utility>
 
@@ -51,6 +52,21 @@ Result<Value> Environment::lookup(VarRef ref) const noexcept {
         });
     }
     return env->indexed_values_[ref.index];
+}
+
+bool Environment::try_get(VarRef ref, Value& out) const noexcept {
+    const Environment* env = this;
+    for (size_t i = 0; i < ref.depth; ++i) {
+        if (!env->parent) {
+            return false;
+        }
+        env = env->parent.get();
+    }
+    if (ref.index >= env->indexed_values_.size()) {
+        return false;
+    }
+    out = env->indexed_values_[ref.index];
+    return true;
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -130,10 +146,27 @@ std::shared_ptr<Environment> Environment::extend(
     const std::vector<Value>& values) {
     auto child = std::make_shared<Environment>(shared_from_this());
     const size_t count = std::min(names.size(), values.size());
+    if (count > 0) {
+        child->reserve(count);
+    }
     for (size_t i = 0; i < count; ++i) {
         child->define(names[i], values[i]);
     }
     return child;
+}
+
+void Environment::reserve(size_t count) {
+    indexed_values_.reserve(count);
+    name_to_index_.reserve(count);
+    bindings.reserve(count);
+}
+
+void Environment::reset_local_scope() {
+    bindings.clear();
+    exports.clear();
+    indexed_values_.clear();
+    name_to_index_.clear();
+    varref_cache_.clear();
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -141,11 +174,19 @@ std::shared_ptr<Environment> Environment::extend(
 // ==========================================================================================================================================================================================================================================═
 
 std::optional<Value> Environment::try_lookup(const std::string& name) const noexcept {
+    // Reuse the same resolved lexical-address cache as lookup().
+    auto cache_it = varref_cache_.find(name);
+    if (cache_it != varref_cache_.end()) {
+        auto result = lookup(cache_it->second);
+        if (!result) return std::nullopt;
+        return *result;
+    }
     VarRef ref;
     if (auto err = resolve_varref(name, ref)) {
         (void)err;
         return std::nullopt;
     }
+    varref_cache_[name] = ref;
     auto result = lookup(ref);
     if (!result) return std::nullopt;
     return *result;

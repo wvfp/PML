@@ -20,4 +20,5 @@ target_include_directories(pml_backend_gif PUBLIC
 )
 target_link_libraries(pml_backend_gif PUBLIC
     GIF::GIF
+    pml_core
 )

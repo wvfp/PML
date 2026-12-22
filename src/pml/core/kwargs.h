@@ -20,8 +20,102 @@
 #include <cstddef>
 #include <string>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace pml::kwargs {
+
+using KwargsMap = std::unordered_map<std::string, Value>;
+
+/// Lightweight view over parsed keyword arguments.
+///
+/// When a builtin is called through the evaluator with keyword arguments, the
+/// evaluator already has them grouped in a map; this view references that map
+/// directly instead of flattening and re-parsing it. When parse_kwargs has to
+/// parse a flat argument vector (e.g. called via `apply`), the view owns the
+/// resulting map. It converts implicitly to `const KwargsMap&` so existing
+/// helpers and kw_* accessors keep working unchanged.
+class ParsedKwargs {
+public:
+    using Map = KwargsMap;
+    using const_iterator = Map::const_iterator;
+
+    ParsedKwargs() = default;
+    explicit ParsedKwargs(const Map* external) : external_(external) {}
+    explicit ParsedKwargs(Map&& owned)
+        : owned_(std::move(owned)), has_owned_(true) {}
+
+    [[nodiscard]] const Map& map() const {
+        if (has_owned_) return owned_;
+        if (external_) return *external_;
+        return empty_map();
+    }
+
+    operator const Map&() const { return map(); }
+
+    [[nodiscard]] const_iterator find(const std::string& key) const {
+        return map().find(key);
+    }
+    [[nodiscard]] const_iterator end() const { return map().end(); }
+    [[nodiscard]] bool contains(const std::string& key) const {
+        return map().contains(key);
+    }
+    [[nodiscard]] const Value& at(const std::string& key) const {
+        return map().at(key);
+    }
+    [[nodiscard]] const Value& operator[](const std::string& key) const {
+        auto it = map().find(key);
+        if (it != map().end()) return it->second;
+        static const Value nil;
+        return nil;
+    }
+    [[nodiscard]] size_t size() const { return map().size(); }
+    [[nodiscard]] bool empty() const { return map().empty(); }
+
+private:
+    [[nodiscard]] static const Map& empty_map() {
+        static const Map empty;
+        return empty;
+    }
+
+    const Map* external_ = nullptr;
+    Map owned_;
+    bool has_owned_ = false;
+};
+
+/// Thread-local hook allowing the evaluator to expose the already-parsed
+/// keyword map to builtins without a flatten/re-parse round-trip.
+struct ActiveKwargs {
+    const KwargsMap* map = nullptr;
+    const std::vector<Value>* flat_args = nullptr;
+    size_t start = 0;
+    ActiveKwargs* prev = nullptr;
+};
+
+[[nodiscard]] inline ActiveKwargs*& active_kwargs_frame() {
+    thread_local ActiveKwargs* head = nullptr;
+    return head;
+}
+
+/// RAII scope installing an ActiveKwargs frame for the duration of a call.
+class ActiveKwargsScope {
+public:
+    ActiveKwargsScope(const KwargsMap* map,
+                      const std::vector<Value>* flat_args,
+                      size_t start) {
+        frame_.map = map;
+        frame_.flat_args = flat_args;
+        frame_.start = start;
+        frame_.prev = active_kwargs_frame();
+        active_kwargs_frame() = &frame_;
+    }
+    ~ActiveKwargsScope() { active_kwargs_frame() = frame_.prev; }
+    ActiveKwargsScope(const ActiveKwargsScope&) = delete;
+    ActiveKwargsScope& operator=(const ActiveKwargsScope&) = delete;
+
+private:
+    ActiveKwargs frame_;
+};
 
 /// Convert a Value to an optional string.  Accepts string, symbol, keyword,
 /// int64_t, and double alternatives (numbers are converted with std::to_string).
@@ -48,10 +142,19 @@ namespace pml::kwargs {
 
 /// Parse keyword arguments from `args` starting at index `start`.
 /// Key/value pairs may use either Keyword (`:fill`) or Symbol (`fill`) keys.
-[[nodiscard]] inline std::unordered_map<std::string, Value> parse_kwargs(
+[[nodiscard]] inline ParsedKwargs parse_kwargs(
     const std::vector<Value>& args, size_t start)
 {
-    std::unordered_map<std::string, Value> result;
+    if (const ActiveKwargs* active = active_kwargs_frame()) {
+        if (active->map && active->flat_args == &args &&
+            active->start == start) {
+            return ParsedKwargs(active->map);
+        }
+    }
+    KwargsMap result;
+    if (start < args.size()) {
+        result.reserve((args.size() - start + 1) / 2);
+    }
     for (size_t i = start; i + 1 < args.size(); i += 2) {
         if (const auto* kw = args[i].as_keyword()) {
             result[kw->name] = args[i + 1];
@@ -61,7 +164,7 @@ namespace pml::kwargs {
             break;
         }
     }
-    return result;
+    return ParsedKwargs(std::move(result));
 }
 
 /// Extract a string keyword argument, falling back to `default_val`.

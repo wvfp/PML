@@ -366,7 +366,7 @@ void register_list_builtins(std::shared_ptr<Environment> env) {
         out.reserve((*lst)->elements.size());
         for (const auto& item : (*lst)->elements) {
             auto r = trampoline(apply_function(args[0], {item}, {}, env.shared_from_this()));
-            if (!r) return std::unexpected(std::move(r.error()));
+            if (!r) return std::unexpected(std::move(r).error());
             out.push_back(std::move(*r));
         }
         return make_list_value(std::move(out));
@@ -384,7 +384,7 @@ void register_list_builtins(std::shared_ptr<Environment> env) {
         std::vector<Value> out;
         for (const auto& item : (*lst)->elements) {
             auto r = trampoline(apply_function(args[0], {item}, {}, env.shared_from_this()));
-            if (!r) return std::unexpected(std::move(r.error()));
+            if (!r) return std::unexpected(std::move(r).error());
             if (is_truthy(*r)) out.push_back(item);
         }
         return make_list_value(std::move(out));
@@ -402,7 +402,7 @@ void register_list_builtins(std::shared_ptr<Environment> env) {
         Value acc = args[1];
         for (const auto& item : (*lst)->elements) {
             auto r = trampoline(apply_function(args[0], {acc, item}, {}, env.shared_from_this()));
-            if (!r) return std::unexpected(std::move(r.error()));
+            if (!r) return std::unexpected(std::move(r).error());
             acc = std::move(*r);
         }
         return acc;
@@ -419,7 +419,7 @@ void register_list_builtins(std::shared_ptr<Environment> env) {
         }
         for (const auto& item : (*lst)->elements) {
             auto r = trampoline(apply_function(args[0], {item}, {}, env.shared_from_this()));
-            if (!r) return std::unexpected(std::move(r.error()));
+            if (!r) return std::unexpected(std::move(r).error());
         }
         return make_nil_value();
     });

@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include "pml/api/api.h"
 #include "pml/evaluator/environment.h"
-#include "pml/module/embedded_stdlib.h"
 
 // ---- Threading --------------------------------------------------------------------------------------------------------------------
 
@@ -125,7 +124,6 @@ TEST(StdlibLoad, SetAtVector) {
 
 TEST(StdlibLoad, Defn) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(defn double (x) (* x 2)) (double 21)");
     EXPECT_TRUE(r.success);
     EXPECT_EQ(r.value.get<int64_t>(), 42);
@@ -133,10 +131,19 @@ TEST(StdlibLoad, Defn) {
 
 TEST(StdlibLoad, Defconst) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(defconst PI 3.14) (* PI 2)");
     EXPECT_TRUE(r.success);
     EXPECT_NEAR(r.value.get<double>(), 6.28, 0.001);
+}
+
+TEST(StdlibLoad, ResetKeepsStdlibAvailable) {
+    // reset() rebuilds the global environment and must reinstall the embedded
+    // standard library just like the constructor does.
+    pml::PMLRuntime rt;
+    rt.reset();
+    auto r = rt.execute("(defn twice (x) (* x 2)) (twice 21)");
+    EXPECT_TRUE(r.success) << "error: " << (r.error.has_value() ? r.error->dump() : "none");
+    EXPECT_EQ(r.value.get<int64_t>(), 42);
 }
 
 // ---- let is now sequential --------------------------------------------------------------------------------------------
@@ -235,7 +242,6 @@ TEST(StdlibLoad, LetrecMultiBody) {
 
 TEST(StdlibLoad, DotoChaining) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     // Chain multiple variadic forms: value is threaded through each form
     auto r = rt.execute("(doto 5 (+ 1) (+ 2))");
     EXPECT_TRUE(r.success) << "error: " << (r.error.has_value() ? r.error->dump() : "none");
@@ -244,7 +250,6 @@ TEST(StdlibLoad, DotoChaining) {
 
 TEST(StdlibLoad, DotoNoForms) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(doto 42)");
     EXPECT_TRUE(r.success);
     EXPECT_EQ(r.value.get<int64_t>(), 42);
@@ -252,7 +257,6 @@ TEST(StdlibLoad, DotoNoForms) {
 
 TEST(StdlibLoad, DotoPreservesValue) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(doto 0 (+ 1))");
     EXPECT_TRUE(r.success);
     EXPECT_EQ(r.value.get<int64_t>(), 0);
@@ -262,7 +266,6 @@ TEST(StdlibLoad, DotoPreservesValue) {
 
 TEST(StdlibLoad, HashRgb) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(#rgb 255 0 0)");
     EXPECT_TRUE(r.success) << "error: " << (r.error.has_value() ? r.error->dump() : "none");
     ASSERT_TRUE(r.value.is_string());
@@ -271,7 +274,6 @@ TEST(StdlibLoad, HashRgb) {
 
 TEST(StdlibLoad, HashRgbGreen) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(#rgb 0 255 0)");
     EXPECT_TRUE(r.success);
     ASSERT_TRUE(r.value.is_string());
@@ -280,7 +282,6 @@ TEST(StdlibLoad, HashRgbGreen) {
 
 TEST(StdlibLoad, HashRgbBlue) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(#rgb 0 0 255)");
     EXPECT_TRUE(r.success);
     ASSERT_TRUE(r.value.is_string());
@@ -289,7 +290,6 @@ TEST(StdlibLoad, HashRgbBlue) {
 
 TEST(StdlibLoad, HashHsl) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(#hsl 0.0 1.0 0.5)");
     EXPECT_TRUE(r.success) << "error: " << (r.error.has_value() ? r.error->dump() : "none");
     ASSERT_TRUE(r.value.is_string());
@@ -298,7 +298,6 @@ TEST(StdlibLoad, HashHsl) {
 
 TEST(StdlibLoad, HashHslGray) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(#hsl 0.0 0.0 0.5)");
     EXPECT_TRUE(r.success) << "error: " << (r.error.has_value() ? r.error->dump() : "none");
     ASSERT_TRUE(r.value.is_string());
@@ -308,7 +307,6 @@ TEST(StdlibLoad, HashHslGray) {
 
 TEST(StdlibLoad, HashPt) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(#pt 10 20)");
     EXPECT_TRUE(r.success) << "error: " << (r.error.has_value() ? r.error->dump() : "none");
     ASSERT_TRUE(r.value.is_array());
@@ -319,7 +317,6 @@ TEST(StdlibLoad, HashPt) {
 
 TEST(StdlibLoad, HashRect) {
     pml::PMLRuntime rt;
-    pml::load_embedded_stdlib(rt.env());
     auto r = rt.execute("(#rect 0 0 100 100)");
     EXPECT_TRUE(r.success) << "error: " << (r.error.has_value() ? r.error->dump() : "none");
     ASSERT_TRUE(r.value.is_array());

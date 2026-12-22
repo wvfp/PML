@@ -63,20 +63,21 @@ void load_embedded_stdlib(std::shared_ptr<Environment> global_env) {
             continue;
         }
 
-        // ---- 3. Macro expansion ------------------------------------------------------------------------------------─
+        // ---- 3. Expand + evaluate each top-level form in order --------------------------
+        // Expanding immediately before evaluation lets macros defined earlier in
+        // the same module be expanded once at load time rather than at runtime.
         Expander expander(global_env);
-        auto expanded = expander.expand_all(*ast);
-        if (!expanded) {
-            std::cerr << "Warning: stdlib module '" << module_name
-                      << "' (" << entry.path << ") failed to load [expand]: "
-                      << expanded.error().what() << std::endl;
-            continue;
-        }
-
-        // ---- 4. Evaluate into the global environment ----------------------------------------─
         bool module_failed = false;
-        for (const auto& expr : *expanded) {
-            auto result = eval_to_value(expr, global_env);
+        for (const auto& expr : *ast) {
+            auto expanded = expander.expand(expr);
+            if (!expanded) {
+                std::cerr << "Warning: stdlib module '" << module_name
+                          << "' (" << entry.path << ") failed to load [expand]: "
+                          << expanded.error().what() << std::endl;
+                module_failed = true;
+                break;
+            }
+            auto result = eval_to_value(*expanded, global_env);
             if (!result) {
                 std::cerr << "Warning: stdlib module '" << module_name
                           << "' (" << entry.path << ") failed to load [eval]: "

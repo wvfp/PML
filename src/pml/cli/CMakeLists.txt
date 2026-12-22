@@ -58,4 +58,5 @@ if(_pml_present_backends)
     endif()
 endif()
 
+pml_copy_asan_runtime(pml)
 install(TARGETS pml DESTINATION bin)

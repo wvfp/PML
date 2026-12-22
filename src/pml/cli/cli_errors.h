@@ -17,8 +17,6 @@ void print_error(const PMLException& err);
 void print_render_error(const nlohmann::json& err);
 
 nlohmann::json error_to_json(const PMLException& e);
-nlohmann::json error_to_json(int code, const std::string& type,
-                             const std::string& message);
 
 void print_json_error(const PMLException& err);
 }  // namespace pml

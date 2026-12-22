@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
-#include <stdexcept>
 #include <vector>
 
 namespace pml {
@@ -31,28 +30,28 @@ static double dot(double ax, double ay, double bx, double by) noexcept {
 // Scalar expansion
 // ==========================================================================================================================================================================================================================================═
 
-std::vector<double> expand_scalar(const std::vector<double>& input, size_t n) {
+Result<std::vector<double>> expand_scalar(const std::vector<double>& input, size_t n) {
     if (input.size() == n) return input;
     if (input.size() == 1) return std::vector<double>(n, input[0]);
-    throw std::invalid_argument(
+    return std::unexpected(type_error(
         "expand_scalar(double): expected size 1 or " + std::to_string(n)
-        + ", got " + std::to_string(input.size()));
+        + ", got " + std::to_string(input.size())));
 }
 
-std::vector<bool> expand_scalar(const std::vector<bool>& input, size_t n) {
+Result<std::vector<bool>> expand_scalar(const std::vector<bool>& input, size_t n) {
     if (input.size() == n) return input;
     if (input.size() == 1) return std::vector<bool>(n, input[0]);
-    throw std::invalid_argument(
+    return std::unexpected(type_error(
         "expand_scalar(bool): expected size 1 or " + std::to_string(n)
-        + ", got " + std::to_string(input.size()));
+        + ", got " + std::to_string(input.size())));
 }
 
-std::vector<int> expand_scalar(const std::vector<int>& input, size_t n) {
+Result<std::vector<int>> expand_scalar(const std::vector<int>& input, size_t n) {
     if (input.size() == n) return input;
     if (input.size() == 1) return std::vector<int>(n, input[0]);
-    throw std::invalid_argument(
+    return std::unexpected(type_error(
         "expand_scalar(int): expected size 1 or " + std::to_string(n)
-        + ", got " + std::to_string(input.size()));
+        + ", got " + std::to_string(input.size())));
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -212,24 +211,34 @@ std::vector<RoughPoint> round_corner_bezier(
 // Main perturbation function
 // ==========================================================================================================================================================================================================================================═
 
-PerturbResult perturb_polygon(
+Result<PerturbResult> perturb_polygon(
     const std::vector<RoughPoint>& vertices,
     const PerturbConfig& config,
     const PerlinNoise2D& noise)
 {
     size_t n = vertices.size();
     if (n < 3) {
-        throw std::invalid_argument(
-            "perturb_polygon: at least 3 vertices required, got " + std::to_string(n));
+        return std::unexpected(type_error(
+            "perturb_polygon: at least 3 vertices required, got " + std::to_string(n)));
     }
 
     // ---- Expand all scalar config fields --------------------------------------------------------------------
 
-    auto edge_noise       = expand_scalar(config.edge_noise,       n);
-    auto edge_mask        = expand_scalar(config.edge_mask,        n);
-    auto edge_subdiv      = expand_scalar(config.edge_subdivisions, n);
-    auto corner_radius    = expand_scalar(config.corner_radius,    n);
-    auto corner_mask      = expand_scalar(config.corner_mask,      n);
+    auto edge_noise_r     = expand_scalar(config.edge_noise,       n);
+    if (!edge_noise_r) return std::unexpected(std::move(edge_noise_r).error());
+    auto edge_mask_r      = expand_scalar(config.edge_mask,        n);
+    if (!edge_mask_r) return std::unexpected(std::move(edge_mask_r).error());
+    auto edge_subdiv_r    = expand_scalar(config.edge_subdivisions, n);
+    if (!edge_subdiv_r) return std::unexpected(std::move(edge_subdiv_r).error());
+    auto corner_radius_r  = expand_scalar(config.corner_radius,    n);
+    if (!corner_radius_r) return std::unexpected(std::move(corner_radius_r).error());
+    auto corner_mask_r    = expand_scalar(config.corner_mask,      n);
+    if (!corner_mask_r) return std::unexpected(std::move(corner_mask_r).error());
+    auto edge_noise = std::move(*edge_noise_r);
+    auto edge_mask = std::move(*edge_mask_r);
+    auto edge_subdiv = std::move(*edge_subdiv_r);
+    auto corner_radius = std::move(*corner_radius_r);
+    auto corner_mask = std::move(*corner_mask_r);
 
     // ---- Pre-compute edge lengths --------------------------------------------------------------------------------
 

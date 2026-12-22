@@ -118,7 +118,7 @@ Result<TileType> extract_tile_entry(const Value& entry_val, Environment& env) {
     if (elements.size() >= 3) {
         auto result = eval_value_as_expr(elements[2], env);
         if (!result) {
-            return std::unexpected(std::move(result.error()));
+            return std::unexpected(std::move(result).error());
         }
         const auto* go = result->as_graphic_object();
         if (go && *go) {
@@ -134,7 +134,7 @@ Result<TileType> extract_tile_entry(const Value& entry_val, Environment& env) {
     if (elements.size() >= 4) {
         auto result = eval_value_as_expr(elements[3], env);
         if (!result) {
-            return std::unexpected(std::move(result.error()));
+            return std::unexpected(std::move(result).error());
         }
         const auto* go = result->as_graphic_object();
         if (go && *go) {

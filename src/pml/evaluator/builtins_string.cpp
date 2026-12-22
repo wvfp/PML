@@ -225,7 +225,7 @@ void register_string_builtins(std::shared_ptr<Environment> env) {
                 return std::unexpected(
                     type_error("string->symbol: expected string"));
             }
-            return Value(Symbol(*s));
+            return Value(Symbol::interned(*s));
         });
 
     def("symbol->string",

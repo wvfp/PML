@@ -1,9 +1,13 @@
 # PML API — PMLRuntime facade (task 30)
-add_library(pml_api
+# texture_cache.cpp implements a cache of SkImages and needs Skia headers.
+# It is compiled into pml_backend_skia when Skia is enabled; with Skia OFF
+# the (unused) TextureCache has no implementation and PMLContext only holds
+# an (never-created) unique_ptr to the incomplete type.
+set(PML_API_SOURCES
     api.cpp
     context.cpp
-    texture_cache.cpp
 )
+add_library(pml_api ${PML_API_SOURCES})
 
 target_include_directories(pml_api PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/..    # src/pml/ — for internal cross-module includes

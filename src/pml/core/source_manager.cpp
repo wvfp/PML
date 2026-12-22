@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <format>
 #include <fstream>
+#include <memory>
 #include <sstream>
 #include <utility>
 
@@ -71,13 +72,14 @@ bool SourceManager::is_loaded(const std::string& filename) const noexcept {
 }
 
 SourceManager& get_global_source_manager() {
-    if (auto* ctx = PMLContext::current_ptr()) {
-        if (ctx->source_manager) {
-            return *ctx->source_manager;
-        }
+    // Resolve through the active (or per-thread fallback) context so the
+    // runtime, CLI, REPL, and module loader all share one SourceManager per
+    // thread/context with no separate process-wide static instance.
+    PMLContext& ctx = PMLContext::current();
+    if (!ctx.source_manager) {
+        ctx.source_manager = std::make_unique<SourceManager>();
     }
-    static SourceManager instance;
-    return instance;
+    return *ctx.source_manager;
 }
 
 }  // namespace pml

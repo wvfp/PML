@@ -11,3 +11,4 @@ target_include_directories(pml_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../..
 )
 target_link_libraries(pml_core PUBLIC nlohmann_json::nlohmann_json)
+target_compile_definitions(pml_core PUBLIC PML_VERSION="${PROJECT_VERSION}")

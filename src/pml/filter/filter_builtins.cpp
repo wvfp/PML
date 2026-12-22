@@ -44,7 +44,7 @@ static std::optional<uint32_t> parse_color_kw(
     return parse_color(*s);
 }
 
-static bool kw_bool(
+static bool kw_filter_bool(
     const std::unordered_map<std::string, Value>& kwargs,
     const std::string& key,
     bool default_val)
@@ -97,9 +97,9 @@ static Result<Value> builtin_color_adjust(const std::vector<Value>& args,
     p.gamma       = kw_double(kwargs, "gamma",       1.0);
     p.temperature = kw_double(kwargs, "temperature", 0.0);
     p.tint        = kw_double(kwargs, "tint",        0.0);
-    p.grayscale   = kw_bool(kwargs, "grayscale", false);
-    p.sepia       = kw_bool(kwargs, "sepia",     false);
-    p.invert      = kw_bool(kwargs, "invert",    false);
+    p.grayscale   = kw_filter_bool(kwargs, "grayscale", false);
+    p.sepia       = kw_filter_bool(kwargs, "sepia",     false);
+    p.invert      = kw_filter_bool(kwargs, "invert",    false);
     return Value(std::make_shared<ColorMatrixFilter>(p));
 }
 

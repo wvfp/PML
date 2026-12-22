@@ -78,6 +78,16 @@ struct ShaderChildSlotInfo {
     int index{};               ///< Slot index for binding
 };
 
+// ---- Shader cache limits ----------------------------------------------------------------------------------------─
+
+/// Maximum number of compiled shader effects a backend retains before
+/// evicting the least-recently-used entry.
+inline constexpr size_t kShaderCacheCapacity = 256;
+
+/// Maximum number of baked/preshader handles a backend retains before
+/// evicting the least-recently-used entry.
+inline constexpr size_t kPreshaderCacheCapacity = 256;
+
 // ==========================================================================================================================================================================================================================================═
 // RenderBackend — abstract base class
 // ==========================================================================================================================================================================================================================================═
@@ -95,6 +105,12 @@ public:
 
     /// Return metadata describing this backend (name, description, capabilities).
     [[nodiscard]] virtual auto info() const -> BackendInfo = 0;
+
+    /// True if this backend advertises every capability bit in `required`.
+    [[nodiscard]] auto supports(BackendCap required) const -> bool
+    {
+        return has_all_capabilities(info().capabilities, required);
+    }
 
     // ---- Surface lifecycle ------------------------------------------------------------------------------------─
 
@@ -164,6 +180,14 @@ public:
     /// Compile a GLSL shader string. Returns a backend-specific shader
     /// handle (opaque integer) on success, or an error on failure.
     virtual auto compile_shader(const std::string& glsl) -> Result<uint64_t> = 0;
+
+    /// Release a backend shader handle (compiled or baked) ahead of natural
+    /// cache eviction.  The handle becomes invalid; callers must not use it
+    /// after release.  No-op for backends without a shader cache.
+    virtual void release_shader(uint64_t shader_handle)
+    {
+        (void)shader_handle;
+    }
 
     // ---- Noise Shaders ------------------------------------------------------------------------------------------------
 

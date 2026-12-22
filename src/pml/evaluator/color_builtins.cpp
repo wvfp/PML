@@ -44,7 +44,7 @@ void def(std::shared_ptr<Environment> env,
 static Result<Value> builtin_color_rgb(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(3, args, "color/rgb");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     int red = std::clamp(value_to_int(args[0]), 0, 255);
     int green = std::clamp(value_to_int(args[1]), 0, 255);
@@ -60,7 +60,7 @@ static Result<Value> builtin_color_rgb(const std::vector<Value>& args, Environme
 static Result<Value> builtin_color_rgba(const std::vector<Value>& args, Environment& /*env*/) {
     auto r = expect_arity(4, args, "color/rgba");
     if (!r)
-        return std::unexpected(r.error());
+        return std::unexpected(std::move(r).error());
 
     int red = std::clamp(value_to_int(args[0]), 0, 255);
     int green = std::clamp(value_to_int(args[1]), 0, 255);

@@ -363,20 +363,25 @@ Result<std::unique_ptr<Surface>> load_png_with_libpng(
 
 class SkiaBackend final : public RenderBackend {
 public:
+    /// Capabilities advertised both by `info()` and the static registration.
+    static constexpr BackendCap kCapabilities =
+        BackendCap::RasterCPU
+        | BackendCap::GPUAccel
+        | BackendCap::Shaders
+        | BackendCap::VectorOutput
+        | BackendCap::AnimationGIF
+        | BackendCap::FontRendering
+        | BackendCap::LoadPNG
+        | BackendCap::LoadImage
+        | BackendCap::Tilemap
+        | BackendCap::RenderChannels;
+
     [[nodiscard]] auto info() const -> BackendInfo override
     {
         return BackendInfo{
             .name = "skia",
             .description = "Skia raster/GPU backend",
-            .capabilities =
-                BackendCap::RasterCPU
-              | BackendCap::GPUAccel
-              | BackendCap::Shaders
-              | BackendCap::VectorOutput
-              | BackendCap::AnimationGIF
-              | BackendCap::FontRendering
-              | BackendCap::LoadPNG
-              | BackendCap::LoadImage,
+            .capabilities = kCapabilities,
         };
     }
 
@@ -386,28 +391,44 @@ public:
         return std::make_unique<SkiaSurface>(width, height, bg_color);
     }
 
-    [[nodiscard]] sk_sp<SkShader> lookup_shader(int64_t handle) const
+    [[nodiscard]] sk_sp<SkShader> lookup_shader(int64_t handle)
     {
         if (handle <= 0) return nullptr;
 
-        auto it = shader_cache_.find(static_cast<uint64_t>(handle));
-        if (it != shader_cache_.end() && it->second) {
-            return it->second->makeShader(SkData::MakeEmpty(), {}, nullptr);
+        if (auto effect = find_shader(static_cast<uint64_t>(handle))) {
+            return effect->makeShader(SkData::MakeEmpty(), {}, nullptr);
         }
 
-        auto pit = preshader_cache_.find(static_cast<uint64_t>(handle));
-        if (pit != preshader_cache_.end() && pit->second) {
-            return pit->second;
+        if (auto preshader = find_preshader(static_cast<uint64_t>(handle))) {
+            return preshader;
         }
 
         return nullptr;
     }
 
+    void release_shader(uint64_t shader_handle) override;
+
 private:
+    // ---- Bounded LRU shader caches ------------------------------------------------------------------------------------
+    //
+    // Handles are opaque integers that may live as long as a PML program keeps
+    // them in a GraphicObject or variable, so entries are only evicted once
+    // their count exceeds the capacity constants in backend.h.
+
+    [[nodiscard]] uint64_t store_shader(sk_sp<SkRuntimeEffect> effect);
+    [[nodiscard]] uint64_t store_preshader(sk_sp<SkShader> shader);
+    [[nodiscard]] sk_sp<SkRuntimeEffect> find_shader(uint64_t handle);
+    [[nodiscard]] sk_sp<SkShader> find_preshader(uint64_t handle);
+
     uint64_t next_shader_handle_{1};
     uint64_t next_preshader_handle_{1000000};
+    uint64_t cache_clock_{0};
     std::unordered_map<uint64_t, sk_sp<SkRuntimeEffect>> shader_cache_;
     std::unordered_map<uint64_t, sk_sp<SkShader>> preshader_cache_;
+    std::unordered_map<uint64_t, uint64_t> shader_last_use_;
+    std::unordered_map<uint64_t, uint64_t> preshader_last_use_;
+    std::unordered_map<std::string, uint64_t> shader_source_to_handle_;
+    std::unordered_map<uint64_t, std::string> shader_handle_to_source_;
 
     auto draw(Surface& surface, const GraphicObject& obj)
         -> Result<void> override;

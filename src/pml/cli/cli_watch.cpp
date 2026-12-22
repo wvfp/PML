@@ -13,12 +13,24 @@
 #include "cli_errors.h"
 
 #include "pml/api/api.h"
+#include "pml/module/module_loader.h"
 
 #include <iostream>
 #include <filesystem>
 #include <thread>
 
 namespace fs = std::filesystem;
+
+// Drop stale module cache entries before re-running the watched file. Changed
+// modules (and modules that transitively import them) are reloaded into fresh
+// module environments; unchanged modules stay cached.
+static void invalidate_changed_modules(pml::PMLRuntime& runtime)
+{
+    auto& ctx = runtime.context();
+    if (ctx.module_loader) {
+        ctx.module_loader->invalidate_changed();
+    }
+}
 
 // ==========================================================================================================================================================================================================================================═
 // Output directory handling
@@ -72,7 +84,7 @@ int run_watch_mode(const CLIOptions& opts, PMLRuntime& runtime)
     // Initial run
     std::cout << "Watching " << opts.file << " for changes... (Ctrl-C to stop)"
               << std::endl;
-    g_source_manager.load_file(opts.file);
+    invalidate_changed_modules(runtime);
     auto result = runtime.execute_file(opts.file);
     if (!result.success) {
         if (result.error.has_value()) {
@@ -128,7 +140,7 @@ int run_watch_mode(const CLIOptions& opts, PMLRuntime& runtime)
                               std::localtime(&now));
                 std::cout << "\n--- " << time_str << " ---" << std::endl;
 
-                g_source_manager.load_file(opts.file);
+                invalidate_changed_modules(runtime);
                 auto new_result = runtime.execute_file(opts.file);
                 if (!new_result.success) {
                     if (new_result.error.has_value()) {
@@ -166,7 +178,7 @@ int run_watch_mode(const CLIOptions& opts, PMLRuntime& runtime)
     // Initial run
     std::cout << "Watching " << opts.file << " for changes... (Ctrl-C to stop)"
               << std::endl;
-    g_source_manager.load_file(opts.file);
+    invalidate_changed_modules(runtime);
     auto init_result = runtime.execute_file(opts.file);
     if (!init_result.success && init_result.error.has_value()) {
         pml::print_render_error(*init_result.error);
@@ -200,7 +212,7 @@ int run_watch_mode(const CLIOptions& opts, PMLRuntime& runtime)
                                   std::localtime(&now));
                     std::cout << "\n--- " << time_str << " ---" << std::endl;
 
-                    g_source_manager.load_file(opts.file);
+                    invalidate_changed_modules(runtime);
                     auto result = runtime.execute_file(opts.file);
                     if (!result.success && result.error.has_value()) {
                         pml::print_render_error(*result.error);
@@ -241,7 +253,7 @@ int run_watch_mode(const CLIOptions& opts, PMLRuntime& runtime)
     // Initial run
     std::cout << "Watching " << opts.file << " for changes... (Ctrl-C to stop)"
               << std::endl;
-    g_source_manager.load_file(opts.file);
+    invalidate_changed_modules(runtime);
     auto init_result = runtime.execute_file(opts.file);
     if (!init_result.success && init_result.error.has_value()) {
         pml::print_render_error(*init_result.error);
@@ -262,7 +274,7 @@ int run_watch_mode(const CLIOptions& opts, PMLRuntime& runtime)
                               std::localtime(&now));
                 std::cout << "\n--- " << time_str << " ---" << std::endl;
 
-                g_source_manager.load_file(opts.file);
+                invalidate_changed_modules(runtime);
                 auto result = runtime.execute_file(opts.file);
                 if (!result.success && result.error.has_value()) {
                     pml::print_render_error(*result.error);

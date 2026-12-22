@@ -65,6 +65,25 @@ TEST(Parser, ParseFloat) {
     EXPECT_DOUBLE_EQ(std::get<double>(exprs[0]), 3.14);
 }
 
+TEST(Parser, IntegerLiteralOverflowReportsError) {
+    auto err = parse_err("9999999999999999999999999999999999999999");
+    EXPECT_EQ(err.code, ErrorCode::PMLSyntaxError);
+    EXPECT_NE(err.message.find("out of range"), std::string::npos);
+}
+
+TEST(Parser, FloatLiteralOverflowReportsError) {
+    std::string big_float(400, '9');
+    big_float += ".0";
+    auto err = parse_err(big_float);
+    EXPECT_EQ(err.code, ErrorCode::PMLSyntaxError);
+    EXPECT_NE(err.message.find("out of range"), std::string::npos);
+}
+
+TEST(Parser, FnLitOutOfRangePlaceholderReportsError) {
+    auto err = parse_err("#(+ %99999999999 1)");
+    EXPECT_EQ(err.code, ErrorCode::PMLSyntaxError);
+}
+
 // ---- String ------------------------------------------------------------------------------------------------------------------------------------─
 
 TEST(Parser, ParseString) {

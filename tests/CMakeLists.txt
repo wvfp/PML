@@ -6,6 +6,7 @@ add_executable(pml-tests
     test_lexer.cpp
     test_parser.cpp
     test_evaluator.cpp
+    test_backend.cpp
     test_graphics.cpp
     test_skeleton.cpp
     test_api.cpp
@@ -16,6 +17,7 @@ add_executable(pml-tests
     test_polygon_perturb.cpp
     test_stdlib_macros.cpp
     test_texture_pipeline.cpp
+    test_shader_cache.cpp
     pml_builtins_smoke.cpp
 )
 
@@ -46,11 +48,50 @@ target_link_libraries(pml-tests PRIVATE
 # the provider in the link line.
 if(PML_USE_SKIA AND TARGET pml_backend_skia)
     target_link_libraries(pml-tests PRIVATE pml_backend_skia)
-    if(TARGET pml_backend_gif)
-        target_link_libraries(pml-tests PRIVATE pml_backend_gif)
-    endif()
+endif()
+if(TARGET pml_backend_gif)
+    target_sources(pml-tests PRIVATE test_gif.cpp)
+    target_link_libraries(pml-tests PRIVATE pml_backend_gif)
+endif()
+if(TARGET pml_mcp)
+    target_sources(pml-tests PRIVATE test_mcp.cpp)
+    target_link_libraries(pml-tests PRIVATE pml_mcp)
 endif()
 target_link_libraries(pml-tests PRIVATE pml_api)
+if(TARGET pml)
+    target_sources(pml-tests PRIVATE test_cli.cpp)
+    target_compile_definitions(pml-tests PRIVATE PML_CLI_EXE="$<TARGET_FILE:pml>")
+    add_dependencies(pml-tests pml)
+endif()
+
+# ---- Minimal performance benchmark set (manual, not registered with CTest) ------
+add_executable(pml-bench
+    pml_bench.cpp
+)
+
+target_include_directories(pml-bench PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(pml-bench PRIVATE
+    pml_core
+    pml_frontend
+    pml_evaluator
+    pml_graphics
+    pml_graphics3d
+    pml_backend
+    pml_layer
+    pml_filter
+    pml_asset
+    pml_sprites
+    pml_animation
+    pml_skeleton
+    pml_module
+)
+if(PML_USE_SKIA AND TARGET pml_backend_skia)
+    target_link_libraries(pml-bench PRIVATE pml_backend_skia)
+endif()
+if(TARGET pml_backend_gif)
+    target_link_libraries(pml-bench PRIVATE pml_backend_gif)
+endif()
+target_link_libraries(pml-bench PRIVATE pml_api)
 
 # ---- Builtins smoke test (standalone, no GTest) ------------------------------------------------------------
 add_executable(pml-builtins-smoke
@@ -156,11 +197,29 @@ target_link_libraries(pml-scene-test PRIVATE
 
 # Register tests via CTest (runs from repo root so relative paths resolve correctly)
 include(GoogleTest)
-gtest_discover_tests(pml-tests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
-gtest_discover_tests(pml-layer-test PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
-gtest_discover_tests(pml-filter-test PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
-gtest_discover_tests(pml-scene-test PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+gtest_discover_tests(pml-tests         PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+gtest_discover_tests(pml-layer-test    PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+gtest_discover_tests(pml-filter-test   PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+gtest_discover_tests(pml-scene-test    PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 gtest_discover_tests(pml-for-comp-test PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
 # Smoke test (standalone, no GTest discovery)
 add_test(NAME pml-builtins-smoke COMMAND pml-builtins-smoke WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+# MSVC's /fsanitize=address needs clang_rt.asan*_dynamic-x86_64.dll at runtime.
+# Copy it next to every test executable: Windows searches the exe's own
+# directory first, so this avoids relying on PATH (which CMake mangles due to
+# ';' list semantics) and survives VS toolset updates.
+if(MSVC AND CMAKE_CXX_FLAGS MATCHES "fsanitize=address")
+    get_filename_component(_pml_msvc_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    foreach(_asan_dll clang_rt.asan_dynamic-x86_64.dll clang_rt.asan_dbg_dynamic-x86_64.dll)
+        if(EXISTS "${_pml_msvc_bin}/${_asan_dll}")
+            foreach(_tgt pml-tests pml-layer-test pml-filter-test pml-scene-test pml-for-comp-test pml-builtins-smoke)
+                add_custom_command(TARGET ${_tgt} POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                            "${_pml_msvc_bin}/${_asan_dll}" "$<TARGET_FILE_DIR:${_tgt}>"
+                    VERBATIM)
+            endforeach()
+        endif()
+    endforeach()
+endif()

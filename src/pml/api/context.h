@@ -11,9 +11,10 @@
 //   * Each PMLRuntime instance owns one PMLContext.
 //   * A thread-local pointer selects the "current" context; singleton-style
 //     accessors in graphics/animation/sprites delegate to PMLContext::current().
-//   * A default static context is used when no runtime has been activated,
-//     preserving backward compatibility for code that uses the accessors outside
-//     of a PMLRuntime::execute() call.
+//   * When no runtime has been activated on the current thread, current()
+//     falls back to an explicit per-thread fallback context (fallback()),
+//     preserving compatibility for accessors used outside PMLRuntime::execute()
+//     (e.g. standalone unit tests) without sharing mutable state across threads.
 // ==========================================================================================================================================================================================================================================═
 
 #include <memory>
@@ -101,9 +102,14 @@ class PMLContext {
 
     // ---- Current-context access ------------------------------------------------------------------------------------
 
-    /// Return the context currently active on this thread. If none has been
-    /// activated, returns a process-wide default context.
+    /// Return the context currently active on this thread, or the per-thread
+    /// fallback context (fallback()) when no runtime context is active.
     [[nodiscard]] static PMLContext& current();
+
+    /// Return the explicit per-thread fallback context used when no context has
+    /// been activated. Each thread gets its own instance, so process-wide
+    /// singletons no longer share mutable state across threads.
+    [[nodiscard]] static PMLContext& fallback();
 
     /// Return the currently active context pointer, or nullptr if none.
     [[nodiscard]] static PMLContext* current_ptr() noexcept;

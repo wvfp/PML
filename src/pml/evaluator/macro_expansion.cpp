@@ -10,7 +10,6 @@
 
 #include "pml/core/types.h"
 
-#include <atomic>
 #include <format>
 #include <string>
 #include <unordered_map>
@@ -172,8 +171,7 @@ std::optional<std::string> expr_symbol_name(const Expr& e) {
 }
 
 Symbol make_gensym(const std::string& base) {
-    static std::atomic<uint64_t> counter{0};
-    uint64_t id = counter.fetch_add(1, std::memory_order_relaxed);
+    uint64_t id = next_gensym_id();
     return Symbol{std::format("{}#{}", base, id), id};
 }
 

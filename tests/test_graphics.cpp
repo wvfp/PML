@@ -184,6 +184,42 @@ TEST(GraphicObjectTest, WithStrokeReturnsNewObject) {
     EXPECT_EQ(modified.stroke.value_or(""), "#ffffff");
 }
 
+TEST(GraphicObjectTest, ParamsUseCopyOnWriteIsolation) {
+    pml::GraphicObject obj(
+        pml::ShapeType::Rect,
+        pml::Params{{pml::ParamKey::x, pml::Value(int64_t{1})},
+                    {pml::ParamKey::w, pml::Value(int64_t{10})}});
+    pml::GraphicObject copy = obj;
+    // Copies share the underlying parameter storage until mutated.
+    EXPECT_EQ(copy.params.find(pml::ParamKey::x),
+              obj.params.find(pml::ParamKey::x));
+
+    copy.params.set(pml::ParamKey::x, pml::Value(int64_t{42}));
+    ASSERT_NE(obj.params.find(pml::ParamKey::x), nullptr);
+    EXPECT_EQ(obj.params.find(pml::ParamKey::x)->int_val(), 1);
+    EXPECT_EQ(copy.params.find(pml::ParamKey::x)->int_val(), 42);
+    EXPECT_EQ(obj.params.find(pml::ParamKey::w)->int_val(), 10);
+    EXPECT_EQ(copy.params.find(pml::ParamKey::w)->int_val(), 10);
+
+    // with_param detaches instead of mutating shared storage.
+    auto updated = obj.with_param(pml::ParamKey::w, pml::Value(int64_t{99}));
+    EXPECT_EQ(obj.params.find(pml::ParamKey::w)->int_val(), 10);
+    EXPECT_EQ(updated.params.find(pml::ParamKey::w)->int_val(), 99);
+    EXPECT_EQ(updated.params.find(pml::ParamKey::x)->int_val(), 1);
+
+    pml::Params a{{pml::ParamKey::y, pml::Value(int64_t{3})}};
+    pml::Params b = a;
+    b[pml::ParamKey::y] = pml::Value(int64_t{7});
+    b["h"] = pml::Value(int64_t{8});
+    ASSERT_NE(a.find(pml::ParamKey::y), nullptr);
+    EXPECT_EQ(a.find(pml::ParamKey::y)->int_val(), 3);
+    EXPECT_FALSE(a.contains(pml::ParamKey::h));
+    EXPECT_EQ(b.find(pml::ParamKey::y)->int_val(), 7);
+    ASSERT_NE(b.find(pml::ParamKey::h), nullptr);
+    EXPECT_EQ(b.find(pml::ParamKey::h)->int_val(), 8);
+    EXPECT_NE(a, b);
+}
+
 TEST(GraphicObjectTest, ChildrenComposition) {
     pml::GraphicObject child1(pml::ShapeType::Circle, {{"radius", int64_t{5}}});
     pml::GraphicObject child2(pml::ShapeType::Circle, {{"radius", int64_t{10}}});
@@ -193,6 +229,43 @@ TEST(GraphicObjectTest, ChildrenComposition) {
     EXPECT_EQ(group.children.size(), 2);
     EXPECT_EQ(group.children[0].shape_type, pml::ShapeType::Circle);
     EXPECT_EQ(group.children[1].shape_type, pml::ShapeType::Circle);
+}
+
+TEST(GraphicObjectTest, PersistentChildrenStructuralSharing) {
+    pml::GraphicObject child1(pml::ShapeType::Circle, {{"radius", int64_t{5}}});
+    pml::GraphicObject child2(pml::ShapeType::Circle, {{"radius", int64_t{10}}});
+    pml::GraphicObject group(pml::ShapeType::Group, {}, std::nullopt, std::nullopt, 1.0,
+                              pml::AffineTransform::identity(),
+                              {child1, child2});
+
+    // Copying a GraphicObject shares the child vector O(1).
+    pml::GraphicObject moved = group.with_transform(pml::AffineTransform::identity());
+    EXPECT_TRUE(group.children.shares_with(moved.children));
+    EXPECT_EQ(group.children.data(), moved.children.data());
+    EXPECT_EQ(moved.children.size(), 2u);
+    EXPECT_EQ(moved.children[0].shape_type, pml::ShapeType::Circle);
+
+    // Appending via with_child detaches only the new object's storage.
+    pml::GraphicObject with_more = group.with_child(child1);
+    EXPECT_FALSE(with_more.children.shares_with(group.children));
+    EXPECT_EQ(group.children.size(), 2u);
+    EXPECT_EQ(with_more.children.size(), 3u);
+    EXPECT_TRUE(group.children.shares_with(moved.children));
+
+    // Direct COW mutation does not affect the original snapshot.
+    pml::GraphicObject mutated = group;
+    mutated.children.push_back(child2);
+    EXPECT_EQ(group.children.size(), 2u);
+    EXPECT_EQ(mutated.children.size(), 3u);
+    EXPECT_TRUE(group.children.shares_with(moved.children));
+
+    // Nested groups also share unchanged child vectors.
+    pml::GraphicObject outer(pml::ShapeType::Group, {}, std::nullopt, std::nullopt, 1.0,
+                             pml::AffineTransform::identity(), {group});
+    pml::GraphicObject outer_copy = outer;
+    EXPECT_TRUE(outer.children.shares_with(outer_copy.children));
+    EXPECT_TRUE(outer.children[0].children.shares_with(outer_copy.children[0].children));
+    EXPECT_EQ(outer_copy.children[0].children.data(), group.children.data());
 }
 
 // ============================================================================

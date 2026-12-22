@@ -7,7 +7,6 @@
 //   - Watch mode:          pml file.pml --watch
 //   - JSON output:         pml file.pml --json
 //   - Output directory:    pml file.pml -o ./output
-//   - GIF animation:       pml file.pml --gif
 //
 // Execution modes are split into:
 //   cli_execute.cpp  — file / JSON / REPL modes
@@ -21,16 +20,14 @@
 #include "cli_watch.h"
 
 #include "pml/api/api.h"
+#include "pml/api/context.h"
+#include "pml/core/version.h"
 #include "pml/layer/layer_builtins.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <string>
-
-// Global source cache for file-mode error snippets (backed by the
-// process-wide SourceManager singleton so module loaders can also cache).
-pml::SourceManager& g_source_manager = pml::get_global_source_manager();
 
 // ==========================================================================================================================================================================================================================================═
 // Argument parsing
@@ -58,8 +55,6 @@ static CLIOptions parse_args(int argc, char* argv[])
             opts.watch = true;
         } else if (arg == "--json") {
             opts.json = true;
-        } else if (arg == "--gif") {
-            opts.gif = true;
         } else if (arg == "--check") {
             opts.check = true;
         } else if (arg[0] == '-') {
@@ -84,7 +79,7 @@ static CLIOptions parse_args(int argc, char* argv[])
 static void print_help(const char* prog)
 {
     std::printf(
-        "PML — Picture Markup Language v0.1.0\n"
+        "PML — Picture Markup Language v%s\n"
         "\n"
         "Usage: %s [file] [options]\n"
         "\n"
@@ -95,7 +90,6 @@ static void print_help(const char* prog)
         "  -o, --output-dir DIR    Output directory for rendered files\n"
         "  -w, --watch             Watch file for changes and re-execute\n"
         "      --json              Output results as JSON\n"
-        "      --gif               Enable GIF animation export\n"
         "      --check             Validate file for errors without executing\n"
         "  -h, --help              Show this help message\n"
         "\n"
@@ -106,7 +100,7 @@ static void print_help(const char* prog)
         "  %s hello.pml --watch    Watch and re-execute on changes\n"
         "  %s hello.pml --json     Output execution results as JSON\n"
         "  %s hello.pml --check    Validate hello.pml for errors\n",
-        prog, prog, prog, prog, prog, prog, prog);
+        pml::kVersion, prog, prog, prog, prog, prog, prog, prog);
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -122,8 +116,11 @@ int main(int argc, char* argv[])
         return 0;
     }
 
-    // Create the PML runtime
+    // Create the PML runtime and activate its context for the whole CLI
+    // session so error formatting and source lookups resolve to the runtime's
+    // own SourceManager (single source cache, no extra CLI globals).
     pml::PMLRuntime runtime;
+    pml::PMLContextScope ctx_scope(runtime.context());
 
     if (opts.file.empty()) {
         // REPL mode

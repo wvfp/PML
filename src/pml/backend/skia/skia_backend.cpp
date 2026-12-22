@@ -9,6 +9,7 @@
 
 #include <filesystem>
 #include <format>
+#include <limits>
 #include "pml/core/platform.h"
 namespace fs = std::filesystem;
 
@@ -154,16 +155,27 @@ auto SkiaBackend::save_animation(const std::vector<Surface*>& frames,
 
     const int w = first->width;
     const int h = first->height;
-    std::vector<std::vector<uint8_t>> rgba_frames;
-    rgba_frames.reserve(frames.size());
+    const size_t frame_bytes = static_cast<size_t>(w) * static_cast<size_t>(h) * 4;
 
-    for (size_t fi = 0; fi < frames.size(); ++fi) {
-        Surface* surf = frames[fi];
-        auto* skia_surf = dynamic_cast<SkiaSurface*>(surf);
-        if (!skia_surf) {
+    for (Surface* surf : frames) {
+        if (!dynamic_cast<SkiaSurface*>(surf)) {
             return std::unexpected(general_error(
                 "skia save_animation: invalid frame surface type"));
         }
+    }
+
+    // Stream frames into the GIF writer using a single reusable RGBA staging
+    // buffer instead of retaining a full RGBA copy of every frame surface.
+    auto writer_result =
+        pml::backend::gif::GifWriter::open(w, h, path, static_cast<double>(fps));
+    if (!writer_result) {
+        return std::unexpected(general_error(writer_result.error().message));
+    }
+    auto& writer = *writer_result;
+    std::vector<uint8_t> frame(frame_bytes);
+
+    for (size_t fi = 0; fi < frames.size(); ++fi) {
+        auto* skia_surf = static_cast<SkiaSurface*>(frames[fi]);
 
         SkPixmap pixmap;
         if (!skia_surf->bitmap.peekPixels(&pixmap)) {
@@ -173,7 +185,6 @@ auto SkiaBackend::save_animation(const std::vector<Surface*>& frames,
 
         const uint8_t* pixels = static_cast<const uint8_t*>(pixmap.addr());
         const size_t row_bytes = pixmap.rowBytes();
-        std::vector<uint8_t> frame(static_cast<size_t>(w * h * 4));
 
         // Skia's kN32 pixel format on little-endian platforms is BGRA,
         // but the GIF exporter expects RGBA. Swizzle while copying.
@@ -187,15 +198,14 @@ auto SkiaBackend::save_animation(const std::vector<Surface*>& frames,
                 dst[x * 4 + 3] = src[x * 4 + 3];  // A <- A
             }
         }
-        rgba_frames.push_back(std::move(frame));
+        auto ar = writer.add_frame(frame.data(), frame.size());
+        if (!ar) {
+            return std::unexpected(general_error(ar.error().message));
+        }
     }
-
-    try {
-        pml::backend::gif::export_gif(
-            rgba_frames, w, h, path, static_cast<double>(fps));
-    } catch (const std::exception& e) {
-        return std::unexpected(general_error(
-            std::string("skia save_animation: gif export failed: ") + e.what()));
+    auto fr = writer.finish();
+    if (!fr) {
+        return std::unexpected(general_error(fr.error().message));
     }
     return {};
 }
@@ -276,7 +286,7 @@ auto SkiaBackend::draw_to_new_surface(
         return std::unexpected(resource_error("failed to create layer surface"));
     }
     auto result = draw(*surface, obj);
-    if (!result) return std::unexpected(result.error());
+    if (!result) return std::unexpected(std::move(result).error());
     return surface;
 }
 
@@ -339,11 +349,127 @@ auto SkiaBackend::apply_mask(Surface& dst, Surface& mask) -> Result<void>
 
 // 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// Shaders
 // 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?
+// ---- Bounded LRU shader cache helpers --------------------------------------------------------------------------
+
+namespace {
+
+/// Erase the least-recently-used entry from a cache map + access clock map.
+template<typename CacheMap, typename ClockMap>
+void evict_lru_entry(CacheMap& cache, ClockMap& clock, size_t capacity)
+{
+    while (cache.size() >= capacity && !cache.empty()) {
+        auto victim = cache.end();
+        uint64_t oldest = std::numeric_limits<uint64_t>::max();
+        for (auto it = cache.begin(); it != cache.end(); ++it) {
+            const auto tick_it = clock.find(it->first);
+            const uint64_t tick = tick_it == clock.end() ? 0 : tick_it->second;
+            if (tick < oldest) {
+                oldest = tick;
+                victim = it;
+            }
+        }
+        if (victim == cache.end()) break;
+        const uint64_t handle = victim->first;
+        cache.erase(victim);
+        clock.erase(handle);
+    }
+}
+
+}  // namespace
+
+auto SkiaBackend::find_shader(uint64_t handle) -> sk_sp<SkRuntimeEffect>
+{
+    auto it = shader_cache_.find(handle);
+    if (it == shader_cache_.end() || !it->second) {
+        return nullptr;
+    }
+    shader_last_use_[handle] = ++cache_clock_;
+    return it->second;
+}
+
+auto SkiaBackend::find_preshader(uint64_t handle) -> sk_sp<SkShader>
+{
+    auto it = preshader_cache_.find(handle);
+    if (it == preshader_cache_.end() || !it->second) {
+        return nullptr;
+    }
+    preshader_last_use_[handle] = ++cache_clock_;
+    return it->second;
+}
+
+auto SkiaBackend::store_shader(sk_sp<SkRuntimeEffect> effect) -> uint64_t
+{
+    while (shader_cache_.size() >= kShaderCacheCapacity && !shader_cache_.empty()) {
+        auto victim = shader_cache_.end();
+        uint64_t oldest = std::numeric_limits<uint64_t>::max();
+        for (auto it = shader_cache_.begin(); it != shader_cache_.end(); ++it) {
+            const auto tick_it = shader_last_use_.find(it->first);
+            const uint64_t tick = tick_it == shader_last_use_.end() ? 0 : tick_it->second;
+            if (tick < oldest) {
+                oldest = tick;
+                victim = it;
+            }
+        }
+        if (victim == shader_cache_.end()) break;
+        const uint64_t dropped = victim->first;
+        shader_cache_.erase(victim);
+        shader_last_use_.erase(dropped);
+        auto hs = shader_handle_to_source_.find(dropped);
+        if (hs != shader_handle_to_source_.end()) {
+            shader_source_to_handle_.erase(hs->second);
+            shader_handle_to_source_.erase(hs);
+        }
+    }
+
+    const uint64_t handle = next_shader_handle_++;
+    shader_cache_.emplace(handle, std::move(effect));
+    shader_last_use_[handle] = ++cache_clock_;
+    return handle;
+}
+
+auto SkiaBackend::store_preshader(sk_sp<SkShader> shader) -> uint64_t
+{
+    evict_lru_entry(preshader_cache_, preshader_last_use_, kPreshaderCacheCapacity);
+
+    const uint64_t handle = next_preshader_handle_++;
+    preshader_cache_.emplace(handle, std::move(shader));
+    preshader_last_use_[handle] = ++cache_clock_;
+    return handle;
+}
+
+void SkiaBackend::release_shader(uint64_t shader_handle)
+{
+    if (auto it = shader_cache_.find(shader_handle); it != shader_cache_.end()) {
+        shader_cache_.erase(it);
+        shader_last_use_.erase(shader_handle);
+        auto hs = shader_handle_to_source_.find(shader_handle);
+        if (hs != shader_handle_to_source_.end()) {
+            shader_source_to_handle_.erase(hs->second);
+            shader_handle_to_source_.erase(hs);
+        }
+        return;
+    }
+
+    if (auto pit = preshader_cache_.find(shader_handle); pit != preshader_cache_.end()) {
+        preshader_cache_.erase(pit);
+        preshader_last_use_.erase(shader_handle);
+    }
+}
+
 auto SkiaBackend::compile_shader(const std::string& sksl) -> Result<uint64_t>
 {
     if (sksl.empty()) {
         return std::unexpected(general_error(
             "skia compile_shader: shader source is empty"));
+    }
+
+    // Reuse the cached effect when the same source is compiled again.
+    if (auto sit = shader_source_to_handle_.find(sksl);
+        sit != shader_source_to_handle_.end()) {
+        if (find_shader(sit->second)) {
+            return sit->second;
+        }
+        shader_source_to_handle_.erase(sit);
     }
 
     auto result = SkRuntimeEffect::MakeForShader(SkString(sksl));
@@ -356,8 +482,9 @@ auto SkiaBackend::compile_shader(const std::string& sksl) -> Result<uint64_t>
         return std::unexpected(general_error(msg));
     }
 
-    uint64_t handle = next_shader_handle_++;
-    shader_cache_[handle] = std::move(result.effect);
+    uint64_t handle = store_shader(std::move(result.effect));
+    shader_source_to_handle_[sksl] = handle;
+    shader_handle_to_source_[handle] = sksl;
     return handle;
 }
 
@@ -553,8 +680,7 @@ auto SkiaBackend::create_noise_shader(NoiseType type,
             "skia create_noise_shader: failed to create noise shader"));
     }
 
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(noise_shader);
+    uint64_t handle = store_preshader(std::move(noise_shader));
     return handle;
 }
 
@@ -615,8 +741,7 @@ auto SkiaBackend::create_image_shader(const std::string& path)
             std::format("skia: failed to create shader from image: {}", path)));
     }
 
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(shader);
+    uint64_t handle = store_preshader(std::move(shader));
     return handle;
 }
 
@@ -624,13 +749,11 @@ auto SkiaBackend::create_shader_with_uniforms(uint64_t shader_handle,
                                               const std::vector<uint8_t>& uniform_data)
     -> Result<uint64_t>
 {
-    auto it = shader_cache_.find(shader_handle);
-    if (it == shader_cache_.end() || !it->second) {
+    auto effect = find_shader(shader_handle);
+    if (!effect) {
         return std::unexpected(general_error(
             "skia create_shader_with_uniforms: invalid shader handle"));
     }
-
-    auto& effect = it->second;
 
     // Validate uniform data size against the SkSL declaration
     size_t expected_size = effect->uniformSize();
@@ -663,9 +786,7 @@ auto SkiaBackend::create_shader_with_uniforms(uint64_t shader_handle,
             uniform_data.size(), expected_size)));
     }
 
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(baked);
-    return handle;
+    return store_preshader(std::move(baked));
 }
 
 auto SkiaBackend::bind_textures_to_shader(
@@ -674,12 +795,11 @@ auto SkiaBackend::bind_textures_to_shader(
     -> Result<uint64_t>
 {
     // 1. Look up the raw SkRuntimeEffect from shader_cache_
-    auto it = shader_cache_.find(shader_handle);
-    if (it == shader_cache_.end() || !it->second) {
+    sk_sp<SkRuntimeEffect> effect = find_shader(shader_handle);
+    if (!effect) {
         return std::unexpected(general_error(
             "skia bind_textures_to_shader: invalid shader handle"));
     }
-    sk_sp<SkRuntimeEffect> effect = it->second;
 
     // 2. If no child slots in the effect, or no textures 鈫?just return the same handle
     auto children_meta = effect->children();
@@ -826,7 +946,7 @@ auto SkiaBackend::bind_textures_to_shader(
         // Create a shader lookup that uses this backend's cache.
         ShaderLookup lookup = [this](int64_t h) { return lookup_shader(h); };
         auto dr = draw_object(temp_surf->getCanvas(), **go, nullptr, lookup);
-        if (!dr) return std::unexpected(std::move(dr.error()));
+        if (!dr) return std::unexpected(std::move(dr).error());
 
         auto image = temp_surf->makeImageSnapshot();
         if (!image) {
@@ -858,9 +978,7 @@ auto SkiaBackend::bind_textures_to_shader(
     }
 
     // 5. Cache and return new handle
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(baked);
-    return handle;
+    return store_preshader(std::move(baked));
 }
 
 // 鈹€鈹€ compose_with_child_shader 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
@@ -871,12 +989,11 @@ auto SkiaBackend::compose_with_child_shader(
     const std::string& sksl_wrapper_src) -> Result<uint64_t>
 {
     // 1. Look up the preshader from preshader_cache_
-    auto pit = preshader_cache_.find(preshader_handle);
-    if (pit == preshader_cache_.end() || !pit->second) {
+    sk_sp<SkShader> source_shader = find_preshader(preshader_handle);
+    if (!source_shader) {
         return std::unexpected(general_error(
             "skia compose_with_child_shader: invalid preshader handle"));
     }
-    sk_sp<SkShader> source_shader = pit->second;
 
     // 2. Compile the wrapper SkSL
     auto opts = SkRuntimeEffect::Options{};
@@ -910,9 +1027,7 @@ auto SkiaBackend::compose_with_child_shader(
     }
 
     // 5. Cache and return new handle
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(baked);
-    return handle;
+    return store_preshader(std::move(baked));
 }
 
 auto SkiaBackend::compose_with_child_shaders(
@@ -929,12 +1044,12 @@ auto SkiaBackend::compose_with_child_shaders(
     std::vector<sk_sp<SkShader>> child_shaders;
     child_shaders.reserve(preshader_handles.size());
     for (auto h : preshader_handles) {
-        auto pit = preshader_cache_.find(h);
-        if (pit == preshader_cache_.end() || !pit->second) {
+        auto shader = find_preshader(h);
+        if (!shader) {
             return std::unexpected(general_error(
                 "skia compose_with_child_shaders: invalid preshader handle"));
         }
-        child_shaders.push_back(pit->second);
+        child_shaders.push_back(std::move(shader));
     }
 
     // 2. Compile the wrapper SkSL
@@ -979,20 +1094,17 @@ auto SkiaBackend::compose_with_child_shaders(
     }
 
     // 5. Cache and return new handle
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(baked);
-    return handle;
+    return store_preshader(std::move(baked));
 }
 
 auto SkiaBackend::get_shader_uniforms(uint64_t shader_handle)
     -> Result<std::vector<ShaderUniformInfo>>
 {
-    auto it = shader_cache_.find(shader_handle);
-    if (it == shader_cache_.end() || !it->second) {
+    auto effect = find_shader(shader_handle);
+    if (!effect) {
         return std::unexpected(general_error(
             "skia get_shader_uniforms: invalid shader handle"));
     }
-    auto& effect = it->second;
 
     std::vector<ShaderUniformInfo> result;
     for (const auto& u : effect->uniforms()) {
@@ -1025,12 +1137,11 @@ auto SkiaBackend::get_shader_uniforms(uint64_t shader_handle)
 auto SkiaBackend::get_shader_children(uint64_t shader_handle)
     -> Result<std::vector<ShaderChildSlotInfo>>
 {
-    auto it = shader_cache_.find(shader_handle);
-    if (it == shader_cache_.end() || !it->second) {
+    auto effect = find_shader(shader_handle);
+    if (!effect) {
         return std::unexpected(general_error(
             "skia get_shader_children: invalid shader handle"));
     }
-    auto& effect = it->second;
 
     std::vector<ShaderChildSlotInfo> result;
     for (const auto& c : effect->children()) {
@@ -1073,20 +1184,17 @@ auto SkiaBackend::create_surface_shader(Surface& surface)
             "skia create_surface_shader: failed to create shader from image"));
     }
 
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(shader);
-    return handle;
+    return store_preshader(std::move(shader));
 }
 
 auto SkiaBackend::eval_shader(uint64_t shader_handle, float x, float y)
     -> Result<std::array<float, 4>>
 {
-    auto pit = preshader_cache_.find(shader_handle);
-    if (pit == preshader_cache_.end() || !pit->second) {
+    sk_sp<SkShader> shader = find_preshader(shader_handle);
+    if (!shader) {
         return std::unexpected(general_error(
             "skia eval_shader: invalid shader handle"));
     }
-    sk_sp<SkShader> shader = pit->second;
 
     auto info = SkImageInfo::Make(1, 1, kRGBA_F32_SkColorType, kPremul_SkAlphaType);
     auto surface = SkSurfaces::Raster(info);
@@ -1194,8 +1302,7 @@ auto SkiaBackend::create_shader_with_children(
     }
 
     // 5. Cache and return handle as Value
-    uint64_t handle = next_preshader_handle_++;
-    preshader_cache_[handle] = std::move(baked);
+    uint64_t handle = store_preshader(std::move(baked));
     return Value(static_cast<int64_t>(handle));
 }
 
@@ -1208,13 +1315,7 @@ namespace pml {
 [[maybe_unused]] static bool registered_skia = BackendRegistry::register_backend(
     "skia",
     "Skia raster/GPU backend",
-    BackendCap::RasterCPU
-        | BackendCap::GPUAccel
-        | BackendCap::Shaders
-        | BackendCap::VectorOutput
-        | BackendCap::AnimationGIF
-        | BackendCap::FontRendering
-        | BackendCap::LoadPNG,
+    SkiaBackend::kCapabilities,
     []() -> std::unique_ptr<RenderBackend> {
         return std::make_unique<SkiaBackend>();
     }

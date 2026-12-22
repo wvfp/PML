@@ -13,6 +13,7 @@
 #include <array>
 #include <cstdint>
 #include <initializer_list>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -104,8 +105,27 @@ public:
 
 private:
     static constexpr size_t N = static_cast<size_t>(ParamKey::count);
-    std::array<Value, N> values_{};
-    Mask present_ = 0;
+
+    /// Heap-allocated parameter storage, shared between copies of a Params
+    /// (and therefore between copies of a GraphicObject) and detached on
+    /// mutation (copy-on-write).
+    struct Data {
+        std::array<Value, N> values{};
+        Mask present = 0;
+    };
+
+    [[nodiscard]] const Data& data() const noexcept {
+        static const Data empty;
+        return data_ ? *data_ : empty;
+    }
+    [[nodiscard]] Data& mut() {
+        if (!data_) {
+            data_ = std::make_shared<Data>();
+        } else if (data_.use_count() > 1) {
+            data_ = std::make_shared<Data>(*data_);
+        }
+        return *data_;
+    }
 
     [[nodiscard]] static size_t index(ParamKey key) noexcept {
         auto i = static_cast<size_t>(key);
@@ -113,12 +133,14 @@ private:
     }
     [[nodiscard]] bool bit(ParamKey key) const noexcept {
         auto i = static_cast<size_t>(key);
-        return i < N ? ((present_ >> i) & 1) : false;
+        return i < N ? ((data().present >> i) & 1) : false;
     }
-    void set_bit(ParamKey key) noexcept {
+    static void set_bit(Data& d, ParamKey key) noexcept {
         auto i = static_cast<size_t>(key);
-        if (i < N) present_ |= (Mask{1} << i);
+        if (i < N) d.present |= (Mask{1} << i);
     }
+
+    std::shared_ptr<Data> data_;
 };
 
 class Params::iterator {
@@ -136,7 +158,7 @@ public:
     }
 
     [[nodiscard]] value_type operator*() const {
-        return {static_cast<ParamKey>(idx_), params_->values_[idx_]};
+        return {static_cast<ParamKey>(idx_), params_->data().values[idx_]};
     }
 
     [[nodiscard]] bool operator==(const iterator& other) const noexcept {

@@ -15,6 +15,8 @@
 #include "graphics_types.h"
 
 #include <cstdint>
+#include <initializer_list>
+#include <memory>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -54,6 +56,56 @@ inline constexpr ShapeType base_shape(ShapeType t) noexcept {
     }
     return t;
 }
+
+struct GraphicObject;
+
+/// Persistent (copy-on-write) collection of child GraphicObjects.
+///
+/// Copies share the underlying immutable vector O(1); mutating helpers
+/// (`push_back`, `reserve`, `mutable_vector`) detach first.  This lets
+/// `GraphicObject` copies share subtrees while keeping value semantics.
+class GraphicChildren {
+public:
+    using Vector = std::vector<GraphicObject>;
+
+    GraphicChildren();
+    GraphicChildren(Vector children);
+    GraphicChildren(std::initializer_list<GraphicObject> children);
+    GraphicChildren(const GraphicChildren&) = default;
+    GraphicChildren(GraphicChildren&&) noexcept = default;
+    GraphicChildren& operator=(const GraphicChildren&) = default;
+    GraphicChildren& operator=(GraphicChildren&&) noexcept = default;
+    ~GraphicChildren();
+
+    [[nodiscard]] bool empty() const noexcept;
+    [[nodiscard]] size_t size() const noexcept;
+    [[nodiscard]] const GraphicObject& operator[](size_t index) const noexcept;
+    [[nodiscard]] const GraphicObject& at(size_t index) const;
+    [[nodiscard]] const GraphicObject* data() const noexcept;
+    [[nodiscard]] const GraphicObject* begin() const noexcept;
+    [[nodiscard]] const GraphicObject* end() const noexcept;
+
+    /// Read-only view of the underlying child vector (static empty when null).
+    [[nodiscard]] const Vector& vector() const noexcept;
+
+    /// True when both collections reference the same shared vector storage.
+    [[nodiscard]] bool shares_with(const GraphicChildren& other) const noexcept {
+        return storage_ == other.storage_;
+    }
+
+    /// Detach from any shared storage and return a mutable vector reference.
+    Vector& mutable_vector();
+
+    // Copy-on-write mutation helpers.
+    void reserve(size_t count);
+    void push_back(const GraphicObject& child);
+    void push_back(GraphicObject&& child);
+
+private:
+    std::shared_ptr<const Vector> storage_;
+
+    void detach();
+};
 
 /// An immutable graphic element in the PML scene graph.
 ///
@@ -97,7 +149,7 @@ struct GraphicObject {
     AffineTransform transform;
 
     /// Child objects (for groups, composite characters, etc.).
-    std::vector<GraphicObject> children;
+    GraphicChildren children;
 
     /// Arbitrary metadata keyed by string (used by sprites, animation, etc.).
     std::unordered_map<std::string, Value> metadata;
@@ -116,7 +168,7 @@ struct GraphicObject {
         std::optional<std::string> stroke_ = std::nullopt,
         double stroke_width_ = 1.0,
         AffineTransform transform_ = AffineTransform::identity(),
-        std::vector<GraphicObject> children_ = {},
+        GraphicChildren children_ = {},
         std::unordered_map<std::string, Value> metadata_ = {}
     );
 
@@ -137,6 +189,12 @@ struct GraphicObject {
     /// Return a copy with one param entry added / updated.
     [[nodiscard]] GraphicObject with_param(const std::string& key, Value value) const;
     [[nodiscard]] GraphicObject with_param(ParamKey key, Value value) const;
+
+    /// Return a copy sharing this object's other fields with new children.
+    [[nodiscard]] GraphicObject with_children(GraphicChildren new_children) const;
+
+    /// Return a copy with one child appended (detaches only if shared).
+    [[nodiscard]] GraphicObject with_child(GraphicObject child) const;
 
     // ---- Debugging --------------------------------------------------------------------------------------------------------─
 

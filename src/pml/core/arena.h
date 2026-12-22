@@ -90,8 +90,22 @@ public:
 
     /// Reset the arena, discarding all allocations.
     void reset() noexcept {
+        ++epoch_;
+        resources_.clear();
         blocks_.clear();
         allocate_block();
+    }
+
+    /// Monotonically increasing generation, bumped on every reset().  Caches
+    /// that store raw pointers into arena-owned objects validate this token
+    /// before use.
+    [[nodiscard]] uint64_t epoch() const noexcept { return epoch_; }
+
+    /// Keep a heap resource alive for the remaining lifetime of this arena
+    /// generation (released on reset or destruction).  Used for compiled
+    /// bytecode chunks attached to arena-backed AST nodes.
+    void retain(std::shared_ptr<void> resource) {
+        if (resource) resources_.push_back(std::move(resource));
     }
 
     /// Total bytes currently reserved by the arena.
@@ -190,7 +204,9 @@ private:
     };
 
     std::vector<std::unique_ptr<Block>> blocks_;
+    std::vector<std::shared_ptr<void>> resources_;
     size_t block_size_;
+    uint64_t epoch_ = 0;
 
     void allocate_block(size_t size = 0) {
         size_t actual_size = size == 0 ? block_size_ : size;

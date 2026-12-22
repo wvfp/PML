@@ -52,13 +52,13 @@ Result<std::unique_ptr<Surface>> Compositor::render(const Composition& comp) {
             comp.canvas_size().width,
             comp.canvas_size().height,
             color_to_rgba(Color::Transparent()));
-        if (!layer_surface) return std::unexpected(layer_surface.error());
+        if (!layer_surface) return std::unexpected(std::move(layer_surface).error());
 
         auto result = composite_onto(
             *canvas, **layer_surface,
             layer_ptr->properties(),
             comp.canvas_size().width, comp.canvas_size().height);
-        if (!result) return std::unexpected(result.error());
+        if (!result) return std::unexpected(std::move(result).error());
     }
 
     return canvas;
@@ -82,12 +82,12 @@ Result<std::unique_ptr<Surface>> Compositor::render_layer(
             auto child_surface = render_layer(
                 *child_ptr, width, height,
                 color_to_rgba(Color::Transparent()));
-            if (!child_surface) return std::unexpected(child_surface.error());
+            if (!child_surface) return std::unexpected(std::move(child_surface).error());
 
             auto result = composite_onto(
                 *group_surface, **child_surface,
                 child_ptr->properties(), width, height);
-            if (!result) return std::unexpected(result.error());
+            if (!result) return std::unexpected(std::move(result).error());
         }
         surface_result = std::move(group_surface);
     }
@@ -97,17 +97,17 @@ Result<std::unique_ptr<Surface>> Compositor::render_layer(
     for (const auto& filter : layer.properties().filters) {
         if (!filter) continue;
         auto fr = filter->apply(m_backend, **surface_result);
-        if (!fr) return std::unexpected(fr.error());
+        if (!fr) return std::unexpected(std::move(fr).error());
     }
 
     if (layer.properties().mask) {
         auto mask_surface = m_backend.draw_to_new_surface(
             *layer.properties().mask, width, height,
             color_to_rgba(Color::Transparent()));
-        if (!mask_surface) return std::unexpected(mask_surface.error());
+        if (!mask_surface) return std::unexpected(std::move(mask_surface).error());
 
         auto mask_result = m_backend.apply_mask(**surface_result, **mask_surface);
-        if (!mask_result) return std::unexpected(mask_result.error());
+        if (!mask_result) return std::unexpected(std::move(mask_result).error());
     }
 
     return surface_result;

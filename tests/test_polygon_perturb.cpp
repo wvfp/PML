@@ -92,38 +92,45 @@ TEST(PerlinNoiseTest, TurbulenceDeterministic) {
 TEST(ExpandScalarTest, VectorAlreadyCorrectSize) {
     std::vector<double> v = {1.0, 2.0, 3.0};
     auto r = pml::expand_scalar(v, 3);
-    ASSERT_EQ(r.size(), 3u);
-    EXPECT_DOUBLE_EQ(r[0], 1.0);
-    EXPECT_DOUBLE_EQ(r[1], 2.0);
-    EXPECT_DOUBLE_EQ(r[2], 3.0);
+    ASSERT_TRUE(r.has_value());
+    ASSERT_EQ(r->size(), 3u);
+    EXPECT_DOUBLE_EQ((*r)[0], 1.0);
+    EXPECT_DOUBLE_EQ((*r)[1], 2.0);
+    EXPECT_DOUBLE_EQ((*r)[2], 3.0);
 }
 
 TEST(ExpandScalarTest, ScalarExpands) {
     std::vector<double> v = {0.15};
     auto r = pml::expand_scalar(v, 4);
-    ASSERT_EQ(r.size(), 4u);
-    for (auto x : r) EXPECT_DOUBLE_EQ(x, 0.15);
+    ASSERT_TRUE(r.has_value());
+    ASSERT_EQ(r->size(), 4u);
+    for (auto x : *r) EXPECT_DOUBLE_EQ(x, 0.15);
 }
 
-TEST(ExpandScalarTest, WrongSizeThrows) {
+TEST(ExpandScalarTest, WrongSizeReturnsError) {
     std::vector<double> v = {1.0, 2.0};
-    EXPECT_THROW(pml::expand_scalar(v, 4), std::invalid_argument);
+    auto r = pml::expand_scalar(v, 4);
+    ASSERT_FALSE(r.has_value());
+    EXPECT_EQ(r.error().code, pml::ErrorCode::PMLTypeError);
+    EXPECT_NE(r.error().message.find("expected size 1 or 4"), std::string::npos);
 }
 
 TEST(ExpandScalarTest, BoolVectorCorrectSize) {
     std::vector<bool> v = {true, false, true};
     auto r = pml::expand_scalar(v, 3);
-    ASSERT_EQ(r.size(), 3u);
-    EXPECT_TRUE(r[0]);
-    EXPECT_FALSE(r[1]);
-    EXPECT_TRUE(r[2]);
+    ASSERT_TRUE(r.has_value());
+    ASSERT_EQ(r->size(), 3u);
+    EXPECT_TRUE((*r)[0]);
+    EXPECT_FALSE((*r)[1]);
+    EXPECT_TRUE((*r)[2]);
 }
 
 TEST(ExpandScalarTest, BoolScalarExpands) {
     std::vector<bool> v = {true};
     auto r = pml::expand_scalar(v, 5);
-    ASSERT_EQ(r.size(), 5u);
-    for (auto x : r) EXPECT_TRUE(x);
+    ASSERT_TRUE(r.has_value());
+    ASSERT_EQ(r->size(), 5u);
+    for (auto x : *r) EXPECT_TRUE(x);
 }
 
 // ============================================================================
@@ -220,14 +227,15 @@ TEST(PerturbPolygonTest, ZeroNoiseReturnsSameVertices) {
 
     pml::PerlinNoise2D noise(0);
     auto result = pml::perturb_polygon(verts, cfg, noise);
+    ASSERT_TRUE(result.has_value()) << result.error().message;
 
     // With zero noise and no subdivision, each edge has 2 points (endpoints).
-    ASSERT_EQ(result.size(), 4u);
+    ASSERT_EQ(result->size(), 4u);
     for (size_t i = 0; i < 4; ++i) {
-        ASSERT_EQ(result[i].size(), 2u);
+        ASSERT_EQ((*result)[i].size(), 2u);
         // First point of edge i should equal vertex i.
-        EXPECT_DOUBLE_EQ(result[i][0].x, verts[i].x);
-        EXPECT_DOUBLE_EQ(result[i][0].y, verts[i].y);
+        EXPECT_DOUBLE_EQ((*result)[i][0].x, verts[i].x);
+        EXPECT_DOUBLE_EQ((*result)[i][0].y, verts[i].y);
     }
 }
 
@@ -246,28 +254,29 @@ TEST(PerturbPolygonTest, SubdivisionWithoutNoise) {
 
     pml::PerlinNoise2D noise(0);
     auto result = pml::perturb_polygon(verts, cfg, noise);
+    ASSERT_TRUE(result.has_value()) << result.error().message;
 
     // Each edge: first endpoint + 3 subdiv points + last endpoint = 5 points.
-    ASSERT_EQ(result.size(), 4u);
+    ASSERT_EQ(result->size(), 4u);
     for (size_t i = 0; i < 4; ++i) {
-        EXPECT_EQ(result[i].size(), 5u) << "edge " << i;
+        EXPECT_EQ((*result)[i].size(), 5u) << "edge " << i;
         // First point should match the start vertex.
-        EXPECT_DOUBLE_EQ(result[i][0].x, verts[i].x);
-        EXPECT_DOUBLE_EQ(result[i][0].y, verts[i].y);
+        EXPECT_DOUBLE_EQ((*result)[i][0].x, verts[i].x);
+        EXPECT_DOUBLE_EQ((*result)[i][0].y, verts[i].y);
         // Last point should match the end vertex.
         size_t j = (i + 1) % 4;
-        EXPECT_DOUBLE_EQ(result[i][4].x, verts[j].x);
-        EXPECT_DOUBLE_EQ(result[i][4].y, verts[j].y);
+        EXPECT_DOUBLE_EQ((*result)[i][4].x, verts[j].x);
+        EXPECT_DOUBLE_EQ((*result)[i][4].y, verts[j].y);
     }
     // Bottom edge (0→1): adjacent vertices are above it (0,10) and (10,10),
     // which pull the Catmull-Rom downward → interior points have y < 0.
     for (size_t k = 1; k < 4; ++k) {
-        EXPECT_LT(result[0][k].y, 0.0) << "edge 0, point " << k;
+        EXPECT_LT((*result)[0][k].y, 0.0) << "edge 0, point " << k;
     }
     // Top edge (2→3): adjacent vertices are below it (10,0) and (0,0),
     // which pull the Catmull-Rom upward → interior points have y > 10.
     for (size_t k = 1; k < 4; ++k) {
-        EXPECT_GT(result[2][k].y, 10.0) << "edge 2, point " << k;
+        EXPECT_GT((*result)[2][k].y, 10.0) << "edge 2, point " << k;
     }
 }
 
@@ -284,15 +293,16 @@ TEST(PerturbPolygonTest, NoiseChangesVertices) {
 
     pml::PerlinNoise2D noise(42);
     auto result = pml::perturb_polygon(verts, cfg, noise);
+    ASSERT_TRUE(result.has_value()) << result.error().message;
 
-    ASSERT_EQ(result.size(), 4u);
+    ASSERT_EQ(result->size(), 4u);
     // With noise > 0, interior points should move away from the original line.
     // Since noise is deterministic, we can check that at least some points differ.
     bool any_different = false;
     for (size_t i = 0; i < 4; ++i) {
-        for (size_t j = 1; j < result[i].size() - 1; ++j) {
+        for (size_t j = 1; j < (*result)[i].size() - 1; ++j) {
             // Interior points should differ from the straight-line Catmull-Rom position.
-            if (result[i][j].y != 0.0 || result[i][j].x != 0.0) {
+            if ((*result)[i][j].y != 0.0 || (*result)[i][j].x != 0.0) {
                 any_different = true;
                 break;
             }
@@ -315,13 +325,15 @@ TEST(PerturbPolygonTest, DeterministicOutput) {
     pml::PerlinNoise2D noise(42);
     auto r1 = pml::perturb_polygon(verts, cfg, noise);
     auto r2 = pml::perturb_polygon(verts, cfg, noise);
+    ASSERT_TRUE(r1.has_value()) << r1.error().message;
+    ASSERT_TRUE(r2.has_value()) << r2.error().message;
 
-    ASSERT_EQ(r1.size(), r2.size());
-    for (size_t i = 0; i < r1.size(); ++i) {
-        ASSERT_EQ(r1[i].size(), r2[i].size());
-        for (size_t j = 0; j < r1[i].size(); ++j) {
-            EXPECT_DOUBLE_EQ(r1[i][j].x, r2[i][j].x);
-            EXPECT_DOUBLE_EQ(r1[i][j].y, r2[i][j].y);
+    ASSERT_EQ(r1->size(), r2->size());
+    for (size_t i = 0; i < r1->size(); ++i) {
+        ASSERT_EQ((*r1)[i].size(), (*r2)[i].size());
+        for (size_t j = 0; j < (*r1)[i].size(); ++j) {
+            EXPECT_DOUBLE_EQ((*r1)[i][j].x, (*r2)[i][j].x);
+            EXPECT_DOUBLE_EQ((*r1)[i][j].y, (*r2)[i][j].y);
         }
     }
 }
@@ -339,16 +351,17 @@ TEST(PerturbPolygonTest, EdgeMaskSelective) {
 
     pml::PerlinNoise2D noise(42);
     auto result = pml::perturb_polygon(verts, cfg, noise);
+    ASSERT_TRUE(result.has_value()) << result.error().message;
 
-    ASSERT_EQ(result.size(), 4u);
+    ASSERT_EQ(result->size(), 4u);
     // Edge 0 (mask=false): just 2 endpoints.
-    EXPECT_EQ(result[0].size(), 2u);
+    EXPECT_EQ((*result)[0].size(), 2u);
     // Edge 2 (mask=false): just 2 endpoints.
-    EXPECT_EQ(result[2].size(), 2u);
+    EXPECT_EQ((*result)[2].size(), 2u);
     // Edge 1 (mask=true, subdiv=3): 2 + 3 = 5 points.
-    EXPECT_EQ(result[1].size(), 5u);
+    EXPECT_EQ((*result)[1].size(), 5u);
     // Edge 3 (mask=true, subdiv=3): 5 points.
-    EXPECT_EQ(result[3].size(), 5u);
+    EXPECT_EQ((*result)[3].size(), 5u);
 }
 
 TEST(PerturbPolygonTest, CornerRoundingAddsPoints) {
@@ -364,11 +377,12 @@ TEST(PerturbPolygonTest, CornerRoundingAddsPoints) {
 
     pml::PerlinNoise2D noise(0);
     auto result = pml::perturb_polygon(verts, cfg, noise);
+    ASSERT_TRUE(result.has_value()) << result.error().message;
 
     // Without corner rounding, each edge has 2 pts → total 8.
     // With rounding, arcs replace corner points → more points.
     size_t total = 0;
-    for (const auto& edge : result) total += edge.size();
+    for (const auto& edge : *result) total += edge.size();
     EXPECT_GT(total, 8u);
 }
 
@@ -385,7 +399,8 @@ TEST(PerturbPolygonTest, Triangle) {
 
     pml::PerlinNoise2D noise(0);
     auto result = pml::perturb_polygon(verts, cfg, noise);
-    ASSERT_EQ(result.size(), 3u);
+    ASSERT_TRUE(result.has_value()) << result.error().message;
+    ASSERT_EQ(result->size(), 3u);
 }
 
 TEST(PerturbPolygonTest, Pentagon) {
@@ -401,14 +416,15 @@ TEST(PerturbPolygonTest, Pentagon) {
 
     pml::PerlinNoise2D noise(7);
     auto result = pml::perturb_polygon(verts, cfg, noise);
-    ASSERT_EQ(result.size(), 5u);
+    ASSERT_TRUE(result.has_value()) << result.error().message;
+    ASSERT_EQ(result->size(), 5u);
     // Total points should exceed  (5 edges × 2 endpoints = 10).
     size_t total = 0;
-    for (const auto& edge : result) total += edge.size();
+    for (const auto& edge : *result) total += edge.size();
     EXPECT_GT(total, 10u);
 }
 
-TEST(PerturbPolygonTest, DegenerateInputThrows) {
+TEST(PerturbPolygonTest, DegenerateInputReturnsError) {
     std::vector<pml::RoughPoint> verts = {{0,0}, {1,0}};  // 2 vertices
     pml::PerturbConfig cfg;
     cfg.edge_noise = {0.0};
@@ -419,7 +435,10 @@ TEST(PerturbPolygonTest, DegenerateInputThrows) {
     cfg.seed = 0;
 
     pml::PerlinNoise2D noise(0);
-    EXPECT_THROW(pml::perturb_polygon(verts, cfg, noise), std::invalid_argument);
+    auto r = pml::perturb_polygon(verts, cfg, noise);
+    ASSERT_FALSE(r.has_value());
+    EXPECT_EQ(r.error().code, pml::ErrorCode::PMLTypeError);
+    EXPECT_NE(r.error().message.find("at least 3 vertices"), std::string::npos);
 }
 
 // ============================================================================
@@ -447,25 +466,31 @@ TEST(FlattenTest, ConcatenatesEdges) {
 TEST(ExpandScalarTest, IntVectorCorrectSize) {
     std::vector<int> v = {3, 5, 7};
     auto r = pml::expand_scalar(v, 3);
-    ASSERT_EQ(r.size(), 3u);
-    EXPECT_EQ(r[0], 3);
-    EXPECT_EQ(r[1], 5);
-    EXPECT_EQ(r[2], 7);
+    ASSERT_TRUE(r.has_value());
+    ASSERT_EQ(r->size(), 3u);
+    EXPECT_EQ((*r)[0], 3);
+    EXPECT_EQ((*r)[1], 5);
+    EXPECT_EQ((*r)[2], 7);
 }
 
 TEST(ExpandScalarTest, IntScalarExpands) {
     std::vector<int> v = {3};
     auto r = pml::expand_scalar(v, 4);
-    ASSERT_EQ(r.size(), 4u);
-    for (auto x : r) EXPECT_EQ(x, 3);
+    ASSERT_TRUE(r.has_value());
+    ASSERT_EQ(r->size(), 4u);
+    for (auto x : *r) EXPECT_EQ(x, 3);
 }
 
-TEST(ExpandScalarTest, IntWrongSizeThrows) {
+TEST(ExpandScalarTest, IntWrongSizeReturnsError) {
     std::vector<int> v = {1, 2};
-    EXPECT_THROW(pml::expand_scalar(v, 4), std::invalid_argument);
+    auto r = pml::expand_scalar(v, 4);
+    ASSERT_FALSE(r.has_value());
+    EXPECT_EQ(r.error().code, pml::ErrorCode::PMLTypeError);
 }
 
-TEST(ExpandScalarTest, BoolWrongSizeThrows) {
+TEST(ExpandScalarTest, BoolWrongSizeReturnsError) {
     std::vector<bool> v = {true, false, true};
-    EXPECT_THROW(pml::expand_scalar(v, 4), std::invalid_argument);
+    auto r = pml::expand_scalar(v, 4);
+    ASSERT_FALSE(r.has_value());
+    EXPECT_EQ(r.error().code, pml::ErrorCode::PMLTypeError);
 }

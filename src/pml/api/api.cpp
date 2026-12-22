@@ -29,6 +29,9 @@
 // ---- Graphics ------------------------------------------------------------------------------------------------------------------------─
 #include "pml/graphics/render.h"
 
+// ---- Core ----------------------------------------------------------
+#include "pml/core/source_manager.h"
+
 // ---- Layers / Composition ------------------------------------------------------------------------------------------------─
 #include "pml/layer/layer_builtins.h"
 
@@ -55,6 +58,7 @@
 
 // ---- Module system ----------------------------------------------------------------------------------------------------------------
 #include "pml/module/module_loader.h"
+#include "pml/module/embedded_stdlib.h"
 // register_module_builtins is not yet implemented.  Module loading is
 // handled via special forms in the evaluator (eval_import / eval_provide).
 
@@ -66,6 +70,7 @@
 #include "pml/graphics3d/builtins_3d.h"
 
 #include <algorithm>
+#include <charconv>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -247,6 +252,142 @@ nlohmann::json error_to_dict(const PMLException& e) {
     return d;
 }
 
+namespace {
+
+bool parse_int_field(std::string_view text, int& out) {
+    if (text.empty()) {
+        return false;
+    }
+    int value = 0;
+    auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (ec != std::errc{} || ptr != text.data() + text.size()) {
+        return false;
+    }
+    out = value;
+    return true;
+}
+
+/// Parse the string form produced by SourceLocation::to_string():
+/// either "line L:C" (no filename) or "filename:line:col".
+std::optional<SourceLocation> parse_location_string(std::string_view text) {
+    SourceLocation loc;
+    if (text.rfind("line ", 0) == 0) {
+        text.remove_prefix(5);
+        auto colon = text.find(':');
+        if (colon == std::string_view::npos) {
+            return std::nullopt;
+        }
+        if (!parse_int_field(text.substr(0, colon), loc.line) ||
+            !parse_int_field(text.substr(colon + 1), loc.column)) {
+            return std::nullopt;
+        }
+        return loc;
+    }
+    auto last = text.find_last_of(':');
+    if (last == std::string_view::npos || last == 0) {
+        return std::nullopt;
+    }
+    auto prev = text.find_last_of(':', last - 1);
+    if (prev == std::string_view::npos) {
+        return std::nullopt;
+    }
+    if (!parse_int_field(text.substr(prev + 1, last - prev - 1), loc.line) ||
+        !parse_int_field(text.substr(last + 1), loc.column)) {
+        return std::nullopt;
+    }
+    loc.filename = std::string(text.substr(0, prev));
+    return loc;
+}
+
+std::optional<SourceLocation> location_from_json(const nlohmann::json& j) {
+    if (!j.is_object()) {
+        return std::nullopt;
+    }
+    SourceLocation loc;
+    loc.line = j.value("line", 0);
+    loc.column = j.value("column", 0);
+    loc.end_line = j.value("end_line", 0);
+    loc.end_column = j.value("end_column", 0);
+    loc.filename = j.value("filename", "");
+    bool any = loc.line > 0 || loc.column > 0 || loc.end_line > 0 ||
+               loc.end_column > 0 || !loc.filename.empty();
+    if (!any) {
+        return std::nullopt;
+    }
+    return loc;
+}
+
+}  // namespace
+
+PMLException error_from_dict(const nlohmann::json& j) {
+    PMLException exc;
+    exc.code = ErrorCode::GeneralError;
+    if (!j.is_object()) {
+        exc.message = "Unknown error";
+        return exc;
+    }
+
+    if (j.contains("type") && j["type"].is_string()) {
+        if (auto code = error_code_from_string(j["type"].get<std::string>())) {
+            exc.code = *code;
+        }
+    }
+    exc.message = j.value("message", "");
+
+    // Prefer nested location (legacy CLI JSON), fall back to flat fields
+    // (error_to_dict / API JSON).
+    if (j.contains("location") && j["location"].is_object()) {
+        exc.location = location_from_json(j["location"]);
+    } else if (j.contains("line") || j.contains("column") ||
+               j.contains("end_line") || j.contains("end_column") ||
+               j.contains("filename")) {
+        SourceLocation loc;
+        loc.line = j.value("line", 0);
+        loc.column = j.value("column", 0);
+        loc.end_line = j.value("end_line", 0);
+        loc.end_column = j.value("end_column", 0);
+        loc.filename = j.value("filename", "");
+        bool any = loc.line > 0 || loc.column > 0 || loc.end_line > 0 ||
+                   loc.end_column > 0 || !loc.filename.empty();
+        if (any) {
+            exc.location = std::move(loc);
+        }
+    }
+
+    if (j.contains("hint") && !j["hint"].is_null()) {
+        if (j["hint"].is_string()) {
+            exc.repair_hint = j["hint"].get<std::string>();
+        }
+    }
+
+    if (j.contains("call_stack") && j["call_stack"].is_array()) {
+        for (const auto& f : j["call_stack"]) {
+            if (!f.is_object()) {
+                continue;
+            }
+            CallFrame frame;
+            std::string fn = f.value("function", "");
+            if (!fn.empty() && fn != "<anonymous>") {
+                frame.function_name = std::move(fn);
+            }
+            if (f.contains("location") && f["location"].is_string()) {
+                if (auto loc = parse_location_string(f["location"].get<std::string>())) {
+                    frame.call_site = std::move(*loc);
+                }
+            }
+            exc.call_stack.push_back(std::move(frame));
+        }
+    }
+
+    if (j.contains("details") && j["details"].is_array()) {
+        for (const auto& detail : j["details"]) {
+            exc.details.push_back(error_from_dict(detail));
+        }
+    }
+
+    return exc;
+}
+
 // ==============================================================================================================================================================================================================================═
 // PMLRuntime implementation
 // ==============================================================================================================================================================================================================================═
@@ -256,10 +397,10 @@ PMLRuntime::PMLRuntime()
     // Activate this runtime's context so that singleton-style accessors
     // (StyleRegistry::instance(), ComponentRegistry::instance(), etc.) see
     // this instance's state during init_global_env().
-    PMLContextScope ctx_scope(ctx_);
-
     // Initialize per-runtime mutable state (styles, palettes, etc.) so that
     // each PMLRuntime instance is isolated from others.
+    PMLContextScope ctx_scope(ctx_);
+    ArenaScope arena_scope(&m_arena);
     ctx_.reset();
     ctx_.module_loader = std::make_shared<ModuleLoader>(m_env);
     init_global_env();
@@ -365,20 +506,40 @@ void PMLRuntime::init_global_env() {
     // 24. Texture-map builtin (texture-map shape :source tex ...)
     register_texture_map_builtins(m_env);
 
-    // ---- Module loading is handled via the evaluator's eval_import/eval_provide
-    // special forms — no separate module registration call needed.
+    // 25. Embedded standard library (defn/defconst/doto, color helpers,
+    //     easing/math helpers, ...). Loaded into the runtime environment so
+    //     every execution mode (CLI, REPL, API, MCP) sees the same language.
+    load_embedded_stdlib(m_env);
 }
 
 RenderResult PMLRuntime::execute(const std::string& source, const std::string& filename) {
+    return execute_impl(source, filename, nullptr, nullptr, false);
+}
 
-    // Reset the runtime call stack so that errors from previous executions do
-    // not leak into the current one.
-    CallStack::instance().clear();
+void PMLRuntime::execute_interactive(
+    const std::string& source, const std::string& filename,
+    const std::function<void(const Value&)>& on_value,
+    const std::function<void(const PMLException&)>& on_error) {
+    (void)execute_impl(source, filename, &on_value, &on_error, true);
+}
 
-    // Activate this runtime's context for the duration of the call.
-    // All singleton-style accessors (current canvas, timeline, styles,
-    // palettes) will see this instance's state.
+RenderResult PMLRuntime::execute_impl(
+    const std::string& source, const std::string& filename,
+    const std::function<void(const Value&)>* on_value,
+    const std::function<void(const PMLException&)>* on_error,
+    bool continue_on_error) {
+
+    // Activate this runtime's context FIRST. All singleton-style accessors
+    // (current canvas, timeline, styles, palettes, call stack) will then see
+    // this instance's state — including the clear() calls below.
     PMLContextScope ctx_scope(ctx_);
+
+    // Reset per-execution state so nothing from a previous call leaks in.
+    // These must run after ctx_scope: CallStack::instance() resolves through
+    // PMLContext::current(), so clearing before activation would hit the
+    // process-wide fallback stack instead of this runtime's stack.
+    CallStack::instance().clear();
+    ctx_.output_files.clear();
 
     // Activate the per-runtime arena for all short-lived AST nodes and
     // evaluation temporaries.  The arena is reset when the scope ends.
@@ -400,13 +561,28 @@ RenderResult PMLRuntime::execute(const std::string& source, const std::string& f
         ctx_.source_dir = std::filesystem::current_path().string();
     }
 
+    // Record the source for error snippet formatting. The context's
+    // SourceManager is also what get_global_source_manager() resolves to
+    // while this execution's context scope is active.
+    if (!ctx_.source_manager) {
+        ctx_.source_manager = std::make_unique<SourceManager>();
+    }
+    ctx_.source_manager->load_source(filename, source);
+
+    auto fail = [&](const PMLException& err) {
+        if (on_error) {
+            (*on_error)(err);
+        }
+        RenderResult r;
+        r.success = false;
+        r.error = error_to_dict(err);
+        return r;
+    };
+
     // Lexer
     auto tokenResult = Lexer(source, filename).tokenize();
     if (!tokenResult.has_value()) {
-        RenderResult r;
-        r.success = false;
-        r.error = error_to_dict(tokenResult.error());
-        return r;
+        return fail(tokenResult.error());
     }
     auto& tokens = *tokenResult;
 
@@ -416,6 +592,9 @@ RenderResult PMLRuntime::execute(const std::string& source, const std::string& f
         RenderResult r;
         r.success = false;
         if (parseResult.errors.size() == 1) {
+            if (on_error) {
+                (*on_error)(parseResult.errors[0]);
+            }
             r.error = error_to_dict(parseResult.errors[0]);
         } else {
             nlohmann::json aggregate;
@@ -425,36 +604,46 @@ RenderResult PMLRuntime::execute(const std::string& source, const std::string& f
             aggregate["hint"] = "Multiple syntax errors were found; see details below.";
             nlohmann::json details = nlohmann::json::array();
             for (const auto& e : parseResult.errors) {
+                if (on_error) {
+                    (*on_error)(e);
+                }
                 details.push_back(error_to_dict(e));
             }
-            aggregate["details"] = details;
+            aggregate["details"] = std::move(details);
             r.error = aggregate;
         }
         return r;
     }
     auto ast = std::move(parseResult.expressions);
 
-    // Expander (macro expansion)
+    // Expander (macro expansion).  Expand each top-level form right before
+    // evaluating it: macros defined by earlier top-level forms are then
+    // expanded once here instead of being re-expanded at runtime on every call.
     Expander expander(m_env);
-    auto expandResult = expander.expand_all(ast);
-    if (!expandResult.has_value()) {
-        RenderResult r;
-        r.success = false;
-        r.error = error_to_dict(expandResult.error());
-        return r;
-    }
-    auto expanded = std::move(*expandResult);
 
     // Evaluate each expression sequentially
     Value last_value;
     bool has_value = false;
-    for (const auto& expr : expanded) {
-        auto evalResult = eval_to_value(expr, m_env);
+    for (const auto& expr : ast) {
+        auto expandResult = expander.expand(expr);
+        if (!expandResult.has_value()) {
+            return fail(expandResult.error());
+        }
+        auto evalResult = eval_to_value(*expandResult, m_env);
         if (!evalResult.has_value()) {
+            if (continue_on_error) {
+                if (on_error) {
+                    (*on_error)(evalResult.error());
+                }
+                continue;
+            }
             RenderResult r;
             r.success = false;
             r.error = error_to_dict(evalResult.error());
             return r;
+        }
+        if (on_value) {
+            (*on_value)(*evalResult);
         }
         last_value = std::move(*evalResult);
         has_value = true;
@@ -519,6 +708,15 @@ ValidationResult PMLRuntime::validate(const std::string& source,
                                       const std::string& filename) {
     ValidationResult result;
 
+    // Match execute(): activate context and arena, and cache the source so
+    // error formatters can display snippets for this file.
+    PMLContextScope ctx_scope(ctx_);
+    ArenaScope arena_scope(&m_arena);
+    if (!ctx_.source_manager) {
+        ctx_.source_manager = std::make_unique<SourceManager>();
+    }
+    ctx_.source_manager->load_source(filename, source);
+
     // Step 1: Lex
     auto tokenResult = Lexer(source, filename).tokenize();
     if (!tokenResult.has_value()) {
@@ -551,6 +749,12 @@ ValidationResult PMLRuntime::validate(const std::string& source,
 }
 
 void PMLRuntime::reset() {
+    // init_global_env() registers components/styles/palettes through the
+    // singleton accessors, which resolve via PMLContext::current(). Activate
+    // this runtime's context for the whole operation, otherwise registrations
+    // land in the default context (or whichever runtime is active).
+    PMLContextScope ctx_scope(ctx_);
+    ArenaScope arena_scope(&m_arena);
     m_env = std::make_shared<Environment>();
     ctx_.reset();
     ctx_.module_loader = std::make_shared<ModuleLoader>(m_env);

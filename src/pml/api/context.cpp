@@ -49,6 +49,9 @@ void PMLContext::reset() {
     timeline.reset();
     styles = std::make_unique<StyleRegistry>();
     palettes = std::make_unique<PaletteManager>();
+    // ComponentRegistry has a private ctor; drop it and let the next
+    // ComponentRegistry::instance() lazily recreate and re-register it.
+    component_registry.reset();
     tilemaps = std::make_unique<TilemapManager>();
     tilesets = std::make_unique<TilesetManager>();
     assets = std::make_unique<AssetCache>();
@@ -69,12 +72,16 @@ void PMLContext::reset() {
 // Current-context access
 // ==========================================================================================================================================================================================================================================═
 
+PMLContext& PMLContext::fallback() {
+    thread_local PMLContext fallback_context;
+    return fallback_context;
+}
+
 PMLContext& PMLContext::current() {
     if (s_current) {
         return *s_current;
     }
-    static PMLContext default_context;
-    return default_context;
+    return fallback();
 }
 
 PMLContext* PMLContext::current_ptr() noexcept {

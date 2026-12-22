@@ -4,8 +4,11 @@
 // PML Backend Capabilities
 // ==========================================================================================================================================================================================================================================═
 
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 
 namespace pml {
 
@@ -67,6 +70,90 @@ inline constexpr BackendCap& operator&=(BackendCap& a, BackendCap b) noexcept
 [[nodiscard]] inline constexpr bool has_capability(BackendCap caps, BackendCap cap) noexcept
 {
     return (static_cast<uint16_t>(caps) & static_cast<uint16_t>(cap)) != 0;
+}
+
+/// True if `available` contains every bit in `required` (required == 0 trivially true).
+[[nodiscard]] inline constexpr bool has_all_capabilities(
+    BackendCap available, BackendCap required) noexcept
+{
+    return (static_cast<uint16_t>(available) & static_cast<uint16_t>(required))
+           == static_cast<uint16_t>(required);
+}
+
+/// Number of capability bits set — used to rank backends during negotiation.
+[[nodiscard]] inline constexpr int capability_score(BackendCap caps) noexcept
+{
+    uint16_t bits = static_cast<uint16_t>(caps);
+    int count = 0;
+    while (bits != 0) {
+        bits &= static_cast<uint16_t>(bits - 1);
+        ++count;
+    }
+    return count;
+}
+
+// ==========================================================================================================================================================================================================================================═
+// Capability descriptors — single source of truth for names and lookup
+// ==========================================================================================================================================================================================================================================═
+
+/// Descriptor pairing a capability flag with its canonical PML symbol name.
+struct CapabilityDescriptor {
+    BackendCap flag;
+    std::string_view name;
+};
+
+/// All capability flags in canonical order (bit 0 upward).
+inline constexpr std::array<CapabilityDescriptor, 10> kBackendCapabilities = {{
+    {BackendCap::RasterCPU, "raster-cpu"},
+    {BackendCap::GPUAccel, "gpu-accel"},
+    {BackendCap::Shaders, "shaders"},
+    {BackendCap::VectorOutput, "vector-output"},
+    {BackendCap::AnimationGIF, "animation-gif"},
+    {BackendCap::FontRendering, "font-rendering"},
+    {BackendCap::LoadPNG, "load-png"},
+    {BackendCap::LoadImage, "load-image"},
+    {BackendCap::Tilemap, "tilemap"},
+    {BackendCap::RenderChannels, "render-channels"},
+}};
+
+/// Canonical PML name for a single capability bit (empty for 0 or multi-bit masks).
+[[nodiscard]] inline constexpr std::string_view capability_name(BackendCap cap) noexcept
+{
+    for (const auto& desc : kBackendCapabilities) {
+        if (desc.flag == cap) {
+            return desc.name;
+        }
+    }
+    return {};
+}
+
+/// Look up a capability flag by PML name. Returns std::nullopt if unknown.
+[[nodiscard]] inline constexpr std::optional<BackendCap> capability_from_name(
+    std::string_view name) noexcept
+{
+    for (const auto& desc : kBackendCapabilities) {
+        if (desc.name == name) {
+            return desc.flag;
+        }
+    }
+    return std::nullopt;
+}
+
+/// Comma-separated list of capability names present in `required` but missing from `available`.
+[[nodiscard]] inline auto missing_capabilities_message(
+    BackendCap available, BackendCap required) -> std::string
+{
+    std::string missing;
+    for (const auto& desc : kBackendCapabilities) {
+        if (has_capability(required, desc.flag) &&
+            !has_capability(available, desc.flag)) {
+            if (!missing.empty()) {
+                missing += ", ";
+            }
+            missing += desc.name;
+        }
+    }
+    return missing;
 }
 
 // ==========================================================================================================================================================================================================================================═

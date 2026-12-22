@@ -182,13 +182,13 @@ Result<Value> builtin_cuboid3d(const std::vector<Value>& args, Environment&) {
 Result<Value> builtin_rotate_x(const std::vector<Value>& args, Environment&) {
     if (args.size() < 2) return std::unexpected(arity_error(SourceLocation{}, 2, static_cast<int>(args.size())));
     auto obj_res = extract_mesh3d_object(args[0], "rotate-x");
-    if (!obj_res) return std::unexpected(obj_res.error());
+    if (!obj_res) return std::unexpected(std::move(obj_res).error());
     double angle = to_double(args[1]);
 
     auto mesh_res = extract_mesh(*obj_res, "rotate-x");
     auto transform_res = extract_transform(*obj_res, "rotate-x");
-    if (!mesh_res) return std::unexpected(mesh_res.error());
-    if (!transform_res) return std::unexpected(transform_res.error());
+    if (!mesh_res) return std::unexpected(std::move(mesh_res).error());
+    if (!transform_res) return std::unexpected(std::move(transform_res).error());
 
     auto new_transform = std::make_shared<Transform3D>((*transform_res)->rotated_x(angle));
     return make_mesh3d_value(*mesh_res, new_transform);
@@ -197,13 +197,13 @@ Result<Value> builtin_rotate_x(const std::vector<Value>& args, Environment&) {
 Result<Value> builtin_rotate_y(const std::vector<Value>& args, Environment&) {
     if (args.size() < 2) return std::unexpected(arity_error(SourceLocation{}, 2, static_cast<int>(args.size())));
     auto obj_res = extract_mesh3d_object(args[0], "rotate-y");
-    if (!obj_res) return std::unexpected(obj_res.error());
+    if (!obj_res) return std::unexpected(std::move(obj_res).error());
     double angle = to_double(args[1]);
 
     auto mesh_res = extract_mesh(*obj_res, "rotate-y");
     auto transform_res = extract_transform(*obj_res, "rotate-y");
-    if (!mesh_res) return std::unexpected(mesh_res.error());
-    if (!transform_res) return std::unexpected(transform_res.error());
+    if (!mesh_res) return std::unexpected(std::move(mesh_res).error());
+    if (!transform_res) return std::unexpected(std::move(transform_res).error());
 
     auto new_transform = std::make_shared<Transform3D>((*transform_res)->rotated_y(angle));
     return make_mesh3d_value(*mesh_res, new_transform);
@@ -212,13 +212,13 @@ Result<Value> builtin_rotate_y(const std::vector<Value>& args, Environment&) {
 Result<Value> builtin_rotate_z(const std::vector<Value>& args, Environment&) {
     if (args.size() < 2) return std::unexpected(arity_error(SourceLocation{}, 2, static_cast<int>(args.size())));
     auto obj_res = extract_mesh3d_object(args[0], "rotate-z");
-    if (!obj_res) return std::unexpected(obj_res.error());
+    if (!obj_res) return std::unexpected(std::move(obj_res).error());
     double angle = to_double(args[1]);
 
     auto mesh_res = extract_mesh(*obj_res, "rotate-z");
     auto transform_res = extract_transform(*obj_res, "rotate-z");
-    if (!mesh_res) return std::unexpected(mesh_res.error());
-    if (!transform_res) return std::unexpected(transform_res.error());
+    if (!mesh_res) return std::unexpected(std::move(mesh_res).error());
+    if (!transform_res) return std::unexpected(std::move(transform_res).error());
 
     auto new_transform = std::make_shared<Transform3D>((*transform_res)->rotated_z(angle));
     return make_mesh3d_value(*mesh_res, new_transform);
@@ -227,15 +227,15 @@ Result<Value> builtin_rotate_z(const std::vector<Value>& args, Environment&) {
 Result<Value> builtin_translate3d(const std::vector<Value>& args, Environment&) {
     if (args.size() < 4) return std::unexpected(arity_error(SourceLocation{}, 4, static_cast<int>(args.size())));
     auto obj_res = extract_mesh3d_object(args[0], "translate3d");
-    if (!obj_res) return std::unexpected(obj_res.error());
+    if (!obj_res) return std::unexpected(std::move(obj_res).error());
     double x = to_double(args[1]);
     double y = to_double(args[2]);
     double z = to_double(args[3]);
 
     auto mesh_res = extract_mesh(*obj_res, "translate3d");
     auto transform_res = extract_transform(*obj_res, "translate3d");
-    if (!mesh_res) return std::unexpected(mesh_res.error());
-    if (!transform_res) return std::unexpected(transform_res.error());
+    if (!mesh_res) return std::unexpected(std::move(mesh_res).error());
+    if (!transform_res) return std::unexpected(std::move(transform_res).error());
 
     auto new_transform = std::make_shared<Transform3D>((*transform_res)->translated(x, y, z));
     return make_mesh3d_value(*mesh_res, new_transform);
@@ -244,15 +244,15 @@ Result<Value> builtin_translate3d(const std::vector<Value>& args, Environment&) 
 Result<Value> builtin_scale3d(const std::vector<Value>& args, Environment&) {
     if (args.size() < 4) return std::unexpected(arity_error(SourceLocation{}, 4, static_cast<int>(args.size())));
     auto obj_res = extract_mesh3d_object(args[0], "scale3d");
-    if (!obj_res) return std::unexpected(obj_res.error());
+    if (!obj_res) return std::unexpected(std::move(obj_res).error());
     double sx = to_double(args[1]);
     double sy = to_double(args[2]);
     double sz = to_double(args[3]);
 
     auto mesh_res = extract_mesh(*obj_res, "scale3d");
     auto transform_res = extract_transform(*obj_res, "scale3d");
-    if (!mesh_res) return std::unexpected(mesh_res.error());
-    if (!transform_res) return std::unexpected(transform_res.error());
+    if (!mesh_res) return std::unexpected(std::move(mesh_res).error());
+    if (!transform_res) return std::unexpected(std::move(transform_res).error());
 
     auto new_transform = std::make_shared<Transform3D>((*transform_res)->scaled(sx, sy, sz));
     return make_mesh3d_value(*mesh_res, new_transform);

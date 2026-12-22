@@ -58,19 +58,35 @@ struct TextureBox;            // pml/core/texture.h
 
 /// An interned symbol (identifier) in PML.
 /// Frozen after construction: name and optional interned ID are immutable.
-/// When both symbols have interned IDs, comparison uses the ID (fast path);
+/// When both symbols have interned IDs, comparison checks both ID and name;
 /// otherwise falls back to string comparison.
 struct Symbol {
     std::string name;
     std::optional<uint64_t> id;
 
+    /// High bit marks intern-table IDs (see Symbol::interned()).
+    static constexpr uint64_t kInternedBit = uint64_t{1} << 63;
+
     explicit Symbol(std::string n, std::optional<uint64_t> i = std::nullopt)
         : name(std::move(n)), id(i) {}
+
+    /// Return a process-wide interned symbol for `n`.  Two calls with the
+    /// same name return symbols with identical interned IDs, so equality and
+    /// hashing-style comparisons reduce to an integer compare.
+    [[nodiscard]] static Symbol interned(std::string n);
+
+    /// True if this symbol carries an intern-table ID.
+    [[nodiscard]] bool is_interned() const noexcept {
+        return id.has_value() && (*id & kInternedBit) != 0;
+    }
 
     // ---- Equality ------------------------------------------------------------------------------------------------------------
     bool operator==(const Symbol& other) const noexcept {
         if (id.has_value() && other.id.has_value()) {
-            return *id == *other.id;  // fast path: interned ID
+            if (*id != *other.id) return false;
+            // Interned IDs are canonical: equal IDs imply equal names.
+            if (is_interned() && other.is_interned()) return true;
+            return name == other.name;  // gensym / explicit IDs: verify name too
         }
         return name == other.name;    // fallback: string compare
     }
@@ -87,6 +103,11 @@ struct Symbol {
     // ---- Streaming --------------------------------------------------------------------------------------------------------─
     friend std::ostream& operator<<(std::ostream& os, const Symbol& sym);
 };
+
+/// Allocate a process-wide unique ID for gensym-style symbols.
+/// Shared by the `(gensym)` special form and hygienic macro renaming so that
+/// IDs from different producers can never collide.
+[[nodiscard]] uint64_t next_gensym_id() noexcept;
 
 // ==========================================================================================================================================================================================================================================═
 // Keyword — prefixed with : in source, stored without leading colon
@@ -139,6 +160,28 @@ struct ListExpr {
     SourceLocation location;                           // location of the opening '('
     ArenaLocVector element_locations;                  // location of each element
 
+    // Cached special-form dispatch for this list node.  `head_form_generation`
+    // records the registry generation the lookup was made under; a mismatch
+    // (after register_special_form adds a form) triggers a fresh lookup.
+    mutable uint32_t head_form_id{0};                  // 0 = not a special form
+    mutable uint32_t head_form_generation{0};
+
+    // ---- Bytecode cache ------------------------------------------------------------------------------------─
+    // Heap-owned list nodes own their compiled chunk via compiled_cache.
+    // Arena-owned nodes store a raw pointer validated against the owning
+    // arena's epoch (the chunk itself is retained by the arena).
+    mutable bool arena_owned{false};
+    mutable std::shared_ptr<void> compiled_cache;
+    mutable void* compiled_chunk{nullptr};
+    mutable const void* compiled_arena{nullptr};
+    mutable uint64_t compiled_epoch{0};
+    mutable uint32_t compiled_form_generation{0};
+    // Lazy-compilation trigger: first evaluation runs the tree path and bumps
+    // this to 1; the second evaluation compiles and caches a chunk.  Fresh
+    // one-shot AST nodes (e.g. per-iteration macro expansions) stay on the
+    // tree path and never pay compilation cost.
+    mutable uint32_t compile_seen{0};
+
     ListExpr() = default;
 
     explicit ListExpr(ArenaExprVector elems)
@@ -176,8 +219,10 @@ namespace detail {
         for (auto& e : elems) {
             aelems.push_back(std::move(e));
         }
-        return std::allocate_shared<ListExpr>(
+        auto list = std::allocate_shared<ListExpr>(
             Arena::Allocator<ListExpr>(arena), std::move(aelems));
+        list->arena_owned = true;
+        return list;
     }
     ArenaExprVector heap_elems(elems.begin(), elems.end());
     return std::make_shared<ListExpr>(std::move(heap_elems));
@@ -187,8 +232,10 @@ namespace detail {
 [[nodiscard]] inline Expr make_list(ArenaExprVector elems) {
     Arena* arena = detail::active_arena();
     if (arena) {
-        return std::allocate_shared<ListExpr>(
+        auto list = std::allocate_shared<ListExpr>(
             Arena::Allocator<ListExpr>(arena), std::move(elems));
+        list->arena_owned = true;
+        return list;
     }
     return std::make_shared<ListExpr>(std::move(elems));
 }
@@ -209,9 +256,11 @@ namespace detail {
         for (auto& l : elem_locs) {
             alocs.push_back(std::move(l));
         }
-        return std::allocate_shared<ListExpr>(
+        auto list = std::allocate_shared<ListExpr>(
             Arena::Allocator<ListExpr>(arena),
             std::move(aelems), std::move(loc), std::move(alocs));
+        list->arena_owned = true;
+        return list;
     }
     ArenaExprVector heap_elems(elems.begin(), elems.end());
     ArenaLocVector heap_locs(elem_locs.begin(), elem_locs.end());
@@ -613,6 +662,9 @@ public:
     std::shared_ptr<Environment> closure_env;
     std::optional<std::string> name;
     std::optional<ParamInfo> param_info;
+    /// Cached compiled bytecode chunk for this procedure's body (owned via
+    /// shared_ptr<void> to keep pml_core free of evaluator types).
+    mutable std::shared_ptr<void> compiled_body;
 
     Procedure(
         std::vector<std::string> params_,

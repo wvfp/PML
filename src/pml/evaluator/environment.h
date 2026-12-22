@@ -63,6 +63,9 @@ public:
     /// O(1) lookup using a previously resolved lexical address.
     [[nodiscard]] Result<Value> lookup(VarRef ref) const noexcept;
 
+    /// Non-throwing O(1) lookup using a resolved lexical address.
+    [[nodiscard]] bool try_get(VarRef ref, Value& out) const noexcept;
+
     /// Bind a name to a value in the current scope (shadows any outer binding).
     void define(const std::string& name, const Value& value);
 
@@ -75,6 +78,14 @@ public:
     [[nodiscard]] std::shared_ptr<Environment> extend(
         const std::vector<std::string>& names,
         const std::vector<Value>& values);
+
+    /// Reserve storage for `count` local bindings (avoids rehashing while
+    /// populating a fresh call frame).
+    void reserve(size_t count);
+
+    /// Remove all bindings from this scope while keeping the parent pointer.
+    /// Used by loops that reuse an iteration frame when it was not captured.
+    void reset_local_scope();
 
     /// Look up a symbol, returning std::nullopt instead of an error.
     [[nodiscard]] std::optional<Value> try_lookup(const std::string& name) const noexcept;

@@ -9,6 +9,7 @@
 // ==========================================================================================================================================================================================================================================═
 
 #include "environment.h"
+#include "pml/core/error.h"
 #include "pml/core/types.h"
 #include "validator.h"
 
@@ -46,8 +47,8 @@ public:
                    std::optional<ParamSchema> schema = std::nullopt,
                    std::optional<std::string> category = std::nullopt);
 
-    /// Create a component by name.
-    [[nodiscard]] Value create(
+    /// Create a component by name. Returns an error for unknown components.
+    [[nodiscard]] Result<Value> create(
         const std::string& name,
         const std::unordered_map<std::string, Value>& kwargs) const;
 

@@ -9,6 +9,7 @@
 // Protocol: JSON-RPC 2.0 with Content-Length framing over stdin/stdout.
 // ==========================================================================================================================================================================================================================================═
 
+#include <iosfwd>
 #include <memory>
 #include <string>
 
@@ -34,17 +35,18 @@ public:
     /// and a response is written to stdout.
     void run();
 
+    /// Process one JSON-RPC message body and return the serialized response.
+    /// Returns an empty string for notifications or empty input.
+    [[nodiscard]] std::string handle_message(const std::string& body);
+
+    /// Read one Content-Length framed message from a stream.
+    /// Returns false on EOF, invalid framing, zero length, or short read.
+    [[nodiscard]] static bool read_framed_message(std::istream& in, std::string& body);
+
+    /// Write one Content-Length framed message to a stream.
+    static void write_framed_message(std::ostream& out, const std::string& body);
+
 private:
-    // ---- Message framing (stdio) ------------------------------------------------------------------------------------
-
-    /// Read one JSON-RPC message from stdin.
-    /// Parses the Content-Length header and reads exactly N bytes of JSON.
-    /// Returns empty string on EOF.
-    [[nodiscard]] std::string read_message();
-
-    /// Write a JSON-RPC response to stdout with Content-Length framing.
-    void write_message(const std::string& body);
-
     // ---- JSON-RPC request dispatch --------------------------------------------------------------------------------
 
     /// Dispatch a parsed JSON-RPC request and return a response JSON object.

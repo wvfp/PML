@@ -208,16 +208,4 @@ inline Result<PromotedArgs> promote_numeric(const std::vector<Value>& args) {
     return result;
 }
 
-// ---- Builtin registration lambda factory ------------------------------------------------------------------------
-
-/// Creates a def lambda for registering builtins in an environment.
-/// Usage: auto def = make_def(env);  def("name", fn);
-inline auto make_def(std::shared_ptr<Environment> env) {
-    return [env = std::move(env)](const std::string& name,
-                                   BuiltinProcedure::BuiltinFn fn) {
-        auto proc = std::make_shared<BuiltinProcedure>(name, std::move(fn));
-        env->define(name, Value(proc));
-    };
-}
-
 }  // namespace pml

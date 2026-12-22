@@ -170,7 +170,7 @@ cmake --build --preset debug
 ctest --preset debug
 ```
 
-**Dependencies**: Third-party libraries are fetched automatically via `FetchContent` (HTTPS) — no vcpkg required. Skia must be pre-built; point to it via `PML_SKIA_DIR` and `PML_SKIA_OUT`.
+**Dependencies**: Third-party libraries are fetched automatically via `FetchContent` (HTTPS) — no vcpkg required. Git dependencies are pinned to full commit SHAs and URL downloads require a SHA256 `HASH`. Local checkouts under `third_party/` are used for offline builds (`PML_FETCH_THIRD_PARTY=OFF`). Skia must be pre-built; point to it via `PML_SKIA_DIR` and `PML_SKIA_OUT`.
 
 ### Run
 
@@ -210,7 +210,7 @@ PML/
 │   ├── backend/       # Render backends (Skia, GIF)
 │   ├── animation/     # Animation timeline
 │   ├── sprites/       # Sprite components & styles
-│   ├── skeleton/      # Skeleton & IK
+│   ├── skeleton/      # Skeleton & IK (source only, not registered in runtime)
 │   ├── layer/         # Layer composition
 │   ├── filter/        # Image filters
 │   ├── shader/        # SkSL shader support
@@ -218,7 +218,7 @@ PML/
 │   └── api/           # PMLRuntime unified interface
 ├── examples/          # Example scripts & outputs
 ├── docs/assets/       # Documentation resources
-├── tests/             # Unit tests (630+ cases)
+├── tests/             # Unit & smoke tests (486 cases)
 └── pml-vscode/        # VSCode extension
 ```
 

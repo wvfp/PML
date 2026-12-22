@@ -6,7 +6,9 @@
 
 #include <atomic>
 #include <format>
+#include <mutex>
 #include <type_traits>
+#include <unordered_map>
 
 #include "texture.h"  // for TextureBox
 #include "../graphics/gradient.h"  // for Gradient
@@ -17,9 +19,45 @@ namespace pml {
 // Symbol
 // ==========================================================================================================================================================================================================================================═
 
+namespace {
+
+/// Process-wide symbol interning table.  Entries live for the process
+/// lifetime so interned IDs are stable across runtimes and threads.
+struct SymbolInterner {
+    std::mutex mutex;
+    std::unordered_map<std::string, uint64_t> ids;
+    uint64_t next_id = 1;
+
+    uint64_t intern(const std::string& name) {
+        std::lock_guard<std::mutex> lock(mutex);
+        auto [it, inserted] = ids.try_emplace(name, 0);
+        if (inserted) {
+            it->second = next_id++;
+        }
+        return it->second;
+    }
+};
+
+SymbolInterner& symbol_interner() {
+    static SymbolInterner table;
+    return table;
+}
+
+}  // namespace
+
+Symbol Symbol::interned(std::string n) {
+    uint64_t raw_id = symbol_interner().intern(n);
+    return Symbol(std::move(n), raw_id | kInternedBit);
+}
+
 std::ostream& operator<<(std::ostream& os, const Symbol& sym) {
     os << sym.name;
     return os;
+}
+
+uint64_t next_gensym_id() noexcept {
+    static std::atomic<uint64_t> counter{0};
+    return counter.fetch_add(1, std::memory_order_relaxed);
 }
 
 // ==========================================================================================================================================================================================================================================═

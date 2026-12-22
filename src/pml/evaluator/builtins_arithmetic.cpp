@@ -26,7 +26,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
     def("+", [](const std::vector<Value>& args, Environment&) -> Result<Value> {
         if (args.empty()) return Value(static_cast<int64_t>(0));
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             double sum = 0.0;
             for (double d : promoted->floats) sum += d;
@@ -44,7 +44,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
                 type_error("- requires at least 1 argument"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             double result = promoted->floats[0];
             if (promoted->floats.size() == 1) {
@@ -69,7 +69,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
     def("*", [](const std::vector<Value>& args, Environment&) -> Result<Value> {
         if (args.empty()) return Value(static_cast<int64_t>(1));
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             double product = 1.0;
             for (double d : promoted->floats) product *= d;
@@ -323,7 +323,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
             return std::unexpected(type_error("min requires at least 1 argument"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             double result = promoted->floats[0];
             for (double d : promoted->floats) result = std::min(result, d);
@@ -340,7 +340,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
             return std::unexpected(type_error("max requires at least 1 argument"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             double result = promoted->floats[0];
             for (double d : promoted->floats) result = std::max(result, d);
@@ -529,7 +529,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
                 type_error("= requires at least 2 arguments"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             double ref = promoted->floats[0];
             for (size_t i = 1; i < promoted->floats.size(); ++i) {
@@ -550,7 +550,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
                 type_error("< requires at least 2 arguments"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             for (size_t i = 1; i < promoted->floats.size(); ++i) {
                 if (!(promoted->floats[i - 1] < promoted->floats[i]))
@@ -571,7 +571,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
                 type_error("> requires at least 2 arguments"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             for (size_t i = 1; i < promoted->floats.size(); ++i) {
                 if (!(promoted->floats[i - 1] > promoted->floats[i]))
@@ -592,7 +592,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
                 type_error("<= requires at least 2 arguments"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             for (size_t i = 1; i < promoted->floats.size(); ++i) {
                 if (!(promoted->floats[i - 1] <= promoted->floats[i]))
@@ -613,7 +613,7 @@ void register_arithmetic_builtins(std::shared_ptr<Environment> env) {
                 type_error(">= requires at least 2 arguments"));
         }
         auto promoted = promote_numeric(args);
-        if (!promoted) return std::unexpected(promoted.error());
+        if (!promoted) return std::unexpected(std::move(promoted).error());
         if (promoted->is_float) {
             for (size_t i = 1; i < promoted->floats.size(); ++i) {
                 if (!(promoted->floats[i - 1] >= promoted->floats[i]))

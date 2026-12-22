@@ -186,11 +186,11 @@ cmake --preset debug
 # 构建
 cmake --build --preset debug
 
-# 运行测试（326 单元测试 + 321 冒烟测试）
+# 运行测试（486 项测试：单元测试 + 冒烟测试）
 ctest --preset debug
 ```
 
-**依赖说明**：第三方库通过 `FetchContent` 自动拉取，无需 vcpkg。Skia 需预编译，路径在 `CMakePresets.json` 中配置。
+**依赖说明**：第三方库通过 `FetchContent` 自动拉取（Git 依赖锁定到完整 commit SHA，URL 依赖必须提供 SHA256 `HASH`），无需 vcpkg。也可将依赖检出放在 `third_party/` 下离线构建（`PML_FETCH_THIRD_PARTY=OFF`）。Skia 需预编译，路径在 `CMakePresets.json` 中配置。
 
 ### 运行
 
@@ -227,14 +227,14 @@ PML/
 │   ├── backend/          # 渲染后端抽象 + Skia/GIF/Null 实现
 │   ├── animation/        # 动画时间线
 │   ├── sprites/          # 精灵组件与样式
-│   ├── skeleton/         # 骨骼与 IK
+│   ├── skeleton/         # 骨骼与 IK（源码存在，未注册进运行时）
 │   ├── layer/            # 图层合成
 │   ├── filter/           # 图像滤镜
 │   ├── asset/            # 位图 I/O
 │   └── api/              # PMLRuntime 统一接口 + 纹理缓存
 ├── examples/             # 示例脚本与输出
 ├── docs/                 # 文档与计划
-├── tests/                # 单元测试（326 + 321 冒烟测试）
+├── tests/                # 单元测试与冒烟测试（486 项）
 ├── pml-vscode/           # VSCode 扩展
 └── stdlib/               # PML 标准库
 ```

@@ -12,6 +12,89 @@ namespace pml {
 
 namespace {
     std::atomic<uint64_t> s_next_graphic_object_id{1};
+    const std::vector<GraphicObject>& empty_children_vector() {
+        static const std::vector<GraphicObject> empty;
+        return empty;
+    }
+}
+
+// ---- GraphicChildren --------------------------------------------------------------------------------------------------------
+
+GraphicChildren::GraphicChildren() = default;
+
+GraphicChildren::GraphicChildren(Vector children) {
+    if (!children.empty()) {
+        storage_ = std::make_shared<Vector>(std::move(children));
+    }
+}
+
+GraphicChildren::GraphicChildren(std::initializer_list<GraphicObject> children) {
+    if (children.size() > 0) {
+        storage_ = std::make_shared<Vector>(children);
+    }
+}
+
+GraphicChildren::~GraphicChildren() = default;
+
+bool GraphicChildren::empty() const noexcept {
+    return !storage_ || storage_->empty();
+}
+
+size_t GraphicChildren::size() const noexcept {
+    return storage_ ? storage_->size() : 0;
+}
+
+const GraphicObject& GraphicChildren::operator[](size_t index) const noexcept {
+    return (*storage_)[index];
+}
+
+const GraphicObject& GraphicChildren::at(size_t index) const {
+    return vector().at(index);
+}
+
+const GraphicObject* GraphicChildren::data() const noexcept {
+    return storage_ ? storage_->data() : nullptr;
+}
+
+const GraphicObject* GraphicChildren::begin() const noexcept {
+    return storage_ ? storage_->data() : nullptr;
+}
+
+const GraphicObject* GraphicChildren::end() const noexcept {
+    return storage_ ? storage_->data() + storage_->size() : nullptr;
+}
+
+const GraphicChildren::Vector& GraphicChildren::vector() const noexcept {
+    return storage_ ? *storage_ : empty_children_vector();
+}
+
+void GraphicChildren::detach() {
+    if (!storage_) {
+        storage_ = std::make_shared<Vector>();
+    } else if (storage_.use_count() > 1) {
+        storage_ = std::make_shared<Vector>(*storage_);
+    }
+}
+
+GraphicChildren::Vector& GraphicChildren::mutable_vector() {
+    detach();
+    return *const_cast<Vector*>(storage_.get());
+}
+
+void GraphicChildren::reserve(size_t count) {
+    if (!storage_ && count == 0) return;
+    detach();
+    const_cast<Vector*>(storage_.get())->reserve(count);
+}
+
+void GraphicChildren::push_back(const GraphicObject& child) {
+    detach();
+    const_cast<Vector*>(storage_.get())->push_back(child);
+}
+
+void GraphicChildren::push_back(GraphicObject&& child) {
+    detach();
+    const_cast<Vector*>(storage_.get())->push_back(std::move(child));
 }
 
 // ---- Constructor ----------------------------------------------------------------------------------------------------------------------------
@@ -23,7 +106,7 @@ GraphicObject::GraphicObject(
     std::optional<std::string> stroke_,
     double stroke_width_,
     AffineTransform transform_,
-    std::vector<GraphicObject> children_,
+    GraphicChildren children_,
     std::unordered_map<std::string, Value> metadata_
 )
     : shape_type(shape_type_)
@@ -81,6 +164,20 @@ GraphicObject GraphicObject::with_param(ParamKey key, Value value) const
 {
     GraphicObject result = *this;
     result.params.set(key, std::move(value));
+    return result;
+}
+
+GraphicObject GraphicObject::with_children(GraphicChildren new_children) const
+{
+    GraphicObject result = *this;
+    result.children = std::move(new_children);
+    return result;
+}
+
+GraphicObject GraphicObject::with_child(GraphicObject child) const
+{
+    GraphicObject result = *this;
+    result.children.push_back(std::move(child));
     return result;
 }
 

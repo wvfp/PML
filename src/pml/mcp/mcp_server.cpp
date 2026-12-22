@@ -14,18 +14,25 @@
 #include "pml/api/api.h"
 #include "pml/core/error.h"
 #include "pml/core/types.h"
+#include "pml/core/version.h"
+#include "pml/graphics/canvas.h"
 #include "pml/sprites/registry.h"
 #include "pml/sprites/validator.h"
 // (frontend headers not needed directly — validate() delegates to PMLRuntime)
 
 #include <algorithm>
+#include <charconv>
 #include <cctype>
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <thread>
+#include <string_view>
+#include <system_error>
 
 #include <nlohmann/json.hpp>
 
@@ -46,15 +53,16 @@ MCPServer::~MCPServer() = default;
 // Message Framing (Content-Length header + JSON body)
 // ==========================================================================================================================================================================================================================================═
 
-std::string MCPServer::read_message() {
+bool MCPServer::read_framed_message(std::istream& in, std::string& body) {
     // Read headers until we find Content-Length or hit EOF
-    int content_length = 0;
+    constexpr std::size_t kMaxMessageBytes = 64u * 1024u * 1024u;
+    std::size_t content_length = 0;
+    bool has_content_length = false;
     std::string line;
 
     while (true) {
-        if (!std::getline(std::cin, line)) {
-            // EOF or error — signal end of input
-            return {};
+        if (!std::getline(in, line)) {
+            return false;
         }
 
         // Strip trailing \r (from \r\n line ending)
@@ -63,7 +71,6 @@ std::string MCPServer::read_message() {
         }
 
         if (line.empty()) {
-            // End of headers — body follows
             break;
         }
 
@@ -74,38 +81,50 @@ std::string MCPServer::read_message() {
             std::transform(prefix.begin(), prefix.end(), prefix.begin(),
                            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             if (prefix == "content-length:") {
-                std::string value = line.substr(16);
-                // Trim leading whitespace
-                auto first = value.find_first_not_of(" \t");
-                if (first != std::string::npos) {
-                    value = value.substr(first);
+                std::string_view value(line.data() + 15, line.size() - 15);
+                const auto first = value.find_first_not_of(" \t");
+                if (first != std::string_view::npos) {
+                    value.remove_prefix(first);
                 }
-                content_length = std::stoi(value);
+                const auto last = value.find_last_not_of(" \t");
+                if (last != std::string_view::npos) {
+                    value = value.substr(0, last + 1);
+                } else {
+                    value = {};
+                }
+
+                std::size_t parsed = 0;
+                const auto [ptr, ec] =
+                    std::from_chars(value.data(), value.data() + value.size(), parsed);
+                if (ec == std::errc() && ptr == value.data() + value.size()
+                    && parsed <= kMaxMessageBytes)
+                {
+                    content_length = parsed;
+                    has_content_length = true;
+                }
+                // Malformed or oversized values are ignored instead of throwing.
             }
         }
     }
 
-    if (content_length <= 0) {
-        return {};
+    body.clear();
+    if (!has_content_length || content_length == 0) {
+        return false;
     }
 
     // Read exactly content_length bytes of JSON body
-    std::string body(content_length, '\0');
-    std::cin.read(body.data(), content_length);
-
-    if (std::cin.gcount() != content_length) {
-        // Short read — unexpected EOF
-        return {};
+    body.resize(content_length);
+    in.read(body.data(), static_cast<std::streamsize>(content_length));
+    if (static_cast<std::size_t>(in.gcount()) != content_length) {
+        body.clear();
+        return false;
     }
 
-    return body;
+    return true;
 }
 
-void MCPServer::write_message(const std::string& body) {
-    std::ostringstream oss;
-    oss << "Content-Length: " << body.size() << "\r\n\r\n";
-    oss << body;
-    std::cout << oss.str() << std::flush;
+void MCPServer::write_framed_message(std::ostream& out, const std::string& body) {
+    out << "Content-Length: " << body.size() << "\r\n\r\n" << body << std::flush;
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -222,7 +241,7 @@ nlohmann::json MCPServer::handle_initialize(const nlohmann::json& /*params*/) {
 
     nlohmann::json server_info;
     server_info["name"] = "pml-mcp";
-    server_info["version"] = "0.1.0";
+    server_info["version"] = pml::kVersion;
 
     nlohmann::json result;
     result["protocolVersion"] = "2024-11-05";
@@ -440,6 +459,31 @@ nlohmann::json MCPServer::tool_execute_pml(const nlohmann::json& args) {
 // Tool: render_sprite
 // ==========================================================================================================================================================================================================================================═
 
+namespace {
+bool parse_png_dimensions(const std::string& path, int& width, int& height) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        return false;
+    }
+    unsigned char header[24] = {};
+    in.read(reinterpret_cast<char*>(header), sizeof(header));
+    if (in.gcount() != sizeof(header)) {
+        return false;
+    }
+    static constexpr unsigned char kPngSig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    if (std::memcmp(header, kPngSig, 8) != 0 || std::memcmp(header + 12, "IHDR", 4) != 0) {
+        return false;
+    }
+    auto read_u32_be = [](const unsigned char* p) -> int {
+        return (static_cast<int>(p[0]) << 24) | (static_cast<int>(p[1]) << 16)
+               | (static_cast<int>(p[2]) << 8) | static_cast<int>(p[3]);
+    };
+    width = read_u32_be(header + 16);
+    height = read_u32_be(header + 20);
+    return width > 0 && height > 0;
+}
+}  // namespace
+
 nlohmann::json MCPServer::tool_render_sprite(const nlohmann::json& args) {
     auto it_source = args.find("source");
     if (it_source == args.end() || !it_source->is_string()) {
@@ -459,13 +503,55 @@ nlohmann::json MCPServer::tool_render_sprite(const nlohmann::json& args) {
     // Read output files tracked by the runtime context after execution.
     const auto& files = m_runtime->context().output_files;
 
+    // Prefer the last rendered image file (skip .meta.json sidecar files).
+    auto is_image_path = [](const std::string& path) {
+        const auto dot = path.find_last_of('.');
+        if (dot == std::string::npos) {
+            return false;
+        }
+        std::string ext = path.substr(dot + 1);
+        std::transform(ext.begin(), ext.end(), ext.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "gif" || ext == "bmp"
+               || ext == "webp";
+    };
+    std::string output_file;
+    for (auto it = files.rbegin(); it != files.rend(); ++it) {
+        if (is_image_path(*it)) {
+            output_file = *it;
+            break;
+        }
+    }
+    if (output_file.empty() && !files.empty()) {
+        output_file = files.back();
+    }
+
+    int width = 0;
+    int height = 0;
+    if (output_file.empty() || !parse_png_dimensions(output_file, width, height)) {
+        if (auto canvas = m_runtime->context().current_canvas) {
+            width = canvas->width;
+            height = canvas->height;
+        }
+    }
+
+    std::string format = "PNG";
+    if (!output_file.empty()) {
+        const auto dot = output_file.find_last_of('.');
+        if (dot != std::string::npos && dot + 1 < output_file.size()) {
+            format = output_file.substr(dot + 1);
+            std::transform(format.begin(), format.end(), format.begin(),
+                           [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+        }
+    }
+
     // Return JSON matching Python's SpriteAsset format
     nlohmann::json result;
     result["success"] = true;
-    result["file"] = files.empty() ? "" : files.back();
-    result["width"] = 0;
-    result["height"] = 0;
-    result["format"] = "PNG";
+    result["file"] = output_file;
+    result["width"] = width;
+    result["height"] = height;
+    result["format"] = format;
     result["meta"] = nullptr;
     return result;
 }
@@ -607,46 +693,48 @@ nlohmann::json MCPServer::tool_preview_params(const nlohmann::json& args) {
 // Main Loop
 // ==========================================================================================================================================================================================================================================═
 
+std::string MCPServer::handle_message(const std::string& body) {
+    if (body.empty()) {
+        return {};
+    }
+
+    // Parse without throwing so malformed input cannot escape the handler.
+    nlohmann::json request = nlohmann::json::parse(body, nullptr, false);
+    if (request.is_discarded()) {
+        return make_error_response(nullptr, -32700, "Parse error: invalid JSON").dump();
+    }
+
+    nlohmann::json response;
+    try {
+        response = dispatch(request);
+    } catch (const std::exception& e) {
+        response = make_error_response(nullptr, -32603, "Internal error: " + std::string(e.what()));
+    } catch (...) {
+        response = make_error_response(nullptr, -32603, "Internal error");
+    }
+
+    // Notifications produce no response
+    if (response.empty()) {
+        return {};
+    }
+
+    return response.dump();
+}
+
 void MCPServer::run() {
     // Main request/response loop
     while (true) {
-        std::string body = read_message();
-        if (body.empty()) {
-            // EOF on stdin — exit
+        std::string body;
+        if (!read_framed_message(std::cin, body)) {
+            // EOF or invalid framing — exit
             break;
         }
 
-        nlohmann::json request;
-        try {
-            request = nlohmann::json::parse(body);
-        } catch (const nlohmann::json::parse_error& e) {
-            // JSON parse error — send JSON-RPC Parse error response
-            nlohmann::json resp = make_error_response(
-                nullptr, -32700, "Parse error: " + std::string(e.what()));
-            write_message(resp.dump());
-            continue;
+        std::string response = handle_message(body);
+        if (!response.empty()) {
+            write_framed_message(std::cout, response);
         }
-
-        // Dispatch
-        nlohmann::json response = dispatch(request);
-
-        // Notifications produce no response
-        if (response.empty()) {
-            continue;
-        }
-
-        write_message(response.dump());
     }
 }
 
 }  // namespace pml
-
-// ==========================================================================================================================================================================================================================================═
-// Entry point
-// ==========================================================================================================================================================================================================================================═
-
-int main() {
-    pml::MCPServer server;
-    server.run();
-    return 0;
-}

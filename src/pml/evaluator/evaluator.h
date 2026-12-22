@@ -40,6 +40,13 @@ inline constexpr int MAX_MACRO_DEPTH = 256;
 struct TailCall {
     Expr expr;
     std::shared_ptr<Environment> env;
+    /// When true, a falsy final value must be normalised to #f (used by `or`
+    /// so its last expression can still run in tail position).
+    bool or_falsy_to_false = false;
+    /// Call-frame metadata of the procedure being entered (for error stacks).
+    /// Empty name + line 0 means no frame metadata.
+    std::string function_name;
+    SourceLocation call_site;
 };
 
 /// Result of a single evaluator step: either a final value or a pending tail
@@ -90,6 +97,11 @@ struct EvaluatedArguments {
 /// e.g., (:key value) produces keyword["key"] = evaluated_value
 [[nodiscard]] Result<EvaluatedArguments> evaluate_arguments(
     const std::vector<Expr>& exprs, std::shared_ptr<Environment> env);
+
+/// Overload that evaluates a slice of an arena expression vector without
+/// copying it into a temporary std::vector (used on the call hot path).
+[[nodiscard]] Result<EvaluatedArguments> evaluate_arguments(
+    const ArenaExprVector& exprs, size_t start, std::shared_ptr<Environment> env);
 
 // ==========================================================================================================================================================================================================================================═
 // Function application
@@ -231,6 +243,36 @@ using SpecialForm = std::function<Result<EvalResult>(
 
 /// (gensym) or (gensym "prefix") — generate a unique symbol.
 [[nodiscard]] Result<EvalResult> eval_gensym(
+    const ArenaExprVector& expr, std::shared_ptr<Environment> env,
+    SourceLocation call_site);
+
+/// (when <condition> <body>...) — evaluate body when condition is truthy.
+[[nodiscard]] Result<EvalResult> eval_when(
+    const ArenaExprVector& expr, std::shared_ptr<Environment> env,
+    SourceLocation call_site);
+
+/// (unless <condition> <body>...) — evaluate body when condition is falsy.
+[[nodiscard]] Result<EvalResult> eval_unless(
+    const ArenaExprVector& expr, std::shared_ptr<Environment> env,
+    SourceLocation call_site);
+
+/// (dotimes (var count) body...) — numeric loop.
+[[nodiscard]] Result<EvalResult> eval_dotimes(
+    const ArenaExprVector& expr, std::shared_ptr<Environment> env,
+    SourceLocation call_site);
+
+/// (for (var start end [step]) body...) — numeric range loop.
+[[nodiscard]] Result<EvalResult> eval_for(
+    const ArenaExprVector& expr, std::shared_ptr<Environment> env,
+    SourceLocation call_site);
+
+/// (for-comp (var in <list-expr>) body...) — comprehension.
+[[nodiscard]] Result<EvalResult> eval_for_comp(
+    const ArenaExprVector& expr, std::shared_ptr<Environment> env,
+    SourceLocation call_site);
+
+/// (case <key> (<value> <expr>...) ...) — multi-way dispatch.
+[[nodiscard]] Result<EvalResult> eval_case(
     const ArenaExprVector& expr, std::shared_ptr<Environment> env,
     SourceLocation call_site);
 

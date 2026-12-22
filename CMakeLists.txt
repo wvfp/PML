@@ -26,6 +26,27 @@ option(PML_BUILD_MCP       "Build pml-mcp JSON-RPC server" ON)
 option(PML_BUILD_GIF       "Build gif export backend"    ON)
 option(PML_BUILD_SKIA      "Build skia render backend"   ON)
 option(PML_BUILD_FREETYPE  "Vendor freetype (unused for now)" OFF)
+# Allow fully offline configuration when third_party checkouts are present.
+# When OFF, skip the unconditional poly2tri FetchContent (UV mapping only);
+# pml_third_party() already prefers local checkouts and needs no network.
+option(PML_FETCH_THIRD_PARTY "Fetch missing third-party deps over the network" ON)
+
+# Copy the MSVC ASan runtime DLL next to a target so it can be launched
+# directly (including child processes spawned by CLI integration tests).
+function(pml_copy_asan_runtime target)
+    if(NOT (MSVC AND CMAKE_CXX_FLAGS MATCHES "fsanitize=address"))
+        return()
+    endif()
+    get_filename_component(_pml_msvc_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    foreach(_asan_dll clang_rt.asan_dynamic-x86_64.dll clang_rt.asan_dbg_dynamic-x86_64.dll)
+        if(EXISTS "${_pml_msvc_bin}/${_asan_dll}")
+            add_custom_command(TARGET ${target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${_pml_msvc_bin}/${_asan_dll}" "$<TARGET_FILE_DIR:${target}>"
+                VERBATIM)
+        endif()
+    endforeach()
+endfunction()
 
 # Skia: pre-built at $PML_SKIA_OUT, headers at $PML_SKIA_DIR/include
 set(PML_SKIA_DIR  "" CACHE PATH "Skia source root (headers live at <PML_SKIA_DIR>/include)")
@@ -33,16 +54,27 @@ set(PML_SKIA_OUT  "" CACHE PATH "Skia pre-built output dir (must contain skia.li
 
 # 鈺愨晲鈺?Third-party: prefer local checkout, fall back to git clone 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?include(FetchContent)
 
-# poly2tri - header-only CDT for UV texture mapping
-if(NOT EXISTS "${CMAKE_SOURCE_DIR}/third_party/poly2tri/common/shapes.h")
-    message(STATUS "pml: git clone poly2tri into third_party/poly2tri")
+# poly2tri - CDT for UV texture mapping (built as a static library).
+# jhasse/poly2tri keeps sources under <root>/poly2tri/ and ships a
+# CMakeLists.txt at the root; detect via that CMakeLists rather than a
+# hard-coded header path (which used to miss the nested layout and forced a
+# needless network clone on every configure).
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/third_party/poly2tri/CMakeLists.txt")
+    if(NOT PML_FETCH_THIRD_PARTY)
+        message(FATAL_ERROR
+            "third_party/poly2tri is missing and PML_FETCH_THIRD_PARTY=OFF. "
+            "Clone jhasse/poly2tri into third_party/poly2tri or enable fetching.")
+    endif()
+    message(STATUS "pml: git clone poly2tri at pinned commit into third_party/poly2tri")
     FetchContent_Declare(poly2tri
         GIT_REPOSITORY https://github.com/jhasse/poly2tri.git
         GIT_TAG        bf2be13216445181452bf3937410973a6dbb122f
-        GIT_SHALLOW    TRUE
         SOURCE_DIR     "${CMAKE_SOURCE_DIR}/third_party/poly2tri"
     )
     FetchContent_MakeAvailable(poly2tri)
+else()
+    add_subdirectory("${CMAKE_SOURCE_DIR}/third_party/poly2tri"
+                     "${CMAKE_BINARY_DIR}/_third_party/poly2tri" EXCLUDE_FROM_ALL)
 endif()
 
 # Helper: use local third_party/<name> if present, otherwise git-clone via
@@ -53,19 +85,19 @@ function(pml_third_party NAME)
     set(multiValueArgs)
     cmake_parse_arguments(PML_TP "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
     if(PML_TP_URL)
-        # Tarball download 鈥?used for libraries whose canonical git host is
+        # Tarball download — used for libraries whose canonical git host is
         # slow; the release tarball is hosted on a CDN-cached mirror instead.
+        # URL downloads must carry a SHA256 HASH for reproducible verification.
+        if(NOT PML_TP_HASH)
+            message(FATAL_ERROR
+                "pml_third_party(${NAME}): URL downloads require HASH (SHA256)")
+        endif()
         set(_local "${CMAKE_SOURCE_DIR}/third_party/${NAME}")
         message(STATUS "pml: download ${PML_TP_URL} into third_party/${NAME}")
-        if(PML_TP_HASH)
-            set(_url_args URL_HASH SHA256=${PML_TP_HASH})
-        else()
-            set(_url_args "")
-        endif()
         FetchContent_Declare(
             ${NAME}
             URL          "${PML_TP_URL}"
-            ${_url_args}
+            URL_HASH     SHA256=${PML_TP_HASH}
             DOWNLOAD_EXTRACT_TIMESTAMP TRUE
             SOURCE_DIR   "${_local}"
         )
@@ -81,7 +113,6 @@ function(pml_third_party NAME)
                 ${NAME}
                 GIT_REPOSITORY "${PML_TP_REPO}"
                 GIT_TAG        "${PML_TP_TAG}"
-                GIT_SHALLOW    TRUE
                 SOURCE_DIR     "${_local}"
             )
             FetchContent_MakeAvailable(${NAME})
@@ -91,10 +122,11 @@ function(pml_third_party NAME)
     endif()
 endfunction()
 
-# nlohmann_json (header-only, in third_party/json/)
+# Third-party dependency pins (full immutable commit SHAs; tags may move).
+# URL-based pml_third_party(... URL ... HASH <sha256>) entries must provide HASH.
 pml_third_party(json
     REPO https://github.com/nlohmann/json.git
-    TAG  v3.12.0
+    TAG  55f93686c01528224f448c19128836e7df245f72  # v3.12.0
 )
 set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
 set(JSON_Install    OFF CACHE BOOL "" FORCE)
@@ -105,7 +137,7 @@ endif()
 # GoogleTest (in third_party/googletest/)
 pml_third_party(googletest
     REPO https://github.com/google/googletest.git
-    TAG  v1.17.0
+    TAG  52eb8108c5bdec04579160ae17225d66034bd723  # v1.17.0
 )
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 set(BUILD_GMOCK   OFF CACHE BOOL "" FORCE)
@@ -120,7 +152,7 @@ endif()
 set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 pml_third_party(zlib
     REPO https://github.com/madler/zlib.git
-    TAG  v1.3.1
+    TAG  51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf  # v1.3.1
 )
 # zlib's CMakeLists creates `zlib` + `zlibstatic` but no ZLIB::ZLIB alias and
 # no installed ZLIBConfig.cmake. libpng's CMakeLists then `find_package(ZLIB
@@ -153,7 +185,7 @@ set(SKIP_INSTALL_CONFIG_FILE ON CACHE BOOL "" FORCE)
 set(SKIP_INSTALL_ALL         ON CACHE BOOL "" FORCE)
 pml_third_party(libpng
     REPO https://github.com/pnggroup/libpng.git
-    TAG  v1.6.58
+    TAG  3061454d980de7d53608f594194cfac722721d2a  # v1.6.58
 )
 # libpng's CMakeLists exposes `png_static` (not PNG::PNG); add an alias.
 if(NOT TARGET PNG::PNG AND TARGET png_static)
@@ -169,8 +201,7 @@ if(PML_BUILD_GIF)
         message(STATUS "pml: git clone giflib 5.2.2 into third_party/giflib")
         FetchContent_Declare(giflib_populate
             GIT_REPOSITORY https://git.code.sf.net/p/giflib/code
-            GIT_TAG        5.2.2
-            GIT_SHALLOW    TRUE
+            GIT_TAG        44241952659c5db27da3d9db85d910c2b6904216  # 5.2.2
             SOURCE_DIR     "${_giflib_src}"
         )
         FetchContent_MakeAvailable(giflib_populate)
@@ -209,7 +240,7 @@ endif()
 if(PML_BUILD_FREETYPE)
     pml_third_party(freetype
         REPO https://github.com/freetype/freetype.git
-        TAG  VER-2-13-3
+        TAG  0a0221a1347e2f1e07c395263540026e9a0aa7c7  # VER-2-14-3
     )
 endif()
 

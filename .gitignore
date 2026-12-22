@@ -3,6 +3,13 @@ build/
 build[0-9]/
 out/
 
+# Third-party checkouts (managed by FetchContent or local clones; skia is vendored)
+third_party/*
+!third_party/skia/
+
+# Local agent worktrees
+.claude/worktrees/
+
 # IDE
 .vscode/
 .idea/

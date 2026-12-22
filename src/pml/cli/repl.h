@@ -16,7 +16,6 @@
 namespace pml {
 
 class PMLRuntime;
-class Environment;
 
 /// Run the interactive REPL (Read-Eval-Print Loop).
 ///
@@ -31,15 +30,16 @@ void run_repl(PMLRuntime& runtime);
 
 /// Run a single line of PML input and print the result(s) to stdout.
 ///
+/// Evaluation goes through PMLRuntime::execute_interactive() so the REPL shares
+/// the exact pipeline, state setup, and error handling of PMLRuntime::execute().
+///
 /// Returns true if the line was evaluated successfully (or had a recoverable
 /// error), false if the REPL should terminate (e.g. "(exit)").
 ///
 /// @param line     The raw input line from the user.
 /// @param runtime  The PMLRuntime instance.
-/// @param env      The global PML environment (from runtime.env()).
 /// @return False to terminate REPL, true otherwise.
-bool run_repl_line(const std::string& line, PMLRuntime& runtime,
-                   std::shared_ptr<Environment> env);
+bool run_repl_line(const std::string& line, PMLRuntime& runtime);
 
 /// Accumulate input for multi-line expressions.
 ///

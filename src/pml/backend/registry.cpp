@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <string>
 
 namespace pml {
 
@@ -73,25 +74,64 @@ auto BackendRegistry::create(const std::string& name)
     return nullptr;
 }
 
-auto BackendRegistry::create_best()
-    -> std::unique_ptr<RenderBackend>
+auto BackendRegistry::find_best(BackendCap required) const
+    -> std::optional<BackendInfo>
 {
-    if (backends_.empty()) {
-        return nullptr;
-    }
-
-    // Pick the backend with the highest active capability bits
-    const auto* best = &backends_[0];
-    uint8_t best_score = static_cast<uint8_t>(best->capabilities);
+    const BackendEntry* best = nullptr;
+    int best_score = -1;
+    uint16_t best_mask = 0;
 
     for (const auto& entry : backends_) {
-        const uint8_t score = static_cast<uint8_t>(entry.capabilities);
-        if (score > best_score) {
+        if (!has_all_capabilities(entry.capabilities, required)) {
+            continue;
+        }
+        const int score = capability_score(entry.capabilities);
+        const uint16_t mask = static_cast<uint16_t>(entry.capabilities);
+        if (best == nullptr || score > best_score ||
+            (score == best_score && mask > best_mask)) {
             best = &entry;
             best_score = score;
+            best_mask = mask;
         }
     }
 
+    if (best == nullptr) {
+        return std::nullopt;
+    }
+    return BackendInfo{
+        .name = best->name,
+        .description = best->description,
+        .capabilities = best->capabilities,
+    };
+}
+
+auto BackendRegistry::create_best(BackendCap required)
+    -> std::unique_ptr<RenderBackend>
+{
+    const BackendEntry* best = nullptr;
+    int best_score = -1;
+    uint16_t best_mask = 0;
+
+    // Pick the backend with the most capability bits set (among those
+    // satisfying `required`). Count in the full 16-bit domain so high bits
+    // (Tilemap/RenderChannels) are never truncated away.
+    for (const auto& entry : backends_) {
+        if (!has_all_capabilities(entry.capabilities, required)) {
+            continue;
+        }
+        const int score = capability_score(entry.capabilities);
+        const uint16_t mask = static_cast<uint16_t>(entry.capabilities);
+        if (best == nullptr || score > best_score ||
+            (score == best_score && mask > best_mask)) {
+            best = &entry;
+            best_score = score;
+            best_mask = mask;
+        }
+    }
+
+    if (best == nullptr) {
+        return nullptr;
+    }
     return best->factory();
 }
 
@@ -137,6 +177,36 @@ auto BackendRegistry::active() -> RenderBackend&
         active_ = active_instance_.get();
     }
     return *active_;
+}
+
+auto BackendRegistry::negotiate(BackendCap required, std::string_view operation)
+    -> Result<RenderBackend*>
+{
+    RenderBackend& backend = active();
+    const BackendInfo info = backend.info();
+
+    if (has_all_capabilities(info.capabilities, required)) {
+        return &backend;
+    }
+
+    const std::string missing =
+        missing_capabilities_message(info.capabilities, required);
+    std::string message;
+    if (!operation.empty()) {
+        message += std::string(operation);
+        message += ": ";
+    }
+    message += "active backend '" + info.name +
+               "' does not support required capabilities: " +
+               (missing.empty() ? std::string("(unnamed)") : missing);
+
+    std::optional<std::string> hint;
+    if (auto alternative = find_best(required)) {
+        if (alternative->name != info.name) {
+            hint = "backend '" + alternative->name + "' supports the required capabilities";
+        }
+    }
+    return std::unexpected(general_error(std::move(message), std::move(hint)));
 }
 
 }  // namespace pml

@@ -52,12 +52,13 @@ void ComponentRegistry::register_(const std::string& name,
     m_components[name] = std::move(entry);
 }
 
-Value ComponentRegistry::create(
+Result<Value> ComponentRegistry::create(
     const std::string& name,
     const std::unordered_map<std::string, Value>& kwargs) const {
     auto it = m_components.find(name);
     if (it == m_components.end()) {
-        throw std::runtime_error(std::format("Unknown component: {}", name));
+        return std::unexpected(
+            type_error(std::format("Unknown component: {}", name)));
     }
     return it->second.factory(kwargs);
 }
