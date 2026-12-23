@@ -15,6 +15,26 @@
 
 namespace pml {
 
+namespace {
+
+SourceLocation make_range(int line, int column, const std::string& filename,
+                          int end_line, int end_column) {
+    SourceLocation loc;
+    loc.line = line;
+    loc.column = column;
+    loc.filename = filename;
+    loc.end_line = end_line > 0 ? end_line : line;
+    loc.end_column = end_column > 0 ? end_column : column;
+    return loc;
+}
+
+SourceLocation token_range(const Token& token, const std::string& filename) {
+    return make_range(token.line, token.column, filename,
+                      token.end_line, token.end_column);
+}
+
+}  // namespace
+
 // ==========================================================================================================================================================================================================================================═
 // Constructor
 // ==========================================================================================================================================================================================================================================═
@@ -76,48 +96,60 @@ auto Parser::parse_expr() -> Result<Expr> {
         // Quote sugar: 'expr → (quote expr)
         case TokenType::QUOTE: {
             const Token& token = current();
-            SourceLocation loc{token.line, token.column, filename};
+            SourceLocation loc = token_range(token, filename);
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
                 return std::unexpected(std::move(expr).error());
             }
+            loc.end_line = last_location_.end_line;
+            loc.end_column = last_location_.end_column;
+            last_location_ = loc;
             return make_list({Symbol::interned("quote"), std::move(*expr)}, loc);
         }
 
         // Quasiquote sugar: `expr → (quasiquote expr)
         case TokenType::QUASIQUOTE: {
             const Token& token = current();
-            SourceLocation loc{token.line, token.column, filename};
+            SourceLocation loc = token_range(token, filename);
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
                 return std::unexpected(std::move(expr).error());
             }
+            loc.end_line = last_location_.end_line;
+            loc.end_column = last_location_.end_column;
+            last_location_ = loc;
             return make_list({Symbol::interned("quasiquote"), std::move(*expr)}, loc);
         }
 
         // Unquote-splicing: ,@expr → (unquote-splicing expr)
         case TokenType::UNQUOTE_SPLICE: {
             const Token& token = current();
-            SourceLocation loc{token.line, token.column, filename};
+            SourceLocation loc = token_range(token, filename);
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
                 return std::unexpected(std::move(expr).error());
             }
+            loc.end_line = last_location_.end_line;
+            loc.end_column = last_location_.end_column;
+            last_location_ = loc;
             return make_list({Symbol::interned("unquote-splicing"), std::move(*expr)}, loc);
         }
 
         // Unquote: ,expr → (unquote expr)
         case TokenType::UNQUOTE: {
             const Token& token = current();
-            SourceLocation loc{token.line, token.column, filename};
+            SourceLocation loc = token_range(token, filename);
             (void)advance();
             auto expr = parse_expr();
             if (!expr) {
                 return std::unexpected(std::move(expr).error());
             }
+            loc.end_line = last_location_.end_line;
+            loc.end_column = last_location_.end_column;
+            last_location_ = loc;
             return make_list({Symbol::interned("unquote"), std::move(*expr)}, loc);
         }
 
@@ -134,7 +166,7 @@ auto Parser::parse_expr() -> Result<Expr> {
 auto Parser::parse_list() -> Result<Expr> {
     // Save the opening ( position for error reporting
     const Token& open_token = current();
-    SourceLocation list_loc{open_token.line, open_token.column, filename};
+    SourceLocation list_loc = token_range(open_token, filename);
     (void)advance();  // skip (
 
     std::vector<Expr> items;
@@ -142,7 +174,7 @@ auto Parser::parse_list() -> Result<Expr> {
 
     while (!at_end() && current().type != TokenType::RPAREN) {
         const Token& elem_token = current();
-        SourceLocation elem_loc{elem_token.line, elem_token.column, filename};
+        SourceLocation elem_loc = token_range(elem_token, filename);
         auto expr = parse_expr();
         if (!expr) {
             // Panic-mode recovery: record the error and skip to the matching
@@ -150,12 +182,16 @@ auto Parser::parse_list() -> Result<Expr> {
             errors_.push_back(expr.error());
             skip_to_closing_rparen();
             if (!at_end() && current().type == TokenType::RPAREN) {
+                const Token& close_tok = current();
+                list_loc.end_line = close_tok.end_line > 0 ? close_tok.end_line : close_tok.line;
+                list_loc.end_column = close_tok.end_column > 0 ? close_tok.end_column : close_tok.column;
                 (void)advance();  // consume )
             }
+            last_location_ = list_loc;
             return make_list(std::move(items), list_loc, std::move(item_locs));
         }
         items.push_back(std::move(*expr));
-        item_locs.push_back(elem_loc);
+        item_locs.push_back(last_location_.line > 0 ? last_location_ : elem_loc);
     }
 
     // Unmatched '(' — missing closing ')'
@@ -172,7 +208,11 @@ auto Parser::parse_list() -> Result<Expr> {
         ));
     }
 
+    const Token& close_tok = current();
+    list_loc.end_line = close_tok.end_line > 0 ? close_tok.end_line : close_tok.line;
+    list_loc.end_column = close_tok.end_column > 0 ? close_tok.end_column : close_tok.column;
     (void)advance();  // skip )
+    last_location_ = list_loc;
     return make_list(std::move(items), list_loc, std::move(item_locs));
 }
 
@@ -180,7 +220,8 @@ auto Parser::parse_atom() -> Result<Expr> {
     const Token& token = current();
     (void)advance();
 
-    const SourceLocation loc{token.line, token.column, filename};
+    const SourceLocation loc = token_range(token, filename);
+    last_location_ = loc;
 
     switch (token.type) {
         case TokenType::INTEGER: {
@@ -253,7 +294,7 @@ auto Parser::parse_atom() -> Result<Expr> {
 
 auto Parser::parse_fnlit() -> Result<Expr> {
     const Token& token = current();  // the #( token
-    SourceLocation loc{token.line, token.column, filename};
+    SourceLocation loc = token_range(token, filename);
     (void)advance();  // consume FNLIT (#)
 
     // Expect LPAREN — the body list
@@ -265,6 +306,9 @@ auto Parser::parse_fnlit() -> Result<Expr> {
     // parse_list() returns a ListExpr with all body expressions as elements
     auto list_result = parse_list();
     if (!list_result) return std::unexpected(std::move(list_result).error());
+    // Span of the anonymous function literal covers the closing ')' as well.
+    loc.end_line = last_location_.end_line;
+    loc.end_column = last_location_.end_column;
 
     auto* lst = get_list(*list_result);
     if (!lst) {
@@ -352,6 +396,7 @@ auto Parser::parse_fnlit() -> Result<Expr> {
         lambda_children.push_back(std::move(e));
     }
 
+    last_location_ = loc;
     return make_list(std::move(lambda_children), loc);
 }
 

@@ -90,7 +90,14 @@ TEST(MCPDispatch, RequiresInitializationBeforeTools) {
     server.handle_message(rpc_request("initialize").dump());
     auto list = nlohmann::json::parse(server.handle_message(
         rpc_request("tools/list").dump()));
-    EXPECT_EQ(list["result"]["tools"].size(), 5u);
+    EXPECT_EQ(list["result"]["tools"].size(), 6u);
+    bool has_inspect = false;
+    for (const auto& tool : list["result"]["tools"]) {
+        if (tool.value("name", "") == "inspect_pml") {
+            has_inspect = true;
+        }
+    }
+    EXPECT_TRUE(has_inspect);
 }
 
 TEST(MCPTools, RenderSpriteReportsCanvasDimensions) {
@@ -127,4 +134,60 @@ TEST(MCPTools, ValidateReportsSyntaxErrors) {
     auto validation = nlohmann::json::parse(text);
     EXPECT_FALSE(validation["valid"].get<bool>());
     EXPECT_FALSE(validation["errors"].empty());
+}
+
+TEST(MCPTools, InspectPmlReturnsEditorProtocolEnvelope) {
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    nlohmann::json params;
+    params["name"] = "inspect_pml";
+    params["arguments"]["source"] =
+        "(canvas 40 30)\n(add (rect 1 2 3 4 :fill \"red\"))";
+    params["arguments"]["filename"] = "mcp_inspect.pml";
+
+    auto resp = nlohmann::json::parse(server.handle_message(
+        rpc_request("tools/call", params).dump()));
+    ASSERT_TRUE(resp.contains("result"));
+    const std::string text = resp["result"]["content"][0]["text"].get<std::string>();
+    auto doc = nlohmann::json::parse(text);
+    EXPECT_EQ(doc["protocol"], "pml.editor/1");
+    EXPECT_EQ(doc["pml_version"], pml::kVersion);
+    EXPECT_TRUE(doc["success"].get<bool>());
+    EXPECT_TRUE(doc["diagnostics"].is_array());
+    ASSERT_TRUE(doc["scene"].is_object());
+    ASSERT_EQ(doc["scene"]["nodes"].size(), 1u);
+    const auto& node = doc["scene"]["nodes"][0];
+    EXPECT_EQ(node["shape"], "rect");
+    EXPECT_EQ(node["source"]["file"], "mcp_inspect.pml");
+    EXPECT_EQ(node["source"]["start"]["line"], 2);
+}
+
+TEST(MCPTools, InspectPmlReportsMissingSourceAndHonoursIncludeScene) {
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    nlohmann::json missing;
+    missing["name"] = "inspect_pml";
+    missing["arguments"] = nlohmann::json::object();
+    auto missing_resp = nlohmann::json::parse(server.handle_message(
+        rpc_request("tools/call", missing).dump()));
+    ASSERT_TRUE(missing_resp.contains("result"));
+    auto missing_doc = nlohmann::json::parse(
+        missing_resp["result"]["content"][0]["text"].get<std::string>());
+    EXPECT_EQ(missing_doc["protocol"], "pml.editor/1");
+    EXPECT_FALSE(missing_doc["success"].get<bool>());
+    ASSERT_FALSE(missing_doc["diagnostics"].empty());
+    EXPECT_EQ(missing_doc["diagnostics"][0]["type"], "ArgumentError");
+
+    nlohmann::json no_scene;
+    no_scene["name"] = "inspect_pml";
+    no_scene["arguments"]["source"] = "(canvas 10 10)";
+    no_scene["arguments"]["include_scene"] = false;
+    auto no_scene_resp = nlohmann::json::parse(server.handle_message(
+        rpc_request("tools/call", no_scene).dump()));
+    auto no_scene_doc = nlohmann::json::parse(
+        no_scene_resp["result"]["content"][0]["text"].get<std::string>());
+    EXPECT_TRUE(no_scene_doc["success"].get<bool>());
+    EXPECT_TRUE(no_scene_doc["scene"].is_null());
 }

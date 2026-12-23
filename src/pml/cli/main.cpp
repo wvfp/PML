@@ -56,6 +56,8 @@ static CLIOptions parse_args(int argc, char* argv[])
             opts.watch = true;
         } else if (arg == "--json") {
             opts.json = true;
+        } else if (arg == "--scene") {
+            opts.scene = true;
         } else if (arg == "--check") {
             opts.check = true;
         } else if (arg[0] == '-') {
@@ -91,6 +93,7 @@ static void print_help(const char* prog)
         "  -o, --output-dir DIR    Output directory for rendered files\n"
         "  -w, --watch             Watch file for changes and re-execute\n"
         "      --json              Output results as JSON\n"
+        "      --scene             Emit an editor-protocol scene document (implies --json)\n"
         "      --check             Validate file for errors without executing\n"
         "  -h, --help              Show this help message\n"
         "\n"
@@ -100,8 +103,9 @@ static void print_help(const char* prog)
         "  %s hello.pml -o ./out   Execute and render to ./out/\n"
         "  %s hello.pml --watch    Watch and re-execute on changes\n"
         "  %s hello.pml --json     Output execution results as JSON\n"
+        "  %s hello.pml --json --scene  Emit editor-protocol document (pml.editor/1)\n"
         "  %s hello.pml --check    Validate hello.pml for errors\n",
-        pml::kVersion, prog, prog, prog, prog, prog, prog, prog);
+        pml::kVersion, prog, prog, prog, prog, prog, prog, prog, prog);
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -140,6 +144,11 @@ int main(int argc, char* argv[])
     if (opts.watch) {
         // Watch mode — auto-rerun on file change
         return pml::run_watch_mode(opts, runtime);
+    }
+
+    if (opts.scene) {
+        // Editor-protocol JSON document mode
+        return pml::run_scene_mode(opts, runtime);
     }
 
     if (opts.json) {

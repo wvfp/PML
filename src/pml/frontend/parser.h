@@ -52,6 +52,7 @@ private:
     std::string filename;
     size_t pos = 0;
     std::vector<PMLException> errors_;  ///< Errors collected during parse_all
+    SourceLocation last_location_;      ///< Span of the most recently parsed expression
 
     /// Parse a single expression from the current position.
     [[nodiscard]] auto parse_expr() -> Result<Expr>;

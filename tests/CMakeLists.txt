@@ -19,6 +19,8 @@ add_executable(pml-tests
     test_texture_pipeline.cpp
     test_shader_cache.cpp
     test_output_paths.cpp
+    test_source_spans.cpp
+    test_scene_json.cpp
     pml_builtins_smoke.cpp
 )
 

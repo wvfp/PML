@@ -46,7 +46,7 @@ auto Lexer::tokenize() -> Result<std::vector<Token>> {
         }
         tokens.push_back(std::move(*tok));
     }
-    tokens.push_back(Token{TokenType::END_OF_FILE, "", line, column});
+    tokens.push_back(Token{TokenType::END_OF_FILE, "", line, column, line, column});
     return tokens;
 }
 
@@ -82,11 +82,11 @@ auto Lexer::read_token() -> Result<Token> {
     // Parentheses
     if (ch == '(') {
         advance();
-        return Token{TokenType::LPAREN, "(", cur_line, cur_col};
+        return Token{TokenType::LPAREN, "(", cur_line, cur_col, line, column};
     }
     if (ch == ')') {
         advance();
-        return Token{TokenType::RPAREN, ")", cur_line, cur_col};
+        return Token{TokenType::RPAREN, ")", cur_line, cur_col, line, column};
     }
 
     // String literal
@@ -97,27 +97,27 @@ auto Lexer::read_token() -> Result<Token> {
     // Syntax sugar prefixes
     if (ch == '\'') {
         advance();
-        return Token{TokenType::QUOTE, "'", cur_line, cur_col};
+        return Token{TokenType::QUOTE, "'", cur_line, cur_col, line, column};
     }
     if (ch == '`') {
         advance();
-        return Token{TokenType::QUASIQUOTE, "`", cur_line, cur_col};
+        return Token{TokenType::QUASIQUOTE, "`", cur_line, cur_col, line, column};
     }
     if (ch == ',') {
         advance();
         // Check for ,@  (unquote-splicing)
         if (pos < source.size() && source[pos] == '@') {
             advance();
-            return Token{TokenType::UNQUOTE_SPLICE, ",@", cur_line, cur_col};
+            return Token{TokenType::UNQUOTE_SPLICE, ",@", cur_line, cur_col, line, column};
         }
-        return Token{TokenType::UNQUOTE, ",", cur_line, cur_col};
+        return Token{TokenType::UNQUOTE, ",", cur_line, cur_col, line, column};
     }
 
     // #( — anonymous function literal (only consume #, leave ( for LPAREN token)
     if (ch == '#') {
         if (pos + 1 < source.size() && source[pos + 1] == '(') {
             advance();
-            return Token{TokenType::FNLIT, "#(", cur_line, cur_col};
+            return Token{TokenType::FNLIT, "#(", cur_line, cur_col, line, column};
         }
         // else: fall through to read_atom() for #t/#f
     }
@@ -157,7 +157,7 @@ auto Lexer::read_string() -> Result<Token> {
             advance();
         } else if (ch == '"') {
             advance();  // skip closing "
-            return Token{TokenType::STRING, std::move(chars), str_line, str_col};
+            return Token{TokenType::STRING, std::move(chars), str_line, str_col, line, column};
         } else {
             chars.push_back(ch);
             advance();
@@ -201,10 +201,10 @@ auto Lexer::read_atom() -> Result<Token> {
 
     // Booleans
     if (text == "#t") {
-        return Token{TokenType::BOOLEAN, "#t", atom_line, atom_col};
+        return Token{TokenType::BOOLEAN, "#t", atom_line, atom_col, line, column};
     }
     if (text == "#f") {
-        return Token{TokenType::BOOLEAN, "#f", atom_line, atom_col};
+        return Token{TokenType::BOOLEAN, "#f", atom_line, atom_col, line, column};
     }
 
     // Keyword (starts with ':')
@@ -218,19 +218,19 @@ auto Lexer::read_atom() -> Result<Token> {
         else if (kw == "bg") kw = "background";
         else if (kw == "fn") kw = "font-name";
         else if (kw == "fs") kw = "font-size";
-        return Token{TokenType::KEYWORD, kw, atom_line, atom_col};
+        return Token{TokenType::KEYWORD, kw, atom_line, atom_col, line, column};
     }
 
     // Number: try integer then float
     if (looks_like_number(text)) {
         if (text.find('.') != std::string::npos) {
-            return Token{TokenType::FLOAT, text, atom_line, atom_col};
+            return Token{TokenType::FLOAT, text, atom_line, atom_col, line, column};
         }
-        return Token{TokenType::INTEGER, text, atom_line, atom_col};
+        return Token{TokenType::INTEGER, text, atom_line, atom_col, line, column};
     }
 
     // Symbol
-    return Token{TokenType::SYMBOL, text, atom_line, atom_col};
+    return Token{TokenType::SYMBOL, text, atom_line, atom_col, line, column};
 }
 
 // ==========================================================================================================================================================================================================================================═

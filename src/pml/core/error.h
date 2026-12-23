@@ -9,13 +9,14 @@
 namespace pml {
 
 /// 1-based source location for error reporting.
-/// Supports both single-point and range locations.
+/// Supports both single-point and range locations. When end_line/end_column
+/// are set they denote an exclusive end position.
 struct SourceLocation {
     int line{0};             ///< 1-based line number (start line for range)
     int column{0};           ///< 1-based column number (start column for range)
     std::string filename;    ///< Empty for REPL input
-    int end_line{0};         ///< 1-based end line (0 = single-point)
-    int end_column{0};       ///< 1-based end column (0 = single-point)
+    int end_line{0};         ///< 1-based exclusive end line (0 = single-point)
+    int end_column{0};       ///< 1-based exclusive end column (0 = single-point)
 
     /// Format as "filename:line:col" or "line N:M" when filename is empty.
     [[nodiscard]] auto to_string() const -> std::string;

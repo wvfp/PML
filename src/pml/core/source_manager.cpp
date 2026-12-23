@@ -44,7 +44,46 @@ bool SourceManager::load_file(const std::string& filename) {
 
 void SourceManager::load_source(
     const std::string& filename, const std::string& source) {
+    intern_file(filename);
     file_cache_[filename] = split_lines(source);
+}
+
+std::uint32_t SourceManager::intern_file(const std::string& filename) {
+    if (filename.empty()) {
+        return 0;
+    }
+    auto it = file_ids_.find(filename);
+    if (it != file_ids_.end()) {
+        return it->second;
+    }
+    const std::uint32_t id = static_cast<std::uint32_t>(filenames_.size()) + 1;
+    file_ids_.emplace(filename, id);
+    filenames_.push_back(filename);
+    return id;
+}
+
+const std::string& SourceManager::filename_for(std::uint32_t file_id) const noexcept {
+    static const std::string empty;
+    if (file_id == 0 || file_id > filenames_.size()) {
+        return empty;
+    }
+    return filenames_[file_id - 1];
+}
+
+SourceSpan SourceManager::make_span(const SourceLocation& loc) {
+    if (loc.line <= 0) {
+        return {};
+    }
+    SourceSpan span;
+    span.file_id = intern_file(loc.filename);
+    if (span.file_id == 0) {
+        return {};
+    }
+    span.start_line = loc.line;
+    span.start_column = loc.column;
+    span.end_line = loc.end_line > 0 ? loc.end_line : loc.line;
+    span.end_column = loc.end_column > 0 ? loc.end_column : loc.column;
+    return span;
 }
 
 bool SourceManager::ensure_loaded(const std::string& filename) {

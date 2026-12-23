@@ -5,7 +5,9 @@
 // ==========================================================================================================================================================================================================================================═
 
 #include "error.h"
+#include "source_span.h"
 
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -36,8 +38,21 @@ public:
     /// Return true if `filename` is currently cached.
     [[nodiscard]] bool is_loaded(const std::string& filename) const noexcept;
 
+    /// Register a filename and return its stable 1-based file id.
+    /// Empty filenames map to 0 (unknown).
+    [[nodiscard]] std::uint32_t intern_file(const std::string& filename);
+
+    /// Resolve a file id obtained from intern_file(). Returns an empty string
+    /// for id 0 or unknown ids.
+    [[nodiscard]] const std::string& filename_for(std::uint32_t file_id) const noexcept;
+
+    /// Build a compact SourceSpan from a SourceLocation (interning its filename).
+    [[nodiscard]] SourceSpan make_span(const SourceLocation& loc);
+
 private:
     std::unordered_map<std::string, std::vector<std::string>> file_cache_;
+    std::unordered_map<std::string, std::uint32_t> file_ids_;
+    std::vector<std::string> filenames_;
 };
 
 /// Return a reference to the global SourceManager singleton.

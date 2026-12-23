@@ -23,6 +23,7 @@ struct CLIOptions {
     std::string output_dir;       ///< -o / --output-dir
     bool watch{false};            ///< -w / --watch
     bool json{false};             ///< --json
+    bool scene{false};            ///< --scene (editor-protocol document; requires --json)
     bool check{false};            ///< --check (validate only, no execution)
     bool help{false};             ///< -h / --help
 };

@@ -4,6 +4,8 @@
 // ==========================================================================================================================================================================================================================================═
 
 #include "pml/api/api.h"
+#include "pml/api/editor_protocol.h"
+#include "pml/core/version.h"
 
 // ---- Frontend (lex → parse → expand) ----------------------------------------------------------------------------
 #include "pml/frontend/lexer.h"
@@ -707,6 +709,45 @@ nlohmann::json PMLRuntime::execute_pml(const std::string& source,
     }
     auto result = execute(source, filename);
     return result.to_json();
+}
+
+nlohmann::json PMLRuntime::execute_document(const std::string& source,
+                                            const nlohmann::json& options) {
+    std::string filename = "<stdin>";
+    bool include_scene = true;
+    if (options.is_object()) {
+        auto it_file = options.find("filename");
+        if (it_file != options.end() && it_file->is_string()) {
+            filename = it_file->get<std::string>();
+        }
+        auto it_scene = options.find("include_scene");
+        if (it_scene != options.end() && it_scene->is_boolean()) {
+            include_scene = it_scene->get<bool>();
+        }
+    }
+
+    auto result = execute(source, filename);
+
+    nlohmann::json doc;
+    doc["protocol"] = kEditorProtocol;
+    doc["pml_version"] = kVersion;
+    doc["success"] = result.success;
+    doc["value"] = result.value;
+    doc["files"] = result.files;
+    doc["error"] = result.error.has_value() ? *result.error : nlohmann::json(nullptr);
+
+    if (result.error.has_value()) {
+        doc["diagnostics"] = diagnostics_from_error_json(*result.error);
+    } else {
+        doc["diagnostics"] = nlohmann::json::array();
+    }
+
+    const bool with_scene = include_scene && result.success;
+    auto snapshot = scene_snapshot_to_json(ctx_, with_scene);
+    doc["scene"] = std::move(snapshot["scene"]);
+    doc["compositions"] = std::move(snapshot["compositions"]);
+    doc["timeline"] = std::move(snapshot["timeline"]);
+    return doc;
 }
 
 ValidationResult PMLRuntime::validate(const std::string& source,

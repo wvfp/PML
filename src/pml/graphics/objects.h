@@ -13,6 +13,7 @@
 #include "params.h"
 #include "transform.h"
 #include "graphics_types.h"
+#include "pml/core/source_span.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -158,6 +159,11 @@ struct GraphicObject {
     /// Default-constructed objects use id == 0 (reserved, never issued).
     uint64_t id{};
 
+    /// Source range that created this object (empty when unavailable).
+    /// Preserved across copies and immutable-style wrappers; new objects
+    /// created by builtins receive the call-site span.
+    SourceSpan source{};
+
     // ---- Constructors ----------------------------------------------------------------------------------------------------─
 
     GraphicObject() = default;
@@ -195,6 +201,9 @@ struct GraphicObject {
 
     /// Return a copy with one child appended (detaches only if shared).
     [[nodiscard]] GraphicObject with_child(GraphicObject child) const;
+
+    /// Return a copy carrying the given source span (used by the evaluator).
+    [[nodiscard]] GraphicObject with_source(SourceSpan span) const;
 
     // ---- Debugging --------------------------------------------------------------------------------------------------------─
 

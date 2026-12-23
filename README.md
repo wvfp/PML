@@ -186,7 +186,7 @@ cmake --preset debug
 # 构建
 cmake --build --preset debug
 
-# 运行测试（496 项测试：单元测试 + 冒烟测试）
+# 运行测试（518 项测试：单元测试 + 冒烟测试）
 ctest --preset debug
 ```
 
@@ -206,7 +206,12 @@ ctest --preset debug
 
 # JSON 输出模式
 ./build/debug/src/pml/cli/Debug/pml.exe hello.pml --json
+
+# 编辑器协议场景 JSON（pml.editor/1，含源码范围与诊断）
+./build/debug/src/pml/cli/Debug/pml.exe hello.pml --json --scene
 ```
+
+加载了 Skia 后可通过 MCP（`pml-mcp.exe`）使用 `inspect_pml` 获取同一协议文档。协议字段说明见 [`docs/EDITOR_PROTOCOL.md`](docs/EDITOR_PROTOCOL.md)。
 
 **输出路径规则**（`render` / `render-set` / `render-spritesheet` / 动画渲染 / `composition-*` 统一）：
 - 相对文件名且未指定 `-o`：相对当前 `.pml` 源文件所在目录解析；
@@ -241,7 +246,7 @@ PML/
 │   └── api/              # PMLRuntime 统一接口 + 纹理缓存
 ├── examples/             # 示例脚本与输出
 ├── docs/                 # 文档与计划
-├── tests/                # 单元测试与冒烟测试（496 项）
+├── tests/                # 单元测试与冒烟测试（518 项）
 ├── pml-vscode/           # VSCode 扩展
 └── stdlib/               # PML 标准库
 ```

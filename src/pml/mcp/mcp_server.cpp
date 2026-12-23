@@ -384,6 +384,36 @@ nlohmann::json MCPServer::handle_tools_list() {
         tools.push_back(std::move(tool));
     }
 
+    // ---- Tool 6: inspect_pml --------------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "inspect_pml";
+        tool["description"] =
+            "Execute PML source and return a versioned editor-protocol envelope "
+            "(pml.editor/1): diagnostics, output files, scene tree with source "
+            "ranges, compositions and timeline summary. Intended for editor/UI "
+            "integration and source-to-preview navigation.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+
+        nlohmann::json props;
+        props["source"]["type"] = "string";
+        props["source"]["description"] = "PML source code to execute and inspect";
+        props["filename"]["type"] = "string";
+        props["filename"]["description"] = "Optional filename used in diagnostics and source spans";
+        props["include_scene"]["type"] = "boolean";
+        props["include_scene"]["description"] = "Include the scene snapshot (default true)";
+        schema["properties"] = std::move(props);
+
+        nlohmann::json required = nlohmann::json::array();
+        required.push_back("source");
+        schema["required"] = std::move(required);
+
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
     nlohmann::json result;
     result["tools"] = std::move(tools);
     return result;
@@ -412,6 +442,8 @@ nlohmann::json MCPServer::handle_tools_call(const nlohmann::json& params) {
     nlohmann::json tool_result;
     if (name == "execute_pml") {
         tool_result = tool_execute_pml(args);
+    } else if (name == "inspect_pml") {
+        tool_result = tool_inspect_pml(args);
     } else if (name == "render_sprite") {
         tool_result = tool_render_sprite(args);
     } else if (name == "validate") {
@@ -453,6 +485,35 @@ nlohmann::json MCPServer::tool_execute_pml(const nlohmann::json& args) {
     std::string source = it_source->get<std::string>();
     auto result = m_runtime->execute_pml(source);
     return result;
+}
+
+// ==========================================================================================================================================================================================================================================═
+// Tool: inspect_pml
+// ==========================================================================================================================================================================================================================================═
+
+nlohmann::json MCPServer::tool_inspect_pml(const nlohmann::json& args) {
+    auto it_source = args.find("source");
+    if (it_source == args.end() || !it_source->is_string()) {
+        return {{"protocol", "pml.editor/1"},
+                {"success", false},
+                {"diagnostics", nlohmann::json::array({{
+                    {"severity", "error"},
+                    {"type", "ArgumentError"},
+                    {"message", "Missing required argument: 'source'"},
+                }})}};
+    }
+
+    nlohmann::json options = nlohmann::json::object();
+    auto it_filename = args.find("filename");
+    if (it_filename != args.end() && it_filename->is_string()) {
+        options["filename"] = it_filename->get<std::string>();
+    }
+    auto it_scene = args.find("include_scene");
+    if (it_scene != args.end() && it_scene->is_boolean()) {
+        options["include_scene"] = it_scene->get<bool>();
+    }
+
+    return m_runtime->execute_document(it_source->get<std::string>(), options);
 }
 
 // ==========================================================================================================================================================================================================================================═

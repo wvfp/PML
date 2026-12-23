@@ -189,7 +189,12 @@ ctest --preset debug
 
 # JSON output
 ./build/debug/src/pml/cli/Debug/pml.exe hello.pml --json
+
+# Editor-protocol scene JSON (pml.editor/1, with source ranges and diagnostics)
+./build/debug/src/pml/cli/Debug/pml.exe hello.pml --json --scene
 ```
+
+The MCP server (`pml-mcp.exe`) exposes the same document through the `inspect_pml` tool. See [`docs/EDITOR_PROTOCOL.md`](docs/EDITOR_PROTOCOL.md) for the schema.
 
 **Output path policy** (shared by `render`, `render-set`, `render-spritesheet`, animation rendering and `composition-*`):
 - Relative filename without `-o`: resolved against the `.pml` source file's directory.
@@ -225,7 +230,7 @@ PML/
 │   └── api/           # PMLRuntime unified interface
 ├── examples/          # Example scripts & outputs
 ├── docs/assets/       # Documentation resources
-├── tests/             # Unit & smoke tests (496 cases)
+├── tests/             # Unit & smoke tests (518 cases)
 └── pml-vscode/        # VSCode extension
 ```
 

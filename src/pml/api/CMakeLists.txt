@@ -6,6 +6,7 @@
 set(PML_API_SOURCES
     api.cpp
     context.cpp
+    editor_protocol.cpp
 )
 add_library(pml_api ${PML_API_SOURCES})
 

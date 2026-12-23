@@ -10,7 +10,9 @@
 #include "cli_errors.h"
 
 #include "pml/api/api.h"
+#include "pml/api/editor_protocol.h"
 #include "pml/core/error.h"
+#include "pml/core/version.h"
 #include "pml/graphics/output_path.h"
 #include "pml/layer/composition.h"
 #include "pml/layer/layer_builtins.h"
@@ -110,6 +112,63 @@ int run_json_mode(const CLIOptions& opts, PMLRuntime& runtime)
     std::cout << j.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) << std::endl;
 
     return r.success ? 0 : 1;
+}
+
+// ==========================================================================================================================================================================================================================================═
+// Editor scene mode (pml.editor/1)
+// ==========================================================================================================================================================================================================================================═
+
+int run_scene_mode(const CLIOptions& opts, PMLRuntime& runtime)
+{
+    if (!opts.output_dir.empty()) {
+        runtime.context().output_dir = absolute_path(opts.output_dir);
+    }
+
+    std::ifstream file(opts.file);
+    nlohmann::json doc;
+    if (!file.is_open()) {
+        doc["protocol"] = kEditorProtocol;
+        doc["pml_version"] = kVersion;
+        doc["success"] = false;
+        doc["value"] = nullptr;
+        doc["files"] = nlohmann::json::array();
+        doc["error"] = nlohmann::json{
+            {"type", "ResourceError"},
+            {"message", std::format("Cannot open file: {}", opts.file)},
+            {"hint", "Check that the file exists and is readable."},
+        };
+        doc["diagnostics"] = diagnostics_from_error_json(doc["error"]);
+        doc["scene"] = nullptr;
+        doc["compositions"] = nlohmann::json::array();
+        doc["timeline"] = nullptr;
+        std::cout << doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace)
+                  << std::endl;
+        return 1;
+    }
+
+    std::ostringstream ss;
+    ss << file.rdbuf();
+    std::string source = std::move(ss).str();
+
+    // Redirect stdout during execution so (print ...) output doesn't pollute
+    // the JSON response. Captured output is attached as a "messages" field.
+    auto old_buf = std::cout.rdbuf();
+    std::ostringstream capture_buf;
+    std::cout.rdbuf(capture_buf.rdbuf());
+
+    nlohmann::json options = {{"filename", opts.file}, {"include_scene", true}};
+    doc = runtime.execute_document(source, options);
+
+    std::cout.rdbuf(old_buf);
+
+    std::string captured = capture_buf.str();
+    if (!captured.empty()) {
+        doc["messages"] = std::move(captured);
+    }
+    std::cout << doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace)
+              << std::endl;
+
+    return doc.value("success", false) ? 0 : 1;
 }
 
 // ==========================================================================================================================================================================================================================================═

@@ -130,6 +130,15 @@ class PMLRuntime {
     execute_pml(const std::string& source,
                 const nlohmann::json& options = nlohmann::json::object());
 
+    /// Execute PML and return an editor-protocol envelope (pml.editor/1).
+    ///
+    /// The envelope contains the usual execution fields (success/value/files/
+    /// error) plus `diagnostics`, and scene snapshots (`scene`, `compositions`,
+    /// `timeline`). Options: "filename" (string), "include_scene" (bool).
+    [[nodiscard]] nlohmann::json
+    execute_document(const std::string& source,
+                     const nlohmann::json& options = nlohmann::json::object());
+
     /// Validate PML source code without executing it.
     ///
     /// Checks lexing, parsing, and macro expansion for errors.

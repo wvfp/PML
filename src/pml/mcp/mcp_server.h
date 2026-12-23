@@ -67,6 +67,7 @@ private:
     // ---- Tool implementations ----------------------------------------------------------------------------------------─
 
     nlohmann::json tool_execute_pml(const nlohmann::json& args);
+    nlohmann::json tool_inspect_pml(const nlohmann::json& args);
     nlohmann::json tool_render_sprite(const nlohmann::json& args);
     nlohmann::json tool_validate(const nlohmann::json& args);
     nlohmann::json tool_list_components(const nlohmann::json& args);

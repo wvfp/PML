@@ -171,6 +171,38 @@ TEST(CliTest, JsonModeOutputsEvaluationResult) {
     EXPECT_NE(result.output.find("\"value\": 3"), std::string::npos);
 }
 
+TEST(CliTest, JsonSceneModeEmitsEditorProtocolDocument) {
+    TempCliDir dir;
+    const auto file = dir.write(
+        "scene.pml",
+        "(canvas 20 10 :bg \"#ffffff\")\n"
+        "(add (rect 1 2 3 4 :fill \"#ff0000\"))\n");
+    auto result = run_cli("--json --scene \"" + file + "\"");
+    ASSERT_EQ(result.exit_code, 0) << result.output;
+    auto doc = nlohmann::json::parse(result.output);
+    EXPECT_EQ(doc["protocol"], "pml.editor/1");
+    EXPECT_TRUE(doc["success"].get<bool>());
+    EXPECT_TRUE(doc["diagnostics"].is_array());
+    ASSERT_TRUE(doc["scene"].is_object());
+    ASSERT_EQ(doc["scene"]["nodes"].size(), 1u);
+    const auto& node = doc["scene"]["nodes"][0];
+    EXPECT_EQ(node["shape"], "rect");
+    EXPECT_EQ(node["source"]["file"], file);
+    EXPECT_EQ(node["source"]["start"]["line"], 2);
+}
+
+TEST(CliTest, SceneModeReportsErrorsAsEnvelope) {
+    TempCliDir dir;
+    const auto bad = dir.write("bad.pml", "(canvas 10 10)\n(add (rect 0 0\n");
+    auto result = run_cli("--scene \"" + bad + "\"");
+    EXPECT_NE(result.exit_code, 0) << result.output;
+    auto doc = nlohmann::json::parse(result.output);
+    EXPECT_EQ(doc["protocol"], "pml.editor/1");
+    EXPECT_FALSE(doc["success"].get<bool>());
+    EXPECT_FALSE(doc["diagnostics"].empty());
+    EXPECT_TRUE(doc["scene"].is_null());
+}
+
 TEST(CliTest, RenderOutputPathsFollowUnifiedPolicy) {
     TempCliDir dir;
     const auto file = dir.write(

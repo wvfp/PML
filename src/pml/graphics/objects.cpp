@@ -181,6 +181,13 @@ GraphicObject GraphicObject::with_child(GraphicObject child) const
     return result;
 }
 
+GraphicObject GraphicObject::with_source(SourceSpan span) const
+{
+    GraphicObject result = *this;
+    result.source = span;
+    return result;
+}
+
 // ── to_string(ShapeType) ──────────────────────────────────────────────────────
 
 std::string to_string(ShapeType type) {

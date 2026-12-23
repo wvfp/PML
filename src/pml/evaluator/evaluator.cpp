@@ -16,8 +16,10 @@
 #include "pml/api/context.h"
 #include "pml/core/call_stack.h"
 #include "pml/core/kwargs.h"
+#include "pml/core/source_manager.h"
 #include "pml/evaluator/builtins_helpers.h"
 #include "pml/frontend/expander.h"
+#include "pml/graphics/objects.h"
 
 #include <algorithm>
 #include <atomic>
@@ -485,6 +487,43 @@ Result<std::shared_ptr<Environment>> bind_procedure_env(
 // apply_function
 // ==========================================================================================================================================================================================================================================═
 
+namespace {
+
+/// Recursively assign @p span to objects that do not yet carry a source range.
+/// Existing spans (e.g. copied from an origin shape by a style wrapper) are
+/// preserved.
+void stamp_graphic_sources(GraphicObject& obj, const SourceSpan& span) {
+    if (!obj.source.valid()) {
+        obj.source = span;
+    }
+    if (!obj.children.empty()) {
+        auto& children = obj.children.mutable_vector();
+        for (auto& child : children) {
+            stamp_graphic_sources(child, span);
+        }
+    }
+}
+
+/// If a builtin returned a GraphicObject, attach the builtin call's source
+/// range to any nodes that don't already have one.
+void stamp_builtin_result(Result<Value>& result, const SourceLocation& call_site) {
+    if (!result || call_site.line <= 0) {
+        return;
+    }
+    const auto* go_ptr = result->as_graphic_object();
+    if (!go_ptr || !*go_ptr) {
+        return;
+    }
+    SourceManager& sources = get_global_source_manager();
+    const SourceSpan span = sources.make_span(call_site);
+    if (!span.valid()) {
+        return;
+    }
+    stamp_graphic_sources(**go_ptr, span);
+}
+
+}  // namespace
+
 Result<EvalResult> apply_function(
     const Value& func,
     const std::vector<Value>& args,
@@ -548,12 +587,14 @@ Result<EvalResult> apply_function(
             // the flattened keyword pairs back into another map.
             kwargs::ActiveKwargsScope kw_scope(
                 &kwargs, &merged, args.size());
-            auto result = arg->call(merged, *env);
+            auto result = arg->call(merged, *env, call_site);
             if (!result) return attach_frame(std::move(result).error());
+            stamp_builtin_result(result, call_site);
             return std::move(*result);
         }
-        auto result = arg->call(args, *env);
+        auto result = arg->call(args, *env, call_site);
         if (!result) return attach_frame(std::move(result).error());
+        stamp_builtin_result(result, call_site);
         return std::move(*result);
     }
 

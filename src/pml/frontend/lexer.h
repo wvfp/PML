@@ -41,6 +41,8 @@ struct Token {
     std::string value;   // lexeme text (without surrounding quotes for strings)
     int line;            // 1-based
     int column;          // 1-based (position of first char)
+    int end_line{0};     // 1-based exclusive end line
+    int end_column{0};   // 1-based exclusive end column
 };
 
 // ==========================================================================================================================================================================================================================================═
