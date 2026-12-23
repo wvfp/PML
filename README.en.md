@@ -192,6 +192,9 @@ ctest --preset debug
 
 # Editor-protocol scene JSON (pml.editor/1, with source ranges and diagnostics)
 ./build/debug/src/pml/cli/Debug/pml.exe hello.pml --json --scene
+
+# Execute an unsaved buffer from stdin against its real path (imports/outputs)
+./build/debug/src/pml/cli/Debug/pml.exe --stdin --filename ./hello.pml --json --scene -o ./out
 ```
 
 The MCP server (`pml-mcp.exe`) exposes the same document through the `inspect_pml` tool. See [`docs/EDITOR_PROTOCOL.md`](docs/EDITOR_PROTOCOL.md) for the schema.
@@ -230,7 +233,7 @@ PML/
 │   └── api/           # PMLRuntime unified interface
 ├── examples/          # Example scripts & outputs
 ├── docs/assets/       # Documentation resources
-├── tests/             # Unit & smoke tests (518 cases)
+├── tests/             # Unit & smoke tests (521 cases)
 └── pml-vscode/        # VSCode extension
 ```
 

@@ -5,7 +5,7 @@ import * as crypto from 'crypto';
 import * as os from 'os';
 import { executePML, selectMainFile, resolveBinaryPath, RenderError, notifyErrorOnce, resetFirstErrorShown } from './executor';
 import { getDiagnostics, updateStatusBar } from './extension';
-import { setDiagnostics, clearDiagnostics } from './diagnostics';
+import { setDiagnosticsFromErrors, clearDiagnostics } from './diagnostics';
 import { logRender } from './outputChannel';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -61,11 +61,12 @@ class PMLDocument implements vscode.CustomDocument {
  *                                 the initial render, and handles cleanup.
  * 3. On each render cycle:
  *    a. Read the document text from the editor buffer.
- *    b. Write it to a temporary file under `%TEMP%/pml-preview/<hash>/`.
- *    c. Spawn `pml.exe` (via `executePML`) with `--json` output.
- *    d. On success → clear diagnostics, convert output file paths to WebView
+ *    b. Spawn `pml.exe` with `--stdin --filename <real path> --json --scene -o <tempDir>`
+ *       so the unsaved buffer executes against its real project path.
+ *    c. On success → clear diagnostics, convert output file paths to data
  *       URIs, and `postMessage({ command: 'render', files })`.
- *    e. On failure → set diagnostics, `postMessage({ command: 'error', … })`.
+ *    d. On failure → route diagnostics to their source files (including
+ *       imported files), `postMessage({ command: 'error', … })`.
  *
  * ## Temp file management
  *
@@ -127,6 +128,12 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
    * caught by `onDidChangeTextDocument` / `onDidSaveTextDocument`.
    */
   private _depWatchers: Map<string, vscode.Disposable> = new Map();
+
+  /**
+   * Diagnostic URIs written by the last failing render, per main file key.
+   * Used to clear diagnostics on imported files that no longer have errors.
+   */
+  private _diagnosticUris: Map<string, Map<string, vscode.Uri>> = new Map();
 
   constructor(private context: vscode.ExtensionContext) {
     // Clean up temp directories older than 24 hours on startup.
@@ -256,6 +263,9 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
       // Remove from active-previews map
       this._activePreviews.delete(fileKey);
 
+      // Clear diagnostics routed to the main or imported source files.
+      this._clearDiagnosticsFor(fileKey, document.uri);
+
       // Clean up dependency graph entries for this file
       this._dependencyGraph.delete(fileKey);
       for (const [, mainKeys] of this._reverseDeps) {
@@ -315,6 +325,7 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
     let elapsed = 0;
     let binaryPath = '';
     let sourceDir = '';
+    const fileKey = document.uri.fsPath.toLowerCase();
     try {
       updateStatusBar('rendering');
       const renderStart = performance.now();
@@ -323,45 +334,27 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
       const textDocument = await vscode.workspace.openTextDocument(document.uri);
       const content = textDocument.getText();
 
-      // ── Step 2: write to temp file ──────────────────────────────────────
-      const pmlPath = path.join(tempDir, 'source.pml');
-      fs.writeFileSync(pmlPath, content, 'utf-8');
-
-      // ── Step 3: spawn PML CLI ───────────────────────────────────────────
-      // KEY DESIGN: cwd = original source directory, NOT tempDir.
-      //   - cwd=sourceDir: (import "foo.pml") resolves against the actual
-      //     project directory (e.g. W:\v\PML-Project), not a temp dir.
-      //   - NOTE: -o is ignored in --json mode (run_json_mode doesn't read
-      //     opts.output_dir). Output files are written to CWD (= sourceDir).
-      //     We copy them to tempDir afterwards for WebView serving.
+      // ── Step 2: spawn PML CLI with the unsaved buffer on stdin ─────────
+      // The real document path is passed as --filename so imports, source
+      // spans and diagnostics resolve against the actual project file rather
+      // than a temporary copy in tempDir. Outputs are written to tempDir via
+      // -o so the WebView can inline them.
       binaryPath = resolveBinaryPath(this.context);
       sourceDir = path.dirname(document.uri.fsPath);
-      const result = await executePML(pmlPath, sourceDir, binaryPath);
+      const result = await executePML(
+        document.uri.fsPath,
+        sourceDir,
+        binaryPath,
+        tempDir,
+        content,
+      );
       const elapsed = Math.round(performance.now() - renderStart);
 
-      // ── Step 4: copy output files from sourceDir → tempDir ────────────
-      // The CLI writes to CWD (sourceDir); we need them in tempDir for
-      // asWebviewUri() / localResourceRoots.
-      for (const file of result.files) {
-        const src = path.resolve(sourceDir, file);
-        const dst = path.resolve(tempDir, file);
-        try {
-          if (fs.existsSync(src)) {
-            fs.mkdirSync(path.dirname(dst), { recursive: true });
-            fs.copyFileSync(src, dst);
-          } else {
-            console.warn(`[PML] Output file missing at source: ${src}`);
-          }
-        } catch (e) {
-          console.warn(`[PML] Failed to copy ${src} -> ${dst}:`, e);
-        }
-      }
-
-      // ── Step 5: build file URIs and post to WebView ───────────────────
+      // ── Step 3: build file URIs and post to WebView ───────────────────
       if (result.success) {
         // ── Success ─────────────────────────────────────────────────────
         resetFirstErrorShown();
-        clearDiagnostics(document.uri);
+        this._clearDiagnosticsFor(fileKey, document.uri);
         updateStatusBar('success', `${elapsed}ms`);
 
         const files = this._buildFileUris(result.files, tempDir, webviewPanel);
@@ -375,20 +368,32 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
         // The user may have added or removed (import "...") forms since the
         // last render. Rebuild the dependency graph with the current editor
         // buffer content so that watchers stay in sync.
-        const depFileKey = document.uri.fsPath.toLowerCase();
-        this._updateDependencyTracking(depFileKey, content, sourceDir);
+        this._updateDependencyTracking(fileKey, content, sourceDir);
       } else {
         // ── PML error ────────────────────────────────────────────────────
         updateStatusBar('error');
-        if (result.error) {
-          setDiagnostics(document.uri, [result.error]);
+        const errors = result.diagnostics.length > 0
+          ? result.diagnostics
+          : (result.error ? [result.error] : []);
+        const currentUris = setDiagnosticsFromErrors(document.uri, errors);
+        const previousUris = this._diagnosticUris.get(fileKey);
+        if (previousUris) {
+          for (const [key, uri] of previousUris) {
+            if (!currentUris.has(key)) {
+              clearDiagnostics(uri);
+            }
+          }
+        }
+        this._diagnosticUris.set(fileKey, currentUris);
+
+        const err = result.error ?? errors[0] ?? null;
+        if (err) {
           notifyErrorOnce(
-            result.error.type ?? 'PMLExecutionError',
-            result.error.message ?? 'PML execution failed',
+            err.type ?? 'PMLExecutionError',
+            err.message ?? 'PML execution failed',
           );
         }
-        const err = result.error;
-        logRender(document.uri.fsPath, binaryPath, sourceDir, false, elapsed, result.files, result.error);
+        logRender(document.uri.fsPath, binaryPath, sourceDir, false, elapsed, result.files, err);
         this._postMessage(webviewPanel, {
           command: 'error',
           type: err?.type ?? 'PMLExecutionError',
@@ -404,7 +409,7 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
       // ── System error (rejected promise, file I/O, etc.) ─────────────────
       updateStatusBar('error');
       const message = err instanceof Error ? err.message : String(err);
-      clearDiagnostics(document.uri);
+      this._clearDiagnosticsFor(fileKey, document.uri);
       notifyErrorOnce('PMLSystemError', message);
       logRender(document.uri.fsPath, binaryPath, sourceDir, false, elapsed, [], null);
       this._postMessage(webviewPanel, {
@@ -420,13 +425,10 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
   /**
    * Build data:image/png;base64 URIs from the output file list.
    *
-   * Files are expected to already exist in @p tempDir (they were copied from
-   * sourceDir after CLI execution). Each file is read into a base64 data URI
-   * that bypasses CSP and localResourceRoots entirely.
-   *
-   * This approach trades file-system serving (asWebviewUri) for inline data
-   * transport via postMessage. For typical PML output sizes (10–200 KB) it
-   * performs identically and eliminates all CSP / resource-root issues.
+   * Output files are absolute paths produced by the CLI under @p tempDir
+   * (`-o`); relative entries are resolved against @p tempDir as a fallback.
+   * Each file is read into a base64 data URI that bypasses CSP and
+   * localResourceRoots entirely.
    */
   private _buildFileUris(
     fileList: string[],
@@ -437,7 +439,7 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
     const mainFile = selectMainFile(fileList);
     return fileList
       .map(file => {
-        const absPath = path.resolve(tempDir, file);
+        const absPath = path.isAbsolute(file) ? file : path.resolve(tempDir, file);
         if (!fs.existsSync(absPath)) {
           return null;
         }
@@ -482,6 +484,21 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
       clearTimeout(this._debounceTimer);
       this._debounceTimer = undefined;
     }
+  }
+
+  /**
+   * Clear diagnostics for the primary document and every file that received
+   * routed diagnostics during the last failing render.
+   */
+  private _clearDiagnosticsFor(fileKey: string, primaryUri: vscode.Uri): void {
+    const previous = this._diagnosticUris.get(fileKey);
+    if (previous) {
+      for (const uri of previous.values()) {
+        clearDiagnostics(uri);
+      }
+      this._diagnosticUris.delete(fileKey);
+    }
+    clearDiagnostics(primaryUri);
   }
 
   /** Best-effort removal of the per-document temp directory. */

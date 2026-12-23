@@ -2,7 +2,9 @@
 
 - 源码范围（`SourceSpan`）：词法/语法记录 1-based 半开区间 `[start, end)`；宏生成节点映射到调用处、实参保留原位置；图形对象携带产生它的表达式范围
 - 编辑器协议 `pml.editor/1`：`PMLRuntime::execute_document()`、CLI `--json --scene`、MCP `inspect_pml`，输出诊断、场景节点树、composition/layer 树与 timeline 摘要
-- 新增 `docs/EDITOR_PROTOCOL.md`；测试增至 518 项（debug 全量通过）
+- CLI 新增 `--stdin --filename PATH`：未保存缓冲区使用真实逻辑路径执行，import/源码范围/诊断/相对输出均按真实路径解析
+- VSCode 扩展改用 `--stdin --json --scene -o <temp>`：去掉临时 `source.pml`，诊断使用完整起止范围并按 `filename` 归属到主文件或导入文件，输出直接使用返回的绝对路径
+- 新增 `docs/EDITOR_PROTOCOL.md`；测试增至 521 项（debug 全量通过）
 
 ---
 

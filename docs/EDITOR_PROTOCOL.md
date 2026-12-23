@@ -22,6 +22,14 @@ existing fields keep their meaning and types.
   attached as `messages`. `-o/--output-dir` is honoured for inline renders.
   A missing input file still produces a protocol envelope with a
   `ResourceError` diagnostic.
+- CLI `--stdin --filename PATH`: read PML source from standard input while
+  using `PATH` as the logical source filename. This lets editors execute
+  unsaved buffers as if they lived at the real document path: relative
+  `import`s, `source.file` ranges, error diagnostics and relative output paths
+  all resolve against `PATH`, while `-o DIR` still controls where renders are
+  written. `--filename` is optional (default `<stdin>`) and requires
+  `--stdin`; `--stdin` cannot be combined with a positional file or `--watch`.
+  It works with `--json`, `--scene`, `--check`, and plain execution.
 - MCP `inspect_pml` arguments: `source` (required string), `filename`
   (optional string), `include_scene` (optional bool). The result is returned
   as pretty-printed JSON in the MCP text content. Missing `source` returns a

@@ -58,6 +58,15 @@ static CLIOptions parse_args(int argc, char* argv[])
             opts.json = true;
         } else if (arg == "--scene") {
             opts.scene = true;
+        } else if (arg == "--stdin") {
+            opts.stdin_input = true;
+        } else if (arg == "--filename") {
+            if (i + 1 < argc) {
+                opts.stdin_filename = argv[++i];
+            } else {
+                std::cerr << "Error: --filename requires a path argument." << std::endl;
+                std::exit(1);
+            }
         } else if (arg == "--check") {
             opts.check = true;
         } else if (arg[0] == '-') {
@@ -70,6 +79,19 @@ static CLIOptions parse_args(int argc, char* argv[])
             std::cerr << "Error: unexpected argument: " << arg << std::endl;
             std::exit(1);
         }
+    }
+
+    if (opts.stdin_input && file_seen) {
+        std::cerr << "Error: --stdin cannot be combined with a file argument." << std::endl;
+        std::exit(1);
+    }
+    if (opts.stdin_input && opts.watch) {
+        std::cerr << "Error: --stdin cannot be combined with --watch." << std::endl;
+        std::exit(1);
+    }
+    if (!opts.stdin_filename.empty() && !opts.stdin_input) {
+        std::cerr << "Error: --filename requires --stdin." << std::endl;
+        std::exit(1);
     }
 
     return opts;
@@ -94,6 +116,8 @@ static void print_help(const char* prog)
         "  -w, --watch             Watch file for changes and re-execute\n"
         "      --json              Output results as JSON\n"
         "      --scene             Emit an editor-protocol scene document (implies --json)\n"
+        "      --stdin             Read PML source from standard input\n"
+        "      --filename PATH     Logical filename for --stdin (imports, spans, diagnostics)\n"
         "      --check             Validate file for errors without executing\n"
         "  -h, --help              Show this help message\n"
         "\n"
@@ -104,8 +128,9 @@ static void print_help(const char* prog)
         "  %s hello.pml --watch    Watch and re-execute on changes\n"
         "  %s hello.pml --json     Output execution results as JSON\n"
         "  %s hello.pml --json --scene  Emit editor-protocol document (pml.editor/1)\n"
+        "  %s --stdin --filename hello.pml --scene  Execute buffer from stdin using its real path\n"
         "  %s hello.pml --check    Validate hello.pml for errors\n",
-        pml::kVersion, prog, prog, prog, prog, prog, prog, prog, prog);
+        pml::kVersion, prog, prog, prog, prog, prog, prog, prog, prog, prog);
 }
 
 // ==========================================================================================================================================================================================================================================═
@@ -131,7 +156,7 @@ int main(int argc, char* argv[])
         runtime.context().output_dir = pml::absolute_path(opts.output_dir);
     }
 
-    if (opts.file.empty()) {
+    if (opts.file.empty() && !opts.stdin_input) {
         // REPL mode
         return pml::run_repl_mode(runtime);
     }

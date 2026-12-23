@@ -20,13 +20,44 @@
 #include "repl.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <format>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 #include <nlohmann/json.hpp>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 namespace pml {
+
+namespace {
+
+struct StdinSource {
+    std::string source;
+    std::string filename;
+};
+
+/// Read all of stdin as PML source. When --filename is supplied it is used as
+/// the logical source path so imports, source spans and relative outputs
+/// resolve against the real document rather than a temporary file.
+StdinSource read_stdin_source(const CLIOptions& opts)
+{
+#ifdef _WIN32
+    _setmode(_fileno(stdin), _O_BINARY);
+#endif
+    StdinSource input;
+    input.filename = opts.stdin_filename.empty() ? "<stdin>" : opts.stdin_filename;
+    input.source.assign(std::istreambuf_iterator<char>(std::cin),
+                        std::istreambuf_iterator<char>());
+    return input;
+}
+
+}  // namespace
 
 // ==========================================================================================================================================================================================================================================═
 // File execution mode
@@ -40,7 +71,13 @@ int run_file_mode(const CLIOptions& opts, PMLRuntime& runtime)
         runtime.context().output_dir = absolute_path(opts.output_dir);
     }
 
-    auto result = runtime.execute_file(opts.file);
+    RenderResult result;
+    if (opts.stdin_input) {
+        auto input = read_stdin_source(opts);
+        result = runtime.execute(input.source, input.filename);
+    } else {
+        result = runtime.execute_file(opts.file);
+    }
 
     if (!result.success) {
         if (result.error.has_value()) {
@@ -99,7 +136,13 @@ int run_json_mode(const CLIOptions& opts, PMLRuntime& runtime)
     std::ostringstream capture_buf;
     std::cout.rdbuf(capture_buf.rdbuf());
 
-    auto r = runtime.execute_file(opts.file);
+    RenderResult r;
+    if (opts.stdin_input) {
+        auto input = read_stdin_source(opts);
+        r = runtime.execute(input.source, input.filename);
+    } else {
+        r = runtime.execute_file(opts.file);
+    }
 
     // Restore stdout before writing JSON
     std::cout.rdbuf(old_buf);
@@ -124,31 +167,39 @@ int run_scene_mode(const CLIOptions& opts, PMLRuntime& runtime)
         runtime.context().output_dir = absolute_path(opts.output_dir);
     }
 
-    std::ifstream file(opts.file);
-    nlohmann::json doc;
-    if (!file.is_open()) {
-        doc["protocol"] = kEditorProtocol;
-        doc["pml_version"] = kVersion;
-        doc["success"] = false;
-        doc["value"] = nullptr;
-        doc["files"] = nlohmann::json::array();
-        doc["error"] = nlohmann::json{
-            {"type", "ResourceError"},
-            {"message", std::format("Cannot open file: {}", opts.file)},
-            {"hint", "Check that the file exists and is readable."},
-        };
-        doc["diagnostics"] = diagnostics_from_error_json(doc["error"]);
-        doc["scene"] = nullptr;
-        doc["compositions"] = nlohmann::json::array();
-        doc["timeline"] = nullptr;
-        std::cout << doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace)
-                  << std::endl;
-        return 1;
-    }
+    std::string source;
+    std::string filename = opts.file;
+    if (opts.stdin_input) {
+        auto input = read_stdin_source(opts);
+        source = std::move(input.source);
+        filename = std::move(input.filename);
+    } else {
+        std::ifstream file(opts.file, std::ios::binary);
+        if (!file.is_open()) {
+            nlohmann::json doc;
+            doc["protocol"] = kEditorProtocol;
+            doc["pml_version"] = kVersion;
+            doc["success"] = false;
+            doc["value"] = nullptr;
+            doc["files"] = nlohmann::json::array();
+            doc["error"] = nlohmann::json{
+                {"type", "ResourceError"},
+                {"message", std::format("Cannot open file: {}", opts.file)},
+                {"hint", "Check that the file exists and is readable."},
+            };
+            doc["diagnostics"] = diagnostics_from_error_json(doc["error"]);
+            doc["scene"] = nullptr;
+            doc["compositions"] = nlohmann::json::array();
+            doc["timeline"] = nullptr;
+            std::cout << doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace)
+                      << std::endl;
+            return 1;
+        }
 
-    std::ostringstream ss;
-    ss << file.rdbuf();
-    std::string source = std::move(ss).str();
+        std::ostringstream ss;
+        ss << file.rdbuf();
+        source = std::move(ss).str();
+    }
 
     // Redirect stdout during execution so (print ...) output doesn't pollute
     // the JSON response. Captured output is attached as a "messages" field.
@@ -156,8 +207,8 @@ int run_scene_mode(const CLIOptions& opts, PMLRuntime& runtime)
     std::ostringstream capture_buf;
     std::cout.rdbuf(capture_buf.rdbuf());
 
-    nlohmann::json options = {{"filename", opts.file}, {"include_scene", true}};
-    doc = runtime.execute_document(source, options);
+    nlohmann::json options = {{"filename", filename}, {"include_scene", true}};
+    nlohmann::json doc = runtime.execute_document(source, options);
 
     std::cout.rdbuf(old_buf);
 
@@ -177,19 +228,27 @@ int run_scene_mode(const CLIOptions& opts, PMLRuntime& runtime)
 
 int run_check_mode(const CLIOptions& opts, PMLRuntime& runtime)
 {
-    // Read the file
-    std::ifstream file(opts.file);
-    if (!file.is_open()) {
-        std::cerr << "Error: file not found: " << opts.file << std::endl;
-        return 1;
+    // Read the source (file or stdin)
+    std::string source;
+    std::string filename = opts.file;
+    if (opts.stdin_input) {
+        auto input = read_stdin_source(opts);
+        source = std::move(input.source);
+        filename = std::move(input.filename);
+    } else {
+        std::ifstream file(opts.file, std::ios::binary);
+        if (!file.is_open()) {
+            std::cerr << "Error: file not found: " << opts.file << std::endl;
+            return 1;
+        }
+        std::ostringstream ss;
+        ss << file.rdbuf();
+        source = std::move(ss).str();
     }
-    std::ostringstream ss;
-    ss << file.rdbuf();
-    std::string source = std::move(ss).str();
 
     // Validate without executing — collects ALL errors. validate() caches the
     // source in the runtime context for snippet display.
-    auto result = runtime.validate(source, opts.file);
+    auto result = runtime.validate(source, filename);
 
     if (result.valid) {
         std::cout << "No errors found." << std::endl;
@@ -200,7 +259,7 @@ int run_check_mode(const CLIOptions& opts, PMLRuntime& runtime)
         // JSON output for check mode
         nlohmann::json j;
         j["success"] = false;
-        j["file"] = opts.file;
+        j["file"] = filename;
         nlohmann::json err_list = nlohmann::json::array();
         for (const auto& e : result.errors) {
             err_list.push_back(e);
@@ -211,7 +270,7 @@ int run_check_mode(const CLIOptions& opts, PMLRuntime& runtime)
     } else {
         // Human-readable output using the rich error formatter
         std::cerr << std::format("Found {} error(s) in {}:\n",
-                                 result.errors.size(), opts.file);
+                                 result.errors.size(), filename);
         for (size_t i = 0; i < result.errors.size(); ++i) {
             if (result.errors.size() > 1) {
                 std::cerr << std::format("\n--- Error {} of {} ---\n",

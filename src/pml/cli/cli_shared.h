@@ -25,5 +25,7 @@ struct CLIOptions {
     bool json{false};             ///< --json
     bool scene{false};            ///< --scene (editor-protocol document; requires --json)
     bool check{false};            ///< --check (validate only, no execution)
+    bool stdin_input{false};      ///< --stdin (read source from standard input)
+    std::string stdin_filename;   ///< --filename (logical path for --stdin)
     bool help{false};             ///< -h / --help
 };

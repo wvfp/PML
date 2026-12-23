@@ -6,6 +6,8 @@ VS Code extension for [PML](https://github.com/wvfp/PML) (Picture Markup Languag
 
 - Side-by-side preview for `.pml` files
 - Live render on keystroke or manual render on save
+- Unsaved buffers execute against their real path (relative imports and outputs work)
+- Full-range diagnostics routed to the main file and imported files
 - Zoom and pan controls
 - Render history snapshot navigation
 - Configurable `pml.exe` binary path

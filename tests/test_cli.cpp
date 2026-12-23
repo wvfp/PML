@@ -35,7 +35,8 @@ struct CommandResult {
     std::string output;
 };
 
-CommandResult run_shell(const std::string& command, const std::string& cwd = {})
+CommandResult run_shell(const std::string& command, const std::string& cwd = {},
+                        const std::string& stdin_path = {})
 {
     CommandResult result;
 #ifdef _WIN32
@@ -47,22 +48,41 @@ CommandResult run_shell(const std::string& command, const std::string& cwd = {})
     }
     SetHandleInformation(read_pipe, HANDLE_FLAG_INHERIT, 0);
 
+    HANDLE stdin_handle = GetStdHandle(STD_INPUT_HANDLE);
+    HANDLE opened_stdin = nullptr;
+    if (!stdin_path.empty()) {
+        SECURITY_ATTRIBUTES sa_in{sizeof(sa_in), nullptr, TRUE};
+        opened_stdin = CreateFileA(stdin_path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                                   &sa_in, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (opened_stdin != INVALID_HANDLE_VALUE) {
+            stdin_handle = opened_stdin;
+        } else {
+            opened_stdin = nullptr;
+        }
+    }
+
     STARTUPINFOA si{};
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
     si.hStdOutput = write_pipe;
     si.hStdError = write_pipe;
-    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    si.hStdInput = stdin_handle;
 
     PROCESS_INFORMATION pi{};
     std::string cmdline = command;
     if (!CreateProcessA(nullptr, cmdline.data(), nullptr, nullptr, TRUE, 0, nullptr,
                         cwd.empty() ? nullptr : cwd.c_str(), &si, &pi)) {
+        if (opened_stdin) {
+            CloseHandle(opened_stdin);
+        }
         CloseHandle(write_pipe);
         CloseHandle(read_pipe);
         return result;
     }
     CloseHandle(write_pipe);
+    if (opened_stdin) {
+        CloseHandle(opened_stdin);
+    }
 
     char buffer[512];
     DWORD bytes_read = 0;
@@ -81,6 +101,9 @@ CommandResult run_shell(const std::string& command, const std::string& cwd = {})
     std::string full = command;
     if (!cwd.empty()) {
         full = "cd \"" + cwd + "\" && " + full;
+    }
+    if (!stdin_path.empty()) {
+        full += " < \"" + stdin_path + "\"";
     }
     FILE* pipe = popen((full + " 2>&1").c_str(), "r");
     if (pipe == nullptr) {
@@ -102,6 +125,22 @@ CommandResult run_shell(const std::string& command, const std::string& cwd = {})
 CommandResult run_cli(const std::string& args, const std::string& cwd = {})
 {
     return run_shell("\"" + std::string(PML_CLI_EXE) + "\" " + args, cwd);
+}
+
+CommandResult run_cli_with_stdin(const std::string& args, const std::string& input,
+                                 const std::string& cwd = {})
+{
+    const auto path = std::filesystem::temp_directory_path() /
+        ("pml_cli_stdin_" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".pml");
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << input;
+    }
+    auto result = run_shell("\"" + std::string(PML_CLI_EXE) + "\" " + args, cwd, path.string());
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+    return result;
 }
 
 class TempCliDir {
@@ -201,6 +240,73 @@ TEST(CliTest, SceneModeReportsErrorsAsEnvelope) {
     EXPECT_FALSE(doc["success"].get<bool>());
     EXPECT_FALSE(doc["diagnostics"].empty());
     EXPECT_TRUE(doc["scene"].is_null());
+}
+
+TEST(CliTest, StdinSceneUsesLogicalFilenameForImportsAndOutputs) {
+    TempCliDir dir;
+    dir.write("helper.pml", "(define box-w 8)\n(provide box-w)\n");
+    std::filesystem::create_directories(dir.root() / "src");
+    const auto logical = (dir.root() / "src" / "main.pml").string();
+    const auto out_dir = dir.root() / "outdir";
+
+    const std::string source =
+        "(import \"../helper.pml\" as helper)\n"
+        "(canvas 40 30)\n"
+        "(add (rect 1 2 helper/box-w 4 :fill \"red\"))\n"
+        "(render \"out/from-stdin.png\")\n";
+    auto result = run_cli_with_stdin(
+        "--stdin --filename \"" + logical + "\" --json --scene -o \"" +
+            out_dir.string() + "\"",
+        source, dir.root().string());
+    ASSERT_EQ(result.exit_code, 0) << result.output;
+
+    auto doc = nlohmann::json::parse(result.output);
+    EXPECT_EQ(doc["protocol"], "pml.editor/1");
+    ASSERT_TRUE(doc["success"].get<bool>()) << doc["error"].dump();
+    ASSERT_TRUE(doc["scene"].is_object());
+    ASSERT_EQ(doc["scene"]["nodes"].size(), 1u);
+    const auto& node = doc["scene"]["nodes"][0];
+    EXPECT_EQ(node["shape"], "rect");
+    EXPECT_DOUBLE_EQ(node["params"]["w"].get<double>(), 8.0);
+    EXPECT_EQ(node["source"]["file"], logical);
+    EXPECT_EQ(node["source"]["start"]["line"], 3);
+    ASSERT_FALSE(doc["files"].empty());
+    const auto produced =
+        std::filesystem::path(doc["files"][0].get<std::string>()).lexically_normal();
+    EXPECT_EQ(produced, (out_dir / "out" / "from-stdin.png").lexically_normal());
+}
+
+TEST(CliTest, StdinCheckModeUsesLogicalFilename) {
+    TempCliDir dir;
+    const auto logical = (dir.root() / "src" / "main.pml").string();
+    auto result = run_cli_with_stdin(
+        "--stdin --filename \"" + logical + "\" --check --json",
+        "(+ 1\n", dir.root().string());
+    EXPECT_NE(result.exit_code, 0);
+    auto doc = nlohmann::json::parse(result.output);
+    EXPECT_FALSE(doc["success"].get<bool>());
+    EXPECT_EQ(doc["file"], logical);
+    ASSERT_FALSE(doc["errors"].empty());
+    EXPECT_EQ(doc["errors"][0]["filename"], logical);
+}
+
+TEST(CliTest, StdinOptionsAreValidated) {
+    TempCliDir dir;
+    const auto file = dir.write("ok.pml", "(+ 1 2)\n");
+
+    auto no_stdin = run_cli("--filename foo.pml \"" + file + "\"");
+    EXPECT_NE(no_stdin.exit_code, 0);
+    EXPECT_NE(no_stdin.output.find("--filename requires --stdin"), std::string::npos);
+
+    auto with_file = run_cli("--stdin \"" + file + "\"");
+    EXPECT_NE(with_file.exit_code, 0);
+    EXPECT_NE(with_file.output.find("--stdin cannot be combined with a file"),
+              std::string::npos);
+
+    auto with_watch = run_cli("--stdin --watch");
+    EXPECT_NE(with_watch.exit_code, 0);
+    EXPECT_NE(with_watch.output.find("--stdin cannot be combined with --watch"),
+              std::string::npos);
 }
 
 TEST(CliTest, RenderOutputPathsFollowUnifiedPolicy) {
