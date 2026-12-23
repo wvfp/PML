@@ -1,0 +1,31 @@
+{
+  "schema": "pml.template/1",
+  "name": "prop.object",
+  "version": "0.2.0",
+  "title": "Environment Prop",
+  "description": "Environment props: barrel, crate, chest, torch, bush and rock.",
+  "category": "prop",
+  "tags": ["prop", "environment"],
+  "implementation": "prop/object.pml",
+  "entry": "entry",
+  "defaults": {
+    "size": [64, 64],
+    "pivot": [0.5, 1.0],
+    "seed": 1
+  },
+  "params": {
+    "type": "object",
+    "properties": {
+      "kind": { "type": "string", "enum": ["barrel", "crate", "chest", "torch", "bush", "rock"], "default": "barrel" },
+      "rarity": { "type": "string", "enum": ["common", "rare"], "default": "common" }
+    },
+    "required": ["kind"],
+    "additionalProperties": false
+  },
+  "outputs": { "kind": "single", "pivot": [0.5, 1.0], "pixelGrid": 1, "channels": ["rgba"] },
+  "constraints": { "paletteOnly": true, "margin": 2, "minContrast": 3.0, "maxColors": 24 },
+  "examples": [
+    { "title": "Wooden barrel", "params": { "kind": "barrel" } },
+    { "title": "Rare chest", "params": { "kind": "chest", "rarity": "rare" } }
+  ]
+}

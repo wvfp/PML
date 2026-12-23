@@ -1,0 +1,32 @@
+{
+  "schema": "pml.template/1",
+  "name": "vfx.fx",
+  "version": "0.2.0",
+  "title": "VFX Effect",
+  "description": "Short effect sequences: slash, hit, heal and pickup.",
+  "category": "vfx",
+  "tags": ["vfx", "animated", "effect"],
+  "implementation": "vfx/fx.pml",
+  "entry": "entry",
+  "defaults": {
+    "size": [64, 64],
+    "pivot": [0.5, 0.5],
+    "seed": 1
+  },
+  "params": {
+    "type": "object",
+    "properties": {
+      "kind": { "type": "string", "enum": ["slash", "hit", "heal", "pickup"], "default": "slash" },
+      "frames": { "type": "integer", "minimum": 1, "maximum": 16, "default": 5 },
+      "loop": { "type": "boolean", "default": false }
+    },
+    "required": ["kind"],
+    "additionalProperties": false
+  },
+  "outputs": { "kind": "frames", "pivot": [0.5, 0.5], "pixelGrid": 1, "channels": ["rgba"] },
+  "constraints": { "paletteOnly": true, "margin": 2, "minContrast": 3.0, "maxColors": 16 },
+  "examples": [
+    { "title": "Slash", "params": { "kind": "slash", "frames": 5, "loop": false } },
+    { "title": "Heal loop", "params": { "kind": "heal", "frames": 5, "loop": true } }
+  ]
+}

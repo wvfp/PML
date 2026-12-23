@@ -277,6 +277,37 @@ auto SkiaBackend::composite(Surface& dst, Surface& src, int x, int y)
     return {};
 }
 
+auto SkiaBackend::read_pixels(Surface& surface, int& width, int& height,
+                              std::vector<uint8_t>& rgba) -> Result<void>
+{
+    auto* skia_surf = dynamic_cast<SkiaSurface*>(&surface);
+    if (!skia_surf) {
+        return std::unexpected(general_error("skia read_pixels: invalid surface type"));
+    }
+    SkPixmap pixmap;
+    if (!skia_surf->bitmap.peekPixels(&pixmap)) {
+        return std::unexpected(general_error("skia read_pixels: failed to access pixels"));
+    }
+    const int w = pixmap.width();
+    const int h = pixmap.height();
+    width = w;
+    height = h;
+    rgba.resize(static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4);
+    const uint8_t* pixels = static_cast<const uint8_t*>(pixmap.addr());
+    const std::size_t row_bytes = pixmap.rowBytes();
+    for (int y = 0; y < h; ++y) {
+        const uint8_t* src = pixels + static_cast<std::size_t>(y) * row_bytes;
+        uint8_t* dst = rgba.data() + static_cast<std::size_t>(y) * w * 4;
+        for (int x = 0; x < w; ++x) {
+            dst[x * 4 + 0] = src[x * 4 + 2];
+            dst[x * 4 + 1] = src[x * 4 + 1];
+            dst[x * 4 + 2] = src[x * 4 + 0];
+            dst[x * 4 + 3] = src[x * 4 + 3];
+        }
+    }
+    return {};
+}
+
 auto SkiaBackend::draw_to_new_surface(
     const GraphicObject& obj, int w, int h, uint32_t bg)
     -> Result<std::unique_ptr<Surface>>

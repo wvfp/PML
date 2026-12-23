@@ -37,7 +37,7 @@
       "type": "array",
       "uniqueItems": true,
       "default": ["png", "atlas", "contact-sheet"],
-      "items": { "enum": ["png", "aseprite", "atlas", "contact-sheet"] }
+      "items": { "enum": ["png", "aseprite", "atlas", "contact-sheet", "godot", "texturepacker"] }
     },
     "defaults": { "$ref": "#/$defs/defaults" },
     "assets": {
@@ -48,6 +48,16 @@
     "sheets": {
       "type": "array",
       "items": { "$ref": "#/$defs/sheet" }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Batch guard rails checked while loading the project; 0 disables a check.",
+      "properties": {
+        "maxAssets": { "type": "integer", "minimum": 0, "default": 4096 },
+        "maxPixels": { "type": "integer", "minimum": 0, "default": 268435456 },
+        "maxFrames": { "type": "integer", "minimum": 0, "default": 4096 }
+      }
     },
     "extensions": {
       "type": "object",

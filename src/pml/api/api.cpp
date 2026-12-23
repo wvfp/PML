@@ -429,6 +429,10 @@ void PMLRuntime::init_global_env() {
     // 6. Palette system (define-palette, palette-ref)
     register_palette(m_env);
 
+    // 6.1 Project style-token builtins (style-token, palette-role, palette-ramp,
+    //     style-name, asset-id, asset-seed, asset-rand, asset-rand-int)
+    register_style_tokens(m_env);
+
     // 6.5 Sprite semantic components (body, head, eyes, hair, outfit, items, UI, scene)
     register_components(m_env);
 
@@ -529,7 +533,7 @@ RenderResult PMLRuntime::execute_impl(
     const std::string& source, const std::string& filename,
     const std::function<void(const Value&)>* on_value,
     const std::function<void(const PMLException&)>* on_error,
-    bool continue_on_error) {
+    bool continue_on_error, Value* raw_out) {
 
     // Activate this runtime's context FIRST. All singleton-style accessors
     // (current canvas, timeline, styles, palettes, call stack) will then see
@@ -663,10 +667,25 @@ RenderResult PMLRuntime::execute_impl(
     r.error = std::nullopt;
     if (has_value) {
         r.value = serialize_value(last_value);
+        if (raw_out) {
+            *raw_out = last_value;
+        }
     } else {
         r.value = nullptr;
     }
     return r;
+}
+
+RawExecutionResult PMLRuntime::evaluate_raw(const std::string& source,
+                                            const std::string& filename) {
+    RawExecutionResult out;
+    RenderResult r = execute_impl(source, filename, nullptr, nullptr, false, &out.value);
+    out.success = r.success;
+    out.files = std::move(r.files);
+    if (!r.success) {
+        out.error = r.error.value_or(nlohmann::json::object());
+    }
+    return out;
 }
 
 RenderResult PMLRuntime::execute_file(const std::string& path) {

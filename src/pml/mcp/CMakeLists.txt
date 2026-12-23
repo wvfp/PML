@@ -7,6 +7,7 @@ target_include_directories(pml_mcp PUBLIC
 )
 
 target_link_libraries(pml_mcp PUBLIC
+    pml_project
     pml_core
     pml_frontend
     pml_evaluator

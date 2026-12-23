@@ -48,6 +48,16 @@ struct RenderResult {
     [[nodiscard]] nlohmann::json to_json() const;
 };
 
+/// Result of executing PML source and keeping the raw last Value (project
+/// templates need GraphicObject / Composition / HashMap values, which the
+/// JSON RenderResult cannot carry).
+struct RawExecutionResult {
+    bool success{false};
+    Value value;
+    nlohmann::json error;   ///< Serialized error dict (null when success)
+    std::vector<std::string> files;
+};
+
 // ==========================================================================================================================================================================================================================================═
 // PMLRuntime — high-level API wrapping the full interpreter pipeline.
 // ==========================================================================================================================================================================================================================================═
@@ -95,7 +105,13 @@ class PMLRuntime {
     [[nodiscard]] RenderResult execute(const std::string& source,
                                        const std::string& filename = "<stdin>");
 
-    /// Execute PML source interactively (REPL mode).
+    /// Execute PML source and return the raw last value together with the
+    /// serialized error (if any). Used by the project/template builder.
+    [[nodiscard]] RawExecutionResult
+    evaluate_raw(const std::string& source,
+                 const std::string& filename = "<stdin>");
+
+    /// Execute PML interactively (REPL mode).
     ///
     /// Uses the same pipeline and state setup as execute(): activates the
     /// runtime context, resets the call stack, activates the arena, records the
@@ -184,7 +200,7 @@ class PMLRuntime {
         const std::string& source, const std::string& filename,
         const std::function<void(const Value&)>* on_value,
         const std::function<void(const PMLException&)>* on_error,
-        bool continue_on_error);
+        bool continue_on_error, Value* raw_out = nullptr);
 };
 
 // ==========================================================================================================================================================================================================================================═

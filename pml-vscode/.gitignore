@@ -1,2 +1,5 @@
 # Bundled runtime DLLs (MSVC redistributable) — track pml.exe but not DLLs
 pml-bin/*.dll
+# Copied in by tools/prepare-vsix.ps1
+pml-bin/stdlib/
+schemas/

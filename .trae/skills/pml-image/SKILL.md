@@ -1,6 +1,6 @@
 ---
 name: pml-image
-description: 用 PML（Picture Markup Language）生成图片/动画/纹理。当用户要求"画/绘制/生成一张图"、"render/draw an image"、"PML 代码"、"纹理映射/texture/tilemap/瓦片地图"时自动触发。
+description: 用 PML（Picture Markup Language）生成图片/动画/纹理/游戏素材包。当用户要求"画/绘制/生成一张图"、"render/draw an image"、"PML 代码"、"纹理映射/texture/tilemap/瓦片地图"、"出一套游戏素材/图标/角色动画/UI 切图"、"写 pml.project.json"时自动触发。
 ---
 
 # PML 图片生成技能
@@ -66,6 +66,154 @@ my-project/
         :stroke "#0984e3"
         :stroke-width 2))
 ```
+
+---
+
+## 0. 项目资产管线（游戏素材批量生成，推荐入口）
+
+### 0.1 什么时候用管线
+
+| 需求 | 做法 |
+|------|------|
+| 单张图、一次性场景、教学示例 | 直接 `pml.exe file.pml`，见「快速开始」 |
+| 一整套游戏素材（图标/道具/地块/UI/角色动画/特效） | 写 `pml.project.json` + 用内置模板，走 `pml project build` |
+
+走管线才能拿到：样式统一、每资产确定性种子、零改动缓存、图集/Aseprite/引擎元数据、联系表、规则校验、golden 漂移回归。直接 `render` 没有这些。
+
+### 0.2 manifest 骨架
+
+```json
+{
+  "schema": "pml.project/1",
+  "name": "my-pack",
+  "style": ["styles/forest-cel.style.json"],
+  "out": "dist/assets",
+  "exports": ["png", "atlas", "godot"],
+  "defaults": { "seed": 1, "padding": 2 },
+  "assets": [
+    {
+      "id": "icons/potion",
+      "family": "icons",
+      "template": "icon.item",
+      "params": { "kind": "potion" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["icon", "consumable"],
+      "variants": [{ "id": "red", "params": { "palette": "fire" } }]
+    }
+  ]
+}
+```
+
+- `id` 是输出相对路径（`variants` 会拼成 `icons/potion__red`）。
+- 省略 `size`/`pivot`/`seed` 时用模板 `defaults`。
+- 可用 `limits{maxAssets,maxPixels,maxFrames}` 设配额，超限报 `project.quota.exceeded`。
+
+脚手架：`pml project init my-pack --style forest-cel --families icons,props,tiles,ui,characters,vfx`
+
+### 0.3 八个内置模板
+
+模板实现与元数据在 `stdlib/assets/`，描述符是 `<family>.<name>.template.json`。
+
+| 模板 | 输出 | 关键参数 |
+|------|------|----------|
+| `icon.item` | 单图 64×64 | `kind`（`potion` `sword` `shield` `key` `gem` `scroll`）、`palette`（`auto` `fire` `ice` `nature`）、`rarity`（`common` `rare` `epic`）、`material`（`auto` `wood` `metal` `stone` `glass`） |
+| `prop.object` | 单图，pivot 底中 | `kind`（`barrel` `crate` `chest` `torch` `bush` `rock`）、`rarity`（`common` `rare`） |
+| `tile.terrain` | 单图 64×64 | `kind`（`grass` `stone` `path`）、`seamless`、`density`（`lush` `sparse`）、`accent` |
+| `ui.panel` | 单图 96×64 | `textSafe`（bool） |
+| `ui.button` | 单图 96×32 | `label`（bool）、`state`（`normal` `hover` `pressed`） |
+| `ui.slot` | 单图 48×48 | `size`（`small` `medium` `large`）、`state`（`empty` `filled`） |
+| `character.hero` | 帧序列 64×96 | `directions`（`front` `back` `left` `right` 数组）、`idleFrames` 1–12、`walkFrames` 1–16、`fps` |
+| `vfx.fx` | 帧序列 64×64 | `kind`（`slash` `hit` `heal` `pickup`）、`frames` 1–16、`loop`（bool） |
+
+模板内部可用的 builtin：`(asset-width)`、`(asset-height)`、`(asset-id)`、`(asset-seed)`、`(asset-rand "salt")`、`(asset-rand-int "salt" n)`、`(style-token "...")`、`(palette-role "primary")`、`(palette-ramp "leaf")`、`(style-name)`。
+
+随机按「资产 + salt」定值：一个属性一个 salt（`"tile-x-3"`），改一处不会打乱其他属性。
+
+### 0.4 样式包与令牌
+
+- 文件是 `pml.style/1`（如 `forest-cel` / `dungeon-pixel` / `clean-flat`），支持 `extends` 链与叶级继承、`lock` 锁并集。
+- 模板只暴露令牌，不写死颜色：`(style-token "shape.outlineWidth")`、`(palette-role "shadow")`、`(palette-ramp "primary")`。
+- 约束在描述符 `constraints`：`paletteOnly`、`maxColors`、`margin`、`minContrast`、`antiAlias`。`dungeon-pixel` 是硬边像素风（`antiAlias=false`），`forest-cel` 是 24 色 + 4px margin。
+
+### 0.5 命令速查
+
+```bash
+pml project build    [MANIFEST] [--filter GLOB] [--out DIR] [--no-cache] [--jobs N]
+                                 [--preview] [--strict] [--golden off|check|update] [--json]
+pml project validate [MANIFEST] [--filter GLOB] [--rendered] [--strict] [--json]
+pml project baseline [MANIFEST]                       # 接受当前产物为新基线
+pml project describe [MANIFEST] [--filter GLOB]       # 展开后的 job 列表
+pml project inspect  ASSET_ID [MANIFEST]              # 单资产全部解析结果
+pml project preview  [MANIFEST] [--sheet NAME|FAMILY] [--scale N] [--background MODE]
+pml project init     [DIR] [--style NAME] [--families LIST]
+```
+
+- 判断成败看 `--json` 里的 `success` 与 `diagnostics[].severity`；`severity == "error"` 计数为 0 才算过。
+- `--jobs 2..4` 是真并行（每 worker 独立 runtime + backend），批量构建用它；默认 1。
+- 改了模板美术后必须 `--no-cache`，否则拿的是缓存里的旧像素。
+- `--golden check` 报 `golden.drift` 说明像素变了；确认是有意改动再 `pml project baseline` 刷新。
+
+### 0.6 产物布局（`out` 目录下）
+
+```
+dist/assets/
+  <family>/<asset>.png              # 或 <asset>__<variant>.png、<asset>__<state>__fNN.png
+  _preview/contact-<family>.png     # 联系表（tiles 走 3×3 平铺预览，动画取中间帧）
+  _preview/strip-<family>.png       # 动画条带（按帧序带索引）
+  _sheets/<atlas>.png               # 图集
+  _sheets/<atlas>.atlas.json        # pml.atlas/1
+  _sheets/<atlas>.aseprite.json     # Aseprite（含 meta.layers）
+  _sheets/<atlas>.texturepacker.json
+  _sheets/<atlas>.godot.tres        # Godot 4 SpriteFrames
+  assets.json                       # pml.assets/1 构建报告
+  .cache/ledger.json                # 增量缓存
+  .baseline/manifest.json           # golden 基线
+```
+
+### 0.7 规则与诊断码
+
+`validate --rendered` 会重渲染到 staging 再跑规则（不发布）：
+
+| 分组 | 诊断码 |
+|------|--------|
+| 图像 | `image.coverage`、`image.grounding`、`image.seam`、`image.anti_alias` |
+| 动画 | `animation.duration`、`animation.duplicate`、`animation.loop`、`animation.jitter` |
+| 元数据 | `metadata.pivot`、`metadata.collision`、`metadata.frame_name`、`metadata.frame_size` |
+| 样式/约束 | `style.check.palette`、`asset.margin.violation` |
+| 项目 | `project.template.missing|unknown|invalid|duplicate`、`project.path.invalid`、`project.quota.exceeded` |
+| 回归 | `golden.drift`、`golden.new`、`golden.stale` |
+
+阈值在 `RuleSettings`：`min_coverage .015`、`max_coverage .97`、`seam_factor 3.0`、`seam_tolerance 8`、`loop_diff_ratio .12`、`jitter_px 6`、`grounding_px 4`。诊断码不要改名。
+
+### 0.8 MCP 工具（Agent 调用面，`pml-mcp.exe`）
+
+`build_project`、`validate_project`、`describe_project`、`inspect_asset`、`get_contact_sheet`、`list_styles`、`describe_style`、`list_templates`、`describe_template`、`inspect_pml`、`execute_pml`、`render_sprite`、`validate`、`list_components`、`preview_params`（共 15 个）。
+
+`build_project` / `validate_project` 默认只回摘要（`pml.build.summary/1`：counts/groups/hints/previews/timing），需要完整报告时传 `details: true`。
+
+### 0.9 文档索引
+
+| 想了解 | 看 |
+|--------|-----|
+| 语言全量 API、语法、builtin | 本文档 §1–§17，或 `docs/PML-REFERENCE.md` |
+| manifest / style / template / atlas / assets 契约 | `docs/PROJECT_FORMAT.md`、`schemas/*.schema.json` |
+| 模板参数与实现约定 | `docs/TEMPLATES.md` |
+| 图集、Aseprite、Godot/TexturePacker 导入 | `docs/EXPORTS.md` |
+| 参考资产包范围与美术评审标准 | `docs/REFERENCE_PACK.md` |
+| 构建/并行性能数字 | `docs/PERFORMANCE.md` |
+| 编辑器协议 `pml.editor/1` | `docs/EDITOR_PROTOCOL.md` |
+| 里程碑与当前状态 | `docs/PROJECT_PLAN.md` |
+| VSIX 打包与二进制分发 | `pml-vscode/README-PACKAGING.md`、`tools/prepare-vsix.ps1` |
+
+### 0.10 管线里的坑
+
+1. **margin 是硬错误**：内容必须落在 `[margin, size-margin)`。`pivot.y == 1` 的落地资产只在底边豁免（基线就是画布底边），左右上仍强制。
+2. **描边会溢出一半**：居中的 1px 描边会越过盒子 0.5px，最外层用「填充环」或内缩 1px。
+3. **样式间 ramp 不通用**：`dungeon-pixel` 只有 `stone`/`dirt`/`moss`/`fire`，`palette-ramp "leaf"` 会失败——在真正绘制它的分支里再解析。
+4. **模板根目录解析顺序**：`PML_STDLIB_DIR` → 可执行文件同级 `stdlib/assets` → `../stdlib/assets`、`../../stdlib/assets` → 编译期路径 → `./stdlib/assets`。VSIX 里靠第二条。
+5. **AA 三色混合会触发 palette 错误**：多层边缘重叠会混出既不在调色板、也不在两色连线上的颜色；给前景加同色底衬把 AA 边缘与下层隔开。
+6. **改完记得刷基线**：否则 CI/构建持续报 `golden.drift`。
 
 ---
 
@@ -1472,24 +1620,36 @@ game-assets/
 ## pml.exe 路径
 
 ```
-G:/Project/PML/build/debug/src/pml/cli/Debug/pml.exe
+G:/Project/PML/build/debug/src/pml/cli/Debug/pml.exe      # 开发机 Debug
+G:/Project/PML/build/release/src/pml/cli/Release/pml.exe  # 开发机 Release
+G:/Project/PML/pml-vscode/pml-bin/pml.exe                 # 随 VSIX 分发的自包含版本
 ```
 
 ## 运行命令
 
 ```bash
-G:/Project/PML/build/debug/src/pml/cli/Debug/pml.exe 你的文件.pml
+pml.exe 你的文件.pml                       # 执行并渲染
+pml.exe 你的文件.pml --check               # 只做语法/求值检查，不渲染
+pml.exe 你的文件.pml --json --scene        # pml.editor/1 文档（诊断 + 场景树）
+pml.exe --stdin --filename 文件.pml --scene  # 未保存缓冲区走真实逻辑路径
+pml.exe 你的文件.pml -o ./out --watch      # 指定输出目录 + 变更重渲染
+pml project build --manifest pml.project.json --jobs 4 --json
 ```
-CWD 设为 `.pml` 文件所在目录。输出 PNG/GIF 在 `.pml` 同目录。
+
+`pml.exe` 没有 `--version`，版本看 `--help` 首行。CWD 影响 `import` 与相对输出路径，渲染单文件时设为 `.pml` 所在目录；项目构建时设为 manifest 所在目录。
 
 ## 文件扩展名
 
 - `.pml` — PML 源文件
-- `.png` — 静态渲染输出
-- `.gif` — 动画渲染输出
+- `.png` / `.gif` — 渲染输出
+- `pml.project.json` — 项目清单（`pml.project/1`）
+- `*.style.json` — 样式包（`pml.style/1`）
+- `*.template.json` — 模板描述符（`pml.template/1`）
 
 ## 渲染流程
 
 ```
 源文件 → Lexer → Parser → Expander → Evaluator → GraphicObject → RenderBackend → PNG/GIF
 ```
+
+项目管线再往下接：`builder` 逐 job 渲染 → 规则校验 → golden 比对 → staging 原子发布 → 图集/联系表/引擎元数据导出。

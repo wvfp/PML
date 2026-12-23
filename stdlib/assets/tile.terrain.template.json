@@ -1,0 +1,33 @@
+{
+  "schema": "pml.template/1",
+  "name": "tile.terrain",
+  "version": "0.2.0",
+  "title": "Terrain Tile",
+  "description": "Seamless top-down terrain tiles (grass, stone, path) with deterministic seeded detail.",
+  "category": "tile",
+  "tags": ["tile", "terrain", "seamless"],
+  "implementation": "tile/terrain.pml",
+  "entry": "entry",
+  "defaults": {
+    "size": [64, 64],
+    "pivot": [0.5, 0.5],
+    "seed": 1
+  },
+  "params": {
+    "type": "object",
+    "properties": {
+      "kind": { "type": "string", "enum": ["grass", "stone", "path"], "default": "grass" },
+      "seamless": { "type": "boolean", "default": true },
+      "density": { "type": "string", "enum": ["lush", "sparse"], "default": "lush" },
+      "accent": { "type": "boolean", "default": false }
+    },
+    "required": ["kind"],
+    "additionalProperties": false
+  },
+  "outputs": { "kind": "single", "pivot": [0.5, 0.5], "pixelGrid": 1, "channels": ["rgba"] },
+  "constraints": { "paletteOnly": true, "margin": 0, "minContrast": 2.5, "maxColors": 16 },
+  "examples": [
+    { "title": "Lush grass", "params": { "kind": "grass", "density": "lush" } },
+    { "title": "Stone floor", "params": { "kind": "stone", "density": "sparse" } }
+  ]
+}

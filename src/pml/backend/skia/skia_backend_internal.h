@@ -90,6 +90,17 @@ inline std::optional<SkColor> parse_sk_color(const std::string& s)
 // Paint helpers
 // ==========================================================================================================================================================================================================================================═
 
+/// Per-thread anti-alias toggle for shape fills and strokes. Pixel-art style
+/// packs turn this off so edges stay hard and palette-exact; text and images
+/// always stay anti-aliased. The flag is thread-local because a worker builds
+/// one asset at a time and assets of different styles must not see each other's
+/// setting.
+inline bool& skia_antialias_enabled()
+{
+    static thread_local bool enabled = true;
+    return enabled;
+}
+
 inline void configure_fill_paint(
     SkPaint& paint,
     const std::optional<std::string>& fill,
@@ -103,7 +114,7 @@ inline void configure_fill_paint(
     double bounds_w = 0.0,
     double bounds_h = 0.0)
 {
-    paint.setAntiAlias(true);
+    paint.setAntiAlias(skia_antialias_enabled());
     paint.setStyle(SkPaint::kFill_Style);
 
     // Gradient fill takes highest precedence
@@ -207,7 +218,7 @@ inline void configure_stroke_paint(
     std::optional<BlendMode> blend_mode = std::nullopt,
     float opacity = 1.0f)
 {
-    paint.setAntiAlias(true);
+    paint.setAntiAlias(skia_antialias_enabled());
     paint.setStyle(SkPaint::kStroke_Style);
     paint.setStrokeWidth(static_cast<SkScalar>(stroke_width));
     if (stroke) {
@@ -408,6 +419,11 @@ public:
 
     void release_shader(uint64_t shader_handle) override;
 
+    void set_anti_alias(bool enabled) override
+    {
+        skia_antialias_enabled() = enabled;
+    }
+
 private:
     // ---- Bounded LRU shader caches ------------------------------------------------------------------------------------
     //
@@ -443,6 +459,9 @@ private:
 
     [[nodiscard]] auto load_image(const std::string& path)
         -> Result<std::unique_ptr<Surface>> override;
+
+    auto read_pixels(Surface& surface, int& width, int& height,
+                     std::vector<uint8_t>& rgba) -> Result<void> override;
 
     auto composite(Surface& dst, Surface& src, int x, int y)
         -> Result<void> override;

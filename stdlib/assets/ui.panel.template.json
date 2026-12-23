@@ -1,0 +1,23 @@
+{
+  "schema": "pml.template/1",
+  "name": "ui.panel",
+  "version": "0.2.0",
+  "title": "UI Panel",
+  "description": "Flat UI panel with header band and optional safe text-area guides.",
+  "category": "ui",
+  "tags": ["ui", "panel"],
+  "implementation": "ui/panel.pml",
+  "entry": "entry",
+  "defaults": { "size": [96, 64], "pivot": [0.5, 0.5], "seed": 1 },
+  "params": {
+    "type": "object",
+    "properties": {
+      "textSafe": { "type": "boolean", "default": true }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputs": { "kind": "single", "pivot": [0.5, 0.5], "pixelGrid": 1, "channels": ["rgba"] },
+  "constraints": { "paletteOnly": true, "margin": 4, "minContrast": 4.5, "maxColors": 16 },
+  "examples": [ { "title": "Default panel", "params": { "textSafe": true } } ]
+}

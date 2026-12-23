@@ -1,0 +1,24 @@
+{
+  "schema": "pml.template/1",
+  "name": "ui.button",
+  "version": "0.2.0",
+  "title": "UI Button",
+  "description": "Flat UI button with normal, hover and pressed states.",
+  "category": "ui",
+  "tags": ["ui", "button", "state"],
+  "implementation": "ui/button.pml",
+  "entry": "entry",
+  "defaults": { "size": [96, 32], "pivot": [0.5, 0.5], "seed": 1 },
+  "params": {
+    "type": "object",
+    "properties": {
+      "label": { "type": "boolean", "default": true },
+      "state": { "type": "string", "enum": ["normal", "hover", "pressed"], "default": "normal" }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputs": { "kind": "single", "pivot": [0.5, 0.5], "pixelGrid": 1, "channels": ["rgba"] },
+  "constraints": { "paletteOnly": true, "margin": 4, "minContrast": 4.5, "maxColors": 16 },
+  "examples": [ { "title": "Hover button", "params": { "label": true, "state": "hover" } } ]
+}

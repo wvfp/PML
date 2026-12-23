@@ -18,6 +18,7 @@
 #include "cli_errors.h"
 #include "cli_execute.h"
 #include "cli_watch.h"
+#include "cli_project.h"
 
 #include "pml/api/api.h"
 #include "pml/api/context.h"
@@ -139,6 +140,10 @@ static void print_help(const char* prog)
 
 int main(int argc, char* argv[])
 {
+    if (argc >= 2 && std::string(argv[1]) == "project") {
+        return pml::run_project_cli(argc, argv);
+    }
+
     auto opts = parse_args(argc, argv);
 
     if (opts.help) {

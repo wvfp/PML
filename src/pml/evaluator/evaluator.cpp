@@ -678,8 +678,24 @@ struct SpecialFormRegistry {
         std::lock_guard<std::mutex> lock(mutex);
         auto data = std::make_unique<SpecialFormData>(
             *current.load(std::memory_order_relaxed));
-        data->overridden.insert(name);
         auto it = data->name_to_id.find(name);
+        // Re-registering the very same handler (every PMLRuntime does this for
+        // module-provided forms) must not bump the generation: a bump drops
+        // every cached bytecode chunk process-wide, which both wastes work and
+        // can invalidate a chunk that another thread is still executing.
+        if (it != data->name_to_id.end() &&
+            data->overridden.count(name) != 0) {
+            using Fn = Result<EvalResult> (*)(const ArenaExprVector&,
+                                              std::shared_ptr<Environment>,
+                                              SourceLocation);
+            const auto* incoming = form.target<Fn>();
+            const auto* existing = data->forms[it->second].target<Fn>();
+            if (incoming != nullptr && existing != nullptr &&
+                *incoming == *existing) {
+                return;
+            }
+        }
+        data->overridden.insert(name);
         if (it != data->name_to_id.end()) {
             data->forms[it->second] = form;
             data->compat_map[name] = form;
@@ -856,7 +872,7 @@ Result<EvalResult> evaluate(
                 if (arg->elements.empty()) {
                     return Value(make_list_value({}));
                 }
-                if (auto* chunk = get_compiled_chunk(arg, true)) {
+                if (auto chunk = get_compiled_chunk_owned(arg, true)) {
                     auto r = run_bytecode(chunk, env);
                     if (!r) {
                         return std::unexpected(std::move(r).error());

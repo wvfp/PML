@@ -9,6 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -90,14 +91,26 @@ TEST(MCPDispatch, RequiresInitializationBeforeTools) {
     server.handle_message(rpc_request("initialize").dump());
     auto list = nlohmann::json::parse(server.handle_message(
         rpc_request("tools/list").dump()));
-    EXPECT_EQ(list["result"]["tools"].size(), 6u);
+    EXPECT_EQ(list["result"]["tools"].size(), 15u);
     bool has_inspect = false;
+    bool has_contact_sheet = false;
+    std::set<std::string> names;
     for (const auto& tool : list["result"]["tools"]) {
-        if (tool.value("name", "") == "inspect_pml") {
+        const std::string name = tool.value("name", "");
+        names.insert(name);
+        if (name == "inspect_pml") {
             has_inspect = true;
+        }
+        if (name == "get_contact_sheet") {
+            has_contact_sheet = true;
         }
     }
     EXPECT_TRUE(has_inspect);
+    EXPECT_TRUE(has_contact_sheet);
+    for (const char* required : {"list_styles", "describe_style", "list_templates",
+                                 "describe_template", "inspect_asset"}) {
+        EXPECT_TRUE(names.count(required) == 1) << "missing tool: " << required;
+    }
 }
 
 TEST(MCPTools, RenderSpriteReportsCanvasDimensions) {
@@ -134,6 +147,66 @@ TEST(MCPTools, ValidateReportsSyntaxErrors) {
     auto validation = nlohmann::json::parse(text);
     EXPECT_FALSE(validation["valid"].get<bool>());
     EXPECT_FALSE(validation["errors"].empty());
+}
+
+TEST(MCPTools, ValidateProjectRenderedRunsQualityRules) {
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    nlohmann::json params;
+    params["name"] = "validate_project";
+    params["arguments"]["manifest"] = "examples/agent-pack/pml.project.json";
+    params["arguments"]["render"] = true;
+    params["arguments"]["golden"] = "off";
+    // Render-mode validation defaults to the compact summary; the full
+    // pml.assets/1 report is opt-in via details.
+    params["arguments"]["details"] = true;
+    auto resp = nlohmann::json::parse(server.handle_message(
+        rpc_request("tools/call", params).dump()));
+    ASSERT_TRUE(resp.contains("result"));
+    auto report = nlohmann::json::parse(
+        resp["result"]["content"][0]["text"].get<std::string>());
+    EXPECT_EQ(report["schema"], "pml.assets/1");
+    EXPECT_TRUE(report["success"].get<bool>()) << report.dump(2);
+    EXPECT_FALSE(report["published"].get<bool>()) << "rendered validation must not publish";
+    ASSERT_EQ(report["assets"].size(), 41u);
+
+    bool has_rule_diag = false;
+    for (const auto& d : report["diagnostics"]) {
+        if (d.value("rule", "") == "style.check.palette" || d.value("code", "") == "style.check.palette") {
+            has_rule_diag = true;
+        }
+    }
+    EXPECT_TRUE(has_rule_diag) << "expected pixel style diagnostics from the rendered run";
+}
+
+TEST(MCPTools, ProjectToolsValidateAndDescribeReferencePack) {
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    nlohmann::json validate_params;
+    validate_params["name"] = "validate_project";
+    validate_params["arguments"]["manifest"] = "examples/agent-pack/pml.project.json";
+    auto validate_resp = nlohmann::json::parse(server.handle_message(
+        rpc_request("tools/call", validate_params).dump()));
+    ASSERT_TRUE(validate_resp.contains("result"));
+    auto validation = nlohmann::json::parse(
+        validate_resp["result"]["content"][0]["text"].get<std::string>());
+    EXPECT_EQ(validation["schema"], "pml.validate/1");
+    EXPECT_TRUE(validation["success"].get<bool>());
+    EXPECT_EQ(validation["assetCount"].get<int>(), 41);
+
+    nlohmann::json describe_params;
+    describe_params["name"] = "describe_project";
+    describe_params["arguments"]["manifest"] = "examples/agent-pack/pml.project.json";
+    auto describe_resp = nlohmann::json::parse(server.handle_message(
+        rpc_request("tools/call", describe_params).dump()));
+    ASSERT_TRUE(describe_resp.contains("result"));
+    auto description = nlohmann::json::parse(
+        describe_resp["result"]["content"][0]["text"].get<std::string>());
+    EXPECT_EQ(description["schema"], "pml.describe/1");
+    EXPECT_TRUE(description["success"].get<bool>());
+    ASSERT_EQ(description["assets"].size(), 41u);
 }
 
 TEST(MCPTools, InspectPmlReturnsEditorProtocolEnvelope) {
@@ -191,3 +264,147 @@ TEST(MCPTools, InspectPmlReportsMissingSourceAndHonoursIncludeScene) {
     EXPECT_TRUE(no_scene_doc["success"].get<bool>());
     EXPECT_TRUE(no_scene_doc["scene"].is_null());
 }
+
+// ==========================================================================================================================================================================================================================================═
+// M5 — agent directory tools and summary/detail layering
+// ==========================================================================================================================================================================================================================================═
+
+namespace {
+
+nlohmann::json call_tool(pml::MCPServer& server, const std::string& tool,
+                         nlohmann::json args)
+{
+    nlohmann::json params;
+    params["name"] = tool;
+    params["arguments"] = std::move(args);
+    auto resp = nlohmann::json::parse(server.handle_message(
+        rpc_request("tools/call", params).dump()));
+    if (!resp.contains("result")) return resp;
+    return nlohmann::json::parse(resp["result"]["content"][0]["text"].get<std::string>());
+}
+
+constexpr const char* kPackManifest = "examples/agent-pack/pml.project.json";
+
+}  // namespace
+
+TEST(MCPTools, StyleDirectoryListsAndDescribesPacks)
+{
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    auto list = call_tool(server, "list_styles", {{"manifest", kPackManifest}});
+    EXPECT_EQ(list["schema"], "pml.styles/1");
+    EXPECT_TRUE(list["success"].get<bool>()) << list.dump(2);
+    ASSERT_TRUE(list["styles"].is_array());
+    EXPECT_EQ(list["styles"].size(), 3u);
+    bool has_forest = false;
+    for (const auto& s : list["styles"]) {
+        if (s.value("name", "") == "forest-cel") {
+            has_forest = true;
+            EXPECT_TRUE(s.contains("constraints"));
+            EXPECT_FALSE(s.contains("tokens")) << "list output must stay summary-sized";
+        }
+    }
+    EXPECT_TRUE(has_forest);
+
+    auto detail = call_tool(server, "describe_style",
+                            {{"manifest", kPackManifest}, {"name", "forest-cel"}});
+    EXPECT_EQ(detail["schema"], "pml.style.describe/1");
+    EXPECT_TRUE(detail["success"].get<bool>()) << detail.dump(2);
+    EXPECT_EQ(detail["name"], "forest-cel");
+    ASSERT_TRUE(detail["tokens"].is_object());
+    EXPECT_FALSE(detail["tokenPaths"].empty());
+    EXPECT_TRUE(detail["palette"]["roles"].is_array());
+
+    auto missing = call_tool(server, "describe_style",
+                             {{"manifest", kPackManifest}, {"name", "no-such-style"}});
+    EXPECT_FALSE(missing["success"].get<bool>());
+    EXPECT_EQ(missing["diagnostics"][0]["code"], "project.style.unknown");
+}
+
+TEST(MCPTools, TemplateDirectoryListsAndDescribesTemplates)
+{
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    auto list = call_tool(server, "list_templates", {{"manifest", kPackManifest}});
+    EXPECT_EQ(list["schema"], "pml.templates/1");
+    EXPECT_TRUE(list["success"].get<bool>()) << list.dump(2);
+    ASSERT_TRUE(list["templates"].is_array());
+    EXPECT_GE(list["templates"].size(), 8u);
+    bool has_icon = false;
+    for (const auto& t : list["templates"]) {
+        if (t.value("name", "") == "icon.item") {
+            has_icon = true;
+            EXPECT_EQ(t.value("category", ""), "icon");
+            EXPECT_TRUE(t["params"].is_number_integer()) << "list output carries a param count, not the schema";
+        }
+    }
+    EXPECT_TRUE(has_icon);
+
+    auto ui_only = call_tool(server, "list_templates",
+                             {{"manifest", kPackManifest}, {"category", "ui"}});
+    ASSERT_TRUE(ui_only["templates"].is_array());
+    EXPECT_FALSE(ui_only["templates"].empty());
+    for (const auto& t : ui_only["templates"]) {
+        EXPECT_EQ(t.value("category", ""), "ui");
+    }
+
+    auto detail = call_tool(server, "describe_template",
+                            {{"manifest", kPackManifest}, {"name", "icon.item"}});
+    EXPECT_EQ(detail["schema"], "pml.template.describe/1");
+    EXPECT_TRUE(detail["success"].get<bool>()) << detail.dump(2);
+    EXPECT_TRUE(detail.contains("params"));
+    EXPECT_FALSE(detail["requiredParams"].empty());
+    EXPECT_EQ(detail["outputs"].value("kind", ""), "single");
+
+    auto missing = call_tool(server, "describe_template",
+                             {{"manifest", kPackManifest}, {"name", "no.such"}});
+    EXPECT_FALSE(missing["success"].get<bool>());
+    EXPECT_EQ(missing["diagnostics"][0]["code"], "project.template.unknown");
+}
+
+TEST(MCPTools, InspectAssetReturnsVariantsAndBuildEntry)
+{
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    auto doc = call_tool(server, "inspect_asset",
+                         {{"manifest", kPackManifest}, {"assetId", "icons/sword"}});
+    EXPECT_TRUE(doc["success"].get<bool>()) << doc.dump(2);
+    ASSERT_TRUE(doc["variants"].is_array());
+    EXPECT_EQ(doc["variants"].size(), 2u);
+    EXPECT_EQ(doc["asset"].value("id", ""), "icons/sword");
+
+    auto missing = call_tool(server, "inspect_asset",
+                             {{"manifest", kPackManifest}, {"assetId", "icons/nope"}});
+    EXPECT_FALSE(missing["success"].get<bool>());
+}
+
+TEST(MCPTools, BuildProjectDefaultsToSummaryAndHonoursDetails)
+{
+    pml::MCPServer server;
+    server.handle_message(rpc_request("initialize").dump());
+
+    auto summary = call_tool(server, "build_project",
+                             {{"manifest", kPackManifest}, {"filter", "icons/sword"},
+                              {"golden", "off"}});
+    EXPECT_EQ(summary["schema"], "pml.build.summary/1");
+    EXPECT_TRUE(summary["success"].get<bool>()) << summary.dump(2);
+    EXPECT_EQ(summary["counts"].value("assets", 0), 2);
+    EXPECT_TRUE(summary.contains("timing"));
+    EXPECT_TRUE(summary["timing"].contains("phases"));
+    EXPECT_TRUE(summary["timing"].contains("durationMs"));
+    EXPECT_FALSE(summary.contains("assets")) << "summary must not inline per-asset entries";
+
+    auto details = call_tool(server, "build_project",
+                             {{"manifest", kPackManifest}, {"filter", "icons/sword"},
+                              {"golden", "off"}, {"details", true}});
+    EXPECT_EQ(details["schema"], "pml.assets/1");
+    ASSERT_TRUE(details["assets"].is_array());
+    EXPECT_EQ(details["assets"].size(), 2u);
+    for (const auto& a : details["assets"]) {
+        EXPECT_TRUE(a.contains("durationMs"));
+    }
+}
+

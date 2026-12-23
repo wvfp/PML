@@ -4,7 +4,7 @@
 // project(VERSION ...) declaration in the top-level CMakeLists.txt).
 
 #ifndef PML_VERSION
-#define PML_VERSION "0.3.0"
+#define PML_VERSION "0.4.0"
 #endif
 
 namespace pml {

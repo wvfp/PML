@@ -19,6 +19,8 @@ struct AsepriteMeta {
     std::string version = "1.0";
     std::string image;
     std::string format = "RGBA8888";
+    // Name of the single exported layer; empty falls back to the image stem.
+    std::string layer_name;
     int frame_width;
     int frame_height;
     int columns;

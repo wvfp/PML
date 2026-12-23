@@ -1,0 +1,33 @@
+{
+  "schema": "pml.template/1",
+  "name": "character.hero",
+  "version": "0.2.0",
+  "title": "Hero Character",
+  "description": "Top-down humanoid hero with idle and walk frame sequences per direction.",
+  "category": "character",
+  "tags": ["character", "animated", "humanoid"],
+  "implementation": "character/hero.pml",
+  "entry": "entry",
+  "defaults": {
+    "size": [64, 96],
+    "pivot": [0.5, 0.958],
+    "fps": 8,
+    "seed": 1
+  },
+  "params": {
+    "type": "object",
+    "properties": {
+      "directions": { "type": "array", "minItems": 1, "maxItems": 8, "default": ["front", "back", "left", "right"] },
+      "idleFrames": { "type": "integer", "minimum": 1, "maximum": 12, "default": 4 },
+      "walkFrames": { "type": "integer", "minimum": 1, "maximum": 16, "default": 6 },
+      "fps": { "type": "number", "minimum": 1, "maximum": 60, "default": 8 }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputs": { "kind": "states", "pivot": [0.5, 0.958], "pixelGrid": 1, "channels": ["rgba"] },
+  "constraints": { "paletteOnly": true, "margin": 4, "minContrast": 3.0, "maxColors": 24 },
+  "examples": [
+    { "title": "Four-direction hero", "params": { "directions": ["front", "back", "left", "right"], "idleFrames": 4, "walkFrames": 6, "fps": 8 } }
+  ]
+}

@@ -4,12 +4,14 @@ add_executable(pml
     cli_errors.cpp
     cli_watch.cpp
     cli_execute.cpp
+    cli_project.cpp
 )
 
 target_include_directories(pml PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(pml PRIVATE "${CMAKE_SOURCE_DIR}/third_party/poly2tri")
 
 target_link_libraries(pml PRIVATE
+    pml_project
     pml_api
     pml_core
     pml_frontend

@@ -16,6 +16,7 @@
 #include "pml/core/types.h"
 #include "pml/core/version.h"
 #include "pml/graphics/canvas.h"
+#include "pml/project/project.h"
 #include "pml/sprites/registry.h"
 #include "pml/sprites/validator.h"
 // (frontend headers not needed directly — validate() delegates to PMLRuntime)
@@ -26,8 +27,10 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -37,6 +40,56 @@
 #include <nlohmann/json.hpp>
 
 namespace pml {
+
+namespace {
+
+/// Compact build result for agents: counts + one hint per diagnostic code.
+nlohmann::json summarize_build(const ProjectBuildResult& result) {
+    nlohmann::json s;
+    s["schema"] = "pml.build.summary/1";
+    s["success"] = result.success;
+    s["published"] = result.published;
+    s["out"] = result.out_dir;
+    s["project"] = result.report.value("project", "");
+    int built = 0, cached = 0, failed = 0;
+    if (result.report.contains("assets") && result.report["assets"].is_array()) {
+        for (const auto& a : result.report["assets"]) {
+            const std::string status = a.value("status", "");
+            if (status == "built") ++built;
+            else if (status == "cached") ++cached;
+            else ++failed;
+        }
+    }
+    int errors = 0, warnings = 0;
+    nlohmann::json groups = nlohmann::json::object();
+    nlohmann::json hints = nlohmann::json::array();
+    std::set<std::string> seen;
+    for (const auto& d : result.diagnostics) {
+        if (d.severity == "error") ++errors;
+        else if (d.severity == "warning") ++warnings;
+        groups[d.code] = groups.value(d.code, 0) + 1;
+        if (!seen.insert(d.code).second) continue;
+        nlohmann::json h{{"code", d.code}, {"severity", d.severity}, {"message", d.message}};
+        if (!d.asset_id.empty()) h["assetId"] = d.asset_id;
+        if (!d.hint.empty()) h["hint"] = d.hint;
+        hints.push_back(std::move(h));
+    }
+    s["counts"] = nlohmann::json{{"assets", result.report.value("assets", nlohmann::json::array()).size()},
+                                 {"built", built},
+                                 {"cached", cached},
+                                 {"failed", failed},
+                                 {"errors", errors},
+                                 {"warnings", warnings}};
+    s["groups"] = std::move(groups);
+    s["hints"] = std::move(hints);
+    s["previews"] = result.report.value("previews", nlohmann::json::array());
+    s["timing"] = result.report.value("timing", nlohmann::json::object());
+    s["golden"] = result.report.value("golden", nlohmann::json::object());
+    if (result.published) s["report"] = result.out_dir + "/assets.json";
+    return s;
+}
+
+} // namespace
 
 // ==========================================================================================================================================================================================================================================═
 // Construction / Destruction
@@ -414,6 +467,225 @@ nlohmann::json MCPServer::handle_tools_list() {
         tools.push_back(std::move(tool));
     }
 
+    // ---- Tool 7: describe_project ------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "describe_project";
+        tool["description"] =
+            "Describe a PML project manifest (pml.project/1): resolved assets, "
+            "variants, style packs, output directory and sheets without rendering. "
+            "Returns a pml.describe/1 JSON document.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        props["filter"]["type"] = "string";
+        props["filter"]["description"] = "Optional glob on asset id";
+        schema["properties"] = std::move(props);
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 8: validate_project ------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "validate_project";
+        tool["description"] =
+            "Statically validate a PML project manifest, styles, templates and "
+            "asset parameters without rendering. Returns a pml.validate/1 JSON document.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        props["filter"]["type"] = "string";
+        props["filter"]["description"] = "Optional glob on asset id";
+        props["strict"]["type"] = "boolean";
+        props["strict"]["description"] = "Treat warnings as errors";
+        props["render"]["type"] = "boolean";
+        props["render"]["description"] =
+            "Render into staging and run the image/animation/metadata rules; nothing is published";
+        props["golden"]["type"] = "string";
+        props["golden"]["enum"] = nlohmann::json::array({"off", "check", "update"});
+        props["golden"]["description"] = "Golden baseline mode when rendering (default: check)";
+        schema["properties"] = std::move(props);
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 9: build_project ---------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "build_project";
+        tool["description"] =
+            "Build a PML project: render assets, write PNG outputs, sheets, "
+            "assets.json and cache atomically, then return the pml.assets/1 report. "
+            "Set validate=true to run validation only and return pml.validate/1.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        props["filter"]["type"] = "string";
+        props["filter"]["description"] = "Optional glob on asset id";
+        props["validate"]["type"] = "boolean";
+        props["validate"]["description"] = "Validate only, do not build";
+        props["preview"]["type"] = "boolean";
+        props["preview"]["description"] = "Generate contact sheets";
+        props["noCache"]["type"] = "boolean";
+        props["noCache"]["description"] = "Force rebuild, ignore cache entries";
+        props["strict"]["type"] = "boolean";
+        props["strict"]["description"] = "Treat warnings as errors";
+        props["jobs"]["type"] = "integer";
+        props["jobs"]["description"] = "Worker count hint";
+        props["out"]["type"] = "string";
+        props["out"]["description"] = "Output directory override (relative to project root)";
+        props["golden"]["type"] = "string";
+        props["golden"]["enum"] = nlohmann::json::array({"off", "check", "update"});
+        props["golden"]["description"] =
+            "Golden baseline: off, check drift (default) or update the baseline";
+        schema["properties"] = std::move(props);
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 10: get_contact_sheet ----------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "get_contact_sheet";
+        tool["description"] =
+            "Build a PML project's review contact sheets (one PNG per family) and "
+            "return their paths. Use scale 4 and background white for inspectable "
+            "previews, black or checker to judge silhouettes.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        props["family"]["type"] = "string";
+        props["family"]["description"] = "Optional family or asset glob, e.g. icons/*";
+        props["sheet"]["type"] = "string";
+        props["sheet"]["description"] = "Optional sheet id from the manifest";
+        props["scale"]["type"] = "integer";
+        props["scale"]["description"] = "Preview scale: 1, 2 or 4 (default 1)";
+        props["background"]["type"] = "string";
+        props["background"]["enum"] = nlohmann::json::array({"checker", "theme", "white", "black"});
+        props["background"]["description"] = "Preview backdrop (default checker)";
+        schema["properties"] = std::move(props);
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 11: list_styles ----------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "list_styles";
+        tool["description"] =
+            "List the style packs a PML project resolves: name, description, version, "
+            "base, extends chain, locked token groups, token groups, palette size and "
+            "anti-alias mode. Call describe_style for the full token tree.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        schema["properties"] = std::move(props);
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 12: describe_style -------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "describe_style";
+        tool["description"] =
+            "Describe one resolved style pack: full token tree, flattened token paths, "
+            "constraints (paletteOnly/margin/maxColors/minContrast/lock), palette roles, "
+            "ramps and concrete colors.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["name"]["type"] = "string";
+        props["name"]["description"] = "Style pack name, e.g. forest-cel";
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        schema["properties"] = std::move(props);
+        schema["required"] = nlohmann::json::array({"name"});
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 13: list_templates -------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "list_templates";
+        tool["description"] =
+            "List templates available to a PML project (built-ins plus manifest "
+            "overrides): name, category, title, version, summary, output kind and "
+            "parameter count. Optionally filter by category.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        props["category"]["type"] = "string";
+        props["category"]["description"] = "Optional category filter, e.g. icon, prop, tile, ui, character, vfx";
+        schema["properties"] = std::move(props);
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 14: describe_template ----------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "describe_template";
+        tool["description"] =
+            "Describe one template: metadata, entry point, params JSON schema, defaults, "
+            "required params, output kind and implementation paths. Use before adding "
+            "assets that use the template.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["name"]["type"] = "string";
+        props["name"]["description"] = "Template name, e.g. icon.item";
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        schema["properties"] = std::move(props);
+        schema["required"] = nlohmann::json::array({"name"});
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
+    // ---- Tool 15: inspect_asset --------------------------------------------------------------------------------------
+    {
+        nlohmann::json tool;
+        tool["name"] = "inspect_asset";
+        tool["description"] =
+            "Inspect one asset: its manifest entry, resolved variants (params, style, "
+            "seed, size, pivot) and the last build entry when <out>/assets.json exists.";
+
+        nlohmann::json schema;
+        schema["type"] = "object";
+        nlohmann::json props;
+        props["assetId"]["type"] = "string";
+        props["assetId"]["description"] = "Asset id as written in the manifest, e.g. icons/potion";
+        props["manifest"]["type"] = "string";
+        props["manifest"]["description"] = "Path to pml.project.json (default: pml.project.json)";
+        schema["properties"] = std::move(props);
+        schema["required"] = nlohmann::json::array({"assetId"});
+        tool["inputSchema"] = std::move(schema);
+        tools.push_back(std::move(tool));
+    }
+
     nlohmann::json result;
     result["tools"] = std::move(tools);
     return result;
@@ -452,6 +724,24 @@ nlohmann::json MCPServer::handle_tools_call(const nlohmann::json& params) {
         tool_result = tool_list_components(args);
     } else if (name == "preview_params") {
         tool_result = tool_preview_params(args);
+    } else if (name == "describe_project") {
+        tool_result = tool_describe_project(args);
+    } else if (name == "build_project") {
+        tool_result = tool_build_project(args);
+    } else if (name == "validate_project") {
+        tool_result = tool_validate_project(args);
+    } else if (name == "get_contact_sheet") {
+        tool_result = tool_get_contact_sheet(args);
+    } else if (name == "list_styles") {
+        tool_result = tool_list_styles(args);
+    } else if (name == "describe_style") {
+        tool_result = tool_describe_style(args);
+    } else if (name == "list_templates") {
+        tool_result = tool_list_templates(args);
+    } else if (name == "describe_template") {
+        tool_result = tool_describe_template(args);
+    } else if (name == "inspect_asset") {
+        tool_result = tool_inspect_asset(args);
     } else {
         return make_error(-32602, "Unknown tool: " + name);
     }
@@ -748,6 +1038,172 @@ nlohmann::json MCPServer::tool_preview_params(const nlohmann::json& args) {
     }
 
     return result;
+}
+
+// ==========================================================================================================================================================================================================================================═
+// Tools: describe_project / validate_project / build_project (M2)
+// ==========================================================================================================================================================================================================================================═
+
+nlohmann::json MCPServer::tool_describe_project(const nlohmann::json& args) {
+    std::string manifest = args.value("manifest", std::string("pml.project.json"));
+    std::string filter = args.value("filter", std::string());
+    nlohmann::json out;
+    std::vector<ProjectDiagnostic> diags;
+    project_describe(manifest, filter, out, diags);
+    return out;
+}
+
+nlohmann::json MCPServer::tool_validate_project(const nlohmann::json& args) {
+    std::string manifest = args.value("manifest", std::string("pml.project.json"));
+    std::string filter = args.value("filter", std::string());
+    bool strict = args.value("strict", false);
+    const bool details = args.value("details", false);
+    if (args.value("render", false)) {
+        ProjectBuildOptions opts;
+        opts.manifest = manifest;
+        opts.filter = filter;
+        opts.strict = strict;
+        opts.dry_run = true;
+        opts.rules = true;
+        // Pixel rules need fresh renders: cached entries carry no pixels.
+        opts.no_cache = true;
+        opts.golden = args.value("golden", std::string("check"));
+        ProjectBuildResult result = project_build(opts);
+        if (details) return result.report;
+        return summarize_build(result);
+    }
+    nlohmann::json out;
+    std::vector<ProjectDiagnostic> diags;
+    project_validate(manifest, filter, strict, out, diags);
+    if (details) return out;
+    nlohmann::json compact;
+    compact["schema"] = out.value("schema", "pml.validate/1");
+    compact["success"] = out.value("success", false);
+    compact["project"] = out.value("project", "");
+    compact["assetCount"] = out.value("assetCount", 0);
+    compact["filteredAssetCount"] = out.value("filteredAssetCount", 0);
+    compact["errors"] = out.value("errors", 0);
+    compact["warnings"] = out.value("warnings", 0);
+    nlohmann::json counts = nlohmann::json::object();
+    nlohmann::json hints = nlohmann::json::array();
+    std::set<std::string> seen_codes;
+    for (const auto& d : diags) {
+        counts[d.code] = counts.value(d.code, 0) + 1;
+        if (!seen_codes.insert(d.code).second) continue;
+        nlohmann::json h{{"code", d.code}, {"severity", d.severity}, {"message", d.message}};
+        if (!d.asset_id.empty()) h["assetId"] = d.asset_id;
+        if (!d.hint.empty()) h["hint"] = d.hint;
+        hints.push_back(std::move(h));
+    }
+    compact["groups"] = std::move(counts);
+    compact["hints"] = std::move(hints);
+    return compact;
+}
+
+nlohmann::json MCPServer::tool_build_project(const nlohmann::json& args) {
+    ProjectBuildOptions opts;
+    opts.manifest = args.value("manifest", std::string("pml.project.json"));
+    opts.filter = args.value("filter", std::string());
+    opts.preview = args.value("preview", false);
+    opts.no_cache = args.value("noCache", false);
+    opts.strict = args.value("strict", false);
+    opts.jobs = args.value("jobs", 1);
+    opts.out_dir = args.value("out", std::string());
+    opts.preview_sheet = args.value("sheet", std::string());
+    opts.preview_scale = args.value("previewScale", 1);
+    opts.preview_background = args.value("previewBackground", std::string("checker"));
+    opts.golden = args.value("golden", std::string("check"));
+
+    if (args.value("validate", false)) {
+        nlohmann::json out;
+        std::vector<ProjectDiagnostic> diags;
+        project_validate(opts.manifest, opts.filter, opts.strict, out, diags);
+        return out;
+    }
+    ProjectBuildResult result = project_build(opts);
+    if (args.value("details", false)) return result.report;
+    return summarize_build(result);
+}
+
+nlohmann::json MCPServer::tool_get_contact_sheet(const nlohmann::json& args) {
+    ProjectBuildOptions opts;
+    opts.manifest = args.value("manifest", std::string("pml.project.json"));
+    opts.filter = args.value("family", std::string());
+    opts.preview = true;
+    opts.preview_sheet = args.value("sheet", std::string());
+    opts.preview_scale = args.value("scale", 1);
+    opts.preview_background = args.value("background", std::string("checker"));
+    ProjectBuildResult result = project_build(opts);
+
+    nlohmann::json out;
+    out["success"] = result.success;
+    out["out"] = result.out_dir;
+    out["previews"] = nlohmann::json::array();
+    for (const auto& rel : result.previews) {
+        std::filesystem::path abs = std::filesystem::path(result.out_dir) / rel;
+        out["previews"].push_back(abs.lexically_normal().string());
+    }
+    out["diagnostics"] = result.report.value("diagnostics", nlohmann::json::array());
+    return out;
+}
+
+nlohmann::json MCPServer::tool_list_styles(const nlohmann::json& args) {
+    std::string manifest = args.value("manifest", std::string("pml.project.json"));
+    nlohmann::json out;
+    std::vector<ProjectDiagnostic> diags;
+    project_list_styles(manifest, out, diags);
+    return out;
+}
+
+nlohmann::json MCPServer::tool_describe_style(const nlohmann::json& args) {
+    std::string manifest = args.value("manifest", std::string("pml.project.json"));
+    std::string name = args.value("name", std::string());
+    if (name.empty()) {
+        return nlohmann::json{{"schema", "pml.style.describe/1"},
+                              {"success", false},
+                              {"error", "name is required"}};
+    }
+    nlohmann::json out;
+    std::vector<ProjectDiagnostic> diags;
+    project_describe_style(manifest, name, out, diags);
+    return out;
+}
+
+nlohmann::json MCPServer::tool_list_templates(const nlohmann::json& args) {
+    std::string manifest = args.value("manifest", std::string("pml.project.json"));
+    std::string category = args.value("category", std::string());
+    nlohmann::json out;
+    std::vector<ProjectDiagnostic> diags;
+    project_list_templates(manifest, category, out, diags);
+    return out;
+}
+
+nlohmann::json MCPServer::tool_describe_template(const nlohmann::json& args) {
+    std::string manifest = args.value("manifest", std::string("pml.project.json"));
+    std::string name = args.value("name", std::string());
+    if (name.empty()) {
+        return nlohmann::json{{"schema", "pml.template.describe/1"},
+                              {"success", false},
+                              {"error", "name is required"}};
+    }
+    nlohmann::json out;
+    std::vector<ProjectDiagnostic> diags;
+    project_describe_template(manifest, name, out, diags);
+    return out;
+}
+
+nlohmann::json MCPServer::tool_inspect_asset(const nlohmann::json& args) {
+    std::string manifest = args.value("manifest", std::string("pml.project.json"));
+    std::string asset_id = args.value("assetId", std::string());
+    if (asset_id.empty()) {
+        return nlohmann::json{{"schema", "pml.inspect/1"},
+                              {"success", false},
+                              {"error", "assetId is required"}};
+    }
+    nlohmann::json out;
+    std::vector<ProjectDiagnostic> diags;
+    project_inspect(manifest, asset_id, out, diags);
+    return out;
 }
 
 // ==========================================================================================================================================================================================================================================═

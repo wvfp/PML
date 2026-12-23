@@ -9,7 +9,7 @@
     "styles/clean-flat.style.json"
   ],
   "out": "dist/assets",
-  "exports": ["png", "atlas", "aseprite", "contact-sheet"],
+  "exports": ["png", "atlas", "aseprite", "contact-sheet", "godot", "texturepacker"],
   "defaults": {
     "seed": 1,
     "padding": 2

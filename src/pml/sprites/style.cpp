@@ -199,6 +199,7 @@ StyleRegistry& StyleRegistry::instance() {
 }
 
 void StyleRegistry::define(const std::string& name, const StyleDescriptor& style) {
+    m_projected.erase(name);
     m_styles[name] = style;
 }
 
@@ -206,6 +207,13 @@ StyleDescriptor StyleRegistry::get(const std::string& name) const {
     auto it = m_styles.find(name);
     if (it != m_styles.end()) {
         return it->second;
+    }
+    // Project style packs on demand so legacy `use-style` / `style-ref`
+    // consume project art direction without an explicit projection step.
+    if (has_style_pack(name)) {
+        if (auto resolved = resolve_style_pack(name)) {
+            return style_descriptor_from_pack(*resolved);
+        }
     }
     // Fallback to "cel" with a warning (matching Python behavior)
     std::cerr << "Warning: unknown style '" << name << "', falling back to 'cel'" << std::endl;
@@ -218,7 +226,7 @@ StyleDescriptor StyleRegistry::get(const std::string& name) const {
 }
 
 bool StyleRegistry::has(const std::string& name) const {
-    return m_styles.find(name) != m_styles.end();
+    return m_styles.find(name) != m_styles.end() || has_style_pack(name);
 }
 
 // ==========================================================================================================================================================================================================================================═

@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Full build + every test. The pixel-level golden tests need the pre-built
+  # Skia in third_party/skia/out, which is a Windows-only artifact, so this job
+  # is the authoritative gate.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset debug
+
+      - name: Build
+        run: cmake --build build/debug --config Debug --target pml pml-mcp pml-tests -- /m:4
+
+      - name: Test
+        run: ctest --preset debug --output-on-failure
+
+      - name: Build reference pack
+        run: build/debug/src/pml/cli/Debug/pml.exe project build --manifest examples/agent-pack/pml.project.json --json
+
+      - name: Validate reference pack
+        run: build/debug/src/pml/cli/Debug/pml.exe project validate --manifest examples/agent-pack/pml.project.json --rendered
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-pack-windows
+          path: examples/agent-pack/dist/assets/_preview
+          if-no-files-found: ignore
+
+  # Build-only portability gate: Skia is not built here, the CLI links the
+  # NullBackend and only the non-rendering code paths are exercised. This keeps
+  # the project source honest about MSVC-only assumptions without pretending the
+  # rendering output matches Windows.
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (NullBackend)
+        run: >
+          cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release
+          -DPML_BUILD_SKIA=OFF -DPML_BUILD_TESTS=ON -DPML_BUILD_CLI=ON
+          -DPML_BUILD_MCP=ON -DPML_BUILD_GIF=ON
+
+      - name: Build
+        run: cmake --build build/ci --parallel 4
+
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN=build/ci/src/pml/cli/pml
+          "$BIN" --help | head -n 3
+          "$BIN" --check examples/unicode_demo.pml
+          "$BIN" project validate --manifest examples/agent-pack/pml.project.json --json | head -c 400

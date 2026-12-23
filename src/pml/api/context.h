@@ -17,6 +17,7 @@
 //     (e.g. standalone unit tests) without sharing mutable state across threads.
 // ==========================================================================================================================================================================================================================================═
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,6 +27,7 @@ namespace pml {
 // Forward declarations keep the header lightweight and avoid circular
 // include dependencies between core/graphics/animation/sprites.
 class AssetCache;
+struct StylePack;
 class CallStack;
 class Camera3D;
 class Canvas;
@@ -40,6 +42,26 @@ class PaletteManager;
 class TilemapManager;
 class TilesetManager;
 class TextureCache;
+
+/// Active project style / asset binding used by the style-token builtins
+/// (`style-token`, `palette-role`, `palette-ramp`, `style-name`, `asset-id`,
+/// `asset-seed`, `asset-rand`, `asset-rand-int`) and by the deterministic
+/// per-asset random stream.
+struct AssetBinding {
+    bool active = false;                          ///< True while building a concrete asset/variant job
+    std::string style_name;                       ///< Effective style pack name (empty = none selected)
+    std::string asset_id;                         ///< Manifest asset id (e.g. "icons/potion")
+    std::string variant_id;                       ///< Variant id ("" for the implicit single variant)
+    std::int64_t seed = 1;                        ///< Effective integer seed
+    int width = 0;                                ///< Resolved output width (0 = unspecified)
+    int height = 0;                               ///< Resolved output height (0 = unspecified)
+    std::shared_ptr<const StylePack> effective_pack; ///< Resolved pack with styleOverrides applied
+
+    /// Asset id with variant suffix where applicable (e.g. "icons/potion__red").
+    [[nodiscard]] std::string display_id() const {
+        return variant_id.empty() ? asset_id : asset_id + "__" + variant_id;
+    }
+};
 
 /// Runtime context that holds all per-instance mutable global state.
 class PMLContext {
@@ -81,6 +103,9 @@ class PMLContext {
     std::vector<std::shared_ptr<Composition>> compositions; ///< Registered compositions
     std::vector<std::string> output_files;                  ///< Paths written by this runtime
     std::vector<std::string> rendered_compositions;         ///< Composition names rendered this run
+
+    /// Active project style / asset binding (see AssetBinding).
+    AssetBinding asset_binding;
 
     std::string source_dir; ///< Directory of the currently executing PML file (for relative paths)
     std::string output_dir; ///< CLI -o output directory override (empty = none)

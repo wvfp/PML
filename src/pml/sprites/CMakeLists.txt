@@ -1,6 +1,8 @@
 add_library(pml_sprites
     palette.cpp
     style.cpp
+    style_pack.cpp
+    style_lint.cpp
     validator.cpp
     registry.cpp
     components/body.cpp

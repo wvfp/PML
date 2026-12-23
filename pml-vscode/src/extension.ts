@@ -3,6 +3,7 @@ import { PMLPreviewProvider } from './previewProvider';
 import { initDiagnostics } from './diagnostics';
 import { registerCompletionProvider } from './completionProvider';
 import { initOutputChannel, getOutputChannel } from './outputChannel';
+import { registerProjectFeature } from './projectTree';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Diagnostics collection (module-level singleton)
@@ -139,6 +140,14 @@ export function activate(context: vscode.ExtensionContext) {
       },
     ),
   );
+
+  // ── Project view + commands ────────────────────────────────────────────────
+  const projectDiagnostics = vscode.languages.createDiagnosticCollection('pml-project');
+  context.subscriptions.push(projectDiagnostics);
+  const project = registerProjectFeature(context, projectDiagnostics, text => getOutputChannel()?.appendLine(text));
+  // Tree provider itself needs no teardown; the view registration is disposed by
+  // the extension host, so the handle is only kept for command wiring above.
+  void project;
 
   // ── Show output channel ──────────────────────────────────────────────────────
   context.subscriptions.push(

@@ -72,6 +72,15 @@ private:
     nlohmann::json tool_validate(const nlohmann::json& args);
     nlohmann::json tool_list_components(const nlohmann::json& args);
     nlohmann::json tool_preview_params(const nlohmann::json& args);
+    nlohmann::json tool_describe_project(const nlohmann::json& args);
+    nlohmann::json tool_build_project(const nlohmann::json& args);
+    nlohmann::json tool_validate_project(const nlohmann::json& args);
+    nlohmann::json tool_get_contact_sheet(const nlohmann::json& args);
+    nlohmann::json tool_list_styles(const nlohmann::json& args);
+    nlohmann::json tool_describe_style(const nlohmann::json& args);
+    nlohmann::json tool_list_templates(const nlohmann::json& args);
+    nlohmann::json tool_describe_template(const nlohmann::json& args);
+    nlohmann::json tool_inspect_asset(const nlohmann::json& args);
 
     // ---- Helpers --------------------------------------------------------------------------------------------------------------------
 

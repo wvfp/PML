@@ -1,0 +1,34 @@
+{
+  "schema": "pml.template/1",
+  "name": "icon.item",
+  "version": "0.2.0",
+  "title": "Item Icon",
+  "description": "Inventory / HUD item icons: potion, sword, shield, key, gem and scroll, drawn from style palette tokens.",
+  "category": "icon",
+  "tags": ["icon", "inventory", "item"],
+  "implementation": "icon/item.pml",
+  "entry": "entry",
+  "defaults": {
+    "size": [64, 64],
+    "pivot": [0.5, 0.5],
+    "seed": 1,
+    "background": "#00000000"
+  },
+  "params": {
+    "type": "object",
+    "properties": {
+      "kind": { "type": "string", "enum": ["potion", "sword", "shield", "key", "gem", "scroll"], "default": "potion", "description": "Item kind" },
+      "palette": { "type": "string", "enum": ["auto", "fire", "ice", "nature"], "default": "auto", "description": "Ramp palette override" },
+      "rarity": { "type": "string", "enum": ["common", "rare", "epic"], "default": "common", "description": "Rarity marker" },
+      "material": { "type": "string", "enum": ["auto", "wood", "metal", "stone", "glass"], "default": "auto", "description": "Primary material" }
+    },
+    "required": ["kind"],
+    "additionalProperties": false
+  },
+  "outputs": { "kind": "single", "pivot": [0.5, 0.5], "pixelGrid": 1, "channels": ["rgba"] },
+  "constraints": { "paletteOnly": true, "margin": 2, "minContrast": 3.0, "maxColors": 24 },
+  "examples": [
+    { "title": "Healing potion", "params": { "kind": "potion" } },
+    { "title": "Ice sword", "params": { "kind": "sword", "palette": "ice", "material": "metal" } }
+  ]
+}

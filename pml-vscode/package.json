@@ -2,7 +2,7 @@
   "name": "pml-vscode",
   "displayName": "PML Preview",
   "description": "Side-by-side preview for PML (Picture Markup Language) files",
-  "version": "0.2.3",
+  "version": "0.4.0",
   "publisher": "pml",
   "repository": {
     "type": "git",
@@ -24,7 +24,9 @@
   ],
   "activationEvents": [
     "onLanguage:pml",
-    "onCustomEditor:pml.previewEditor"
+    "onView:pmlProjects",
+    "onCustomEditor:pml.previewEditor",
+    "workspaceContains:pml.project.json"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -43,6 +45,28 @@
         "path": "./syntaxes/pml.tmLanguage.json"
       }
     ],
+    "jsonValidation": [
+      {
+        "fileMatch": "pml.project.json",
+        "url": "./schemas/pml.project.schema.json"
+      },
+      {
+        "fileMatch": "*.style.json",
+        "url": "./schemas/pml.style.schema.json"
+      },
+      {
+        "fileMatch": "*.template.json",
+        "url": "./schemas/pml.template.schema.json"
+      },
+      {
+        "fileMatch": "*assets.json",
+        "url": "./schemas/pml.assets.schema.json"
+      },
+      {
+        "fileMatch": "*.atlas.json",
+        "url": "./schemas/pml.atlas.schema.json"
+      }
+    ],
     "customEditors": [
       {
         "viewType": "pml.previewEditor",
@@ -53,6 +77,23 @@
         "priority": "option"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pmlProjectsContainer",
+          "title": "PML",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "pmlProjectsContainer": [
+        {
+          "id": "pmlProjects",
+          "name": "Asset Projects"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "pml.previewSide",
@@ -63,8 +104,73 @@
         "command": "pml.toggleAutoRender",
         "title": "Toggle Live/Manual Render Mode",
         "category": "PML"
+      },
+      {
+        "command": "pml.project.build",
+        "title": "Build Project",
+        "category": "PML",
+        "icon": "$(play)"
+      },
+      {
+        "command": "pml.project.validate",
+        "title": "Validate Project",
+        "category": "PML",
+        "icon": "$(check)"
+      },
+      {
+        "command": "pml.project.refresh",
+        "title": "Refresh Project View",
+        "category": "PML",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "pml.project.openOutput",
+        "title": "Open Build Output Folder",
+        "category": "PML",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "pml.project.revealAsset",
+        "title": "Reveal Asset Source",
+        "category": "PML"
       }
     ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "pml.project.build",
+          "when": "view == pmlProjects",
+          "group": "navigation@1"
+        },
+        {
+          "command": "pml.project.validate",
+          "when": "view == pmlProjects",
+          "group": "navigation@2"
+        },
+        {
+          "command": "pml.project.openOutput",
+          "when": "view == pmlProjects",
+          "group": "navigation@3"
+        },
+        {
+          "command": "pml.project.refresh",
+          "when": "view == pmlProjects",
+          "group": "navigation@4"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "pml.project.build",
+          "when": "resourceFilename == pml.project.json",
+          "group": "pml@1"
+        },
+        {
+          "command": "pml.project.validate",
+          "when": "resourceFilename == pml.project.json",
+          "group": "pml@2"
+        }
+      ]
+    },
     "configuration": {
       "title": "PML",
       "properties": {
@@ -100,6 +206,11 @@
           "type": "string",
           "default": "",
           "description": "Custom pml.exe path. Leave empty to use the bundled pml-bin/pml.exe. Reload window after changing."
+        },
+        "pml.project.manifest": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the pml.project.json used by Build Project / Validate Project. Leave empty to auto-detect one in the workspace root."
         }
       }
     }

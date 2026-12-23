@@ -124,6 +124,13 @@ public:
     /// Draw a GraphicObject onto the given surface.
     virtual auto draw(Surface& surface, const GraphicObject& obj) -> Result<void> = 0;
 
+    /// Enable or disable anti-aliased shape rasterisation for subsequent draws.
+    ///
+    /// Pixel-art style packs (`shape.antiAlias: false`) turn this off so edges
+    /// stay hard and every pixel lands exactly on a palette colour. Backends
+    /// without such a switch may ignore the request.
+    virtual void set_anti_alias(bool enabled) { (void)enabled; }
+
     // ---- Output ------------------------------------------------------------------------------------------------------------
 
     /// Save a surface to an image file. Format hint (e.g. "png", "jpg")
@@ -144,6 +151,16 @@ public:
     /// The caller owns the returned surface.
     [[nodiscard]] virtual auto load_image(
         const std::string& path) -> Result<std::unique_ptr<Surface>> = 0;
+
+    /// Read back a surface as tightly packed RGBA8 pixels (row-major).
+    /// Optional capability: backends without pixel access return an error.
+    virtual auto read_pixels(Surface& surface, int& width, int& height,
+                             std::vector<uint8_t>& rgba) -> Result<void>
+    {
+        (void)surface; (void)width; (void)height; (void)rgba;
+        return std::unexpected(general_error(
+            "read_pixels not supported by this backend"));
+    }
 
     // ---- Compositing --------------------------------------------------------------------------------------------------------
 

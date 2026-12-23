@@ -1,6 +1,6 @@
 # PML Language Reference — AI/Agent Guide
 
-> **Version**: 0.3.0  
+> **Version**: 0.4.0  
 > **Pipeline**: source → Lexer → Parser → Expander → Evaluator → GraphicObject → RenderBackend → PNG/GIF  
 > **Backend**: Skia (GPU) / Null (headless) / GIF  
 > **Std**: C++23, S-expressions, tree-walking interpreter, tail-call optimization (trampoline)
@@ -50,6 +50,10 @@
 6. [Error Handling](#6-error-handling)
 7. [Common Patterns & Idioms](#7-common-patterns--idioms)
 8. [CLI Reference](#8-cli-reference)
+   - [`pml project` subcommands](#81-pml-project-subcommands)
+   - [MCP server](#82-mcp-server-pml-mcpexe)
+9. [Project asset pipeline](#9-project-asset-pipeline)
+10. [Documentation map](#10-documentation-map)
 
 ---
 
@@ -1227,18 +1231,78 @@ Provides: `character` — assemble full character from config
 ## 8. CLI Reference
 
 ```
-pml.exe [options] [file.pml]
+pml.exe [file] [options]
 ```
 
 | Option | Description |
 |--------|-------------|
 | *(no args)* | Start REPL |
 | `file.pml` | Execute file |
-| `--watch` | Watch file for changes, auto-re-render |
-| `--json` | JSON output mode |
-| `--version` | Print version |
-| `--help` | Print help |
+| `-o, --output-dir DIR` | Output directory for rendered files |
+| `-w, --watch` | Watch file for changes and auto-re-render |
+| `--json` | JSON result document on stdout |
+| `--scene` | Emit the editor-protocol scene document (implies `--json`) |
+| `--stdin` | Read PML source from standard input |
+| `--filename PATH` | Logical filename for `--stdin` (imports, spans, diagnostics resolve against it) |
+| `--check` | Parse and evaluate for errors without rendering |
+| `-h, --help` | Print usage and the version banner |
+
+There is no `--version` flag; the banner in `--help` prints the version.
+
+### 8.1 `pml project` subcommands
+
+```
+pml project <command> [options]
+```
+
+| Command | Purpose | Notable options |
+|---------|---------|-----------------|
+| `build` | Render every asset in a manifest, publish atomically | `--filter GLOB`, `--out DIR`, `--no-cache`, `--jobs N`, `--preview`, `--strict`, `--golden off\|check\|update` |
+| `validate` | Diagnostics only; `--rendered` re-renders into staging and runs the quality rules | `--filter GLOB`, `--rendered`, `--strict` |
+| `baseline` | Accept the current renders as the new golden baseline | `--filter GLOB` |
+| `describe` | Expanded job list (template, params, size, outputs) | `--filter GLOB` |
+| `inspect` | Fully resolved view of one asset | `ASSET_ID` |
+| `preview` | Build plus `_preview` contact sheets / strips | `--sheet NAME\|FAMILY`, `--scale N`, `--background MODE` |
+| `init` | Scaffold a new project | `--style NAME`, `--families LIST` |
+
+All subcommands accept `--manifest PATH` (default `pml.project.json`) and `--json`. Exit code is non-zero when any diagnostic has `severity == "error"`.
+
+### 8.2 MCP server (`pml-mcp.exe`)
+
+15 tools: `build_project`, `validate_project`, `describe_project`, `inspect_asset`, `get_contact_sheet`, `list_styles`, `describe_style`, `list_templates`, `describe_template`, `inspect_pml`, `execute_pml`, `render_sprite`, `validate`, `list_components`, `preview_params`. Build/validate default to a `pml.build.summary/1` summary; pass `details: true` for the full `pml.assets/1` report.
 
 ---
 
-*End of PML v0.3.0 Reference. For implementation details, see source under `src/pml/` and tests under `tests/`.*
+## 9. Project asset pipeline
+
+A manifest (`pml.project.json`, `schema: pml.project/1`) drives asset batches through the built-in templates in `stdlib/assets/`:
+
+```
+manifest → template descriptors → resolved jobs → render (jobs) → rules → golden → publish
+                                                            ↘ atlases, contact sheets, engine metadata
+```
+
+- Template root resolution: `PML_STDLIB_DIR` env → `stdlib/assets` beside the executable → `../stdlib/assets` / `../../stdlib/assets` → build-time path → `<cwd>/stdlib/assets`. A packaged binary therefore needs nothing but its own `stdlib/` folder.
+- Built-in templates: `icon.item`, `prop.object`, `tile.terrain`, `ui.panel`, `ui.button`, `ui.slot`, `character.hero`, `vfx.fx`.
+- Outputs land under `out/`: `<family>/<asset>.png`, `_preview/contact-<family>.png`, `_preview/strip-<family>.png`, `_sheets/<atlas>.*` (PNG + `pml.atlas/1` + Aseprite + TexturePacker + Godot `SpriteFrames`), `assets.json`, `.cache/ledger.json`, `.baseline/manifest.json`.
+- Rule groups: `image.*`, `animation.*`, `metadata.*`, plus `style.check.palette`, `asset.margin.violation`, `project.*` and `golden.*`.
+
+---
+
+## 10. Documentation map
+
+| Topic | Document |
+|-------|----------|
+| Manifest / style / template / atlas / assets contracts | `docs/PROJECT_FORMAT.md`, `schemas/*.schema.json` |
+| Built-in template parameters and implementation conventions | `docs/TEMPLATES.md` |
+| Atlas, Aseprite, Godot / TexturePacker import | `docs/EXPORTS.md` |
+| Reference asset pack scope and art review rubric | `docs/REFERENCE_PACK.md` |
+| Build and parallelism performance numbers | `docs/PERFORMANCE.md` |
+| Editor protocol `pml.editor/1` | `docs/EDITOR_PROTOCOL.md` |
+| Milestones and current status | `docs/PROJECT_PLAN.md` |
+| VSIX packaging and binary distribution | `pml-vscode/README-PACKAGING.md`, `tools/prepare-vsix.ps1` |
+| Agent skill (pipeline-first walkthrough) | `.claude/skills/pml-image/SKILL.md` |
+
+---
+
+*End of PML v0.4.0 Reference. For implementation details, see source under `src/pml/` and tests under `tests/`.*

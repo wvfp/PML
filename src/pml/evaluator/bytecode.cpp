@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <format>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -683,14 +684,21 @@ std::shared_ptr<BytecodeChunk> store_chunk_for(
 // Public compilation entry points
 // ==========================================================================================================================================================================================================================================═
 
-const BytecodeChunk* get_compiled_chunk(
+std::shared_ptr<BytecodeChunk> get_compiled_chunk_owned(
     const std::shared_ptr<ListExpr>& list, bool lazy) {
     if (!list) return nullptr;
     Arena* arena = detail::active_arena();
     const uint32_t generation = special_form_generation();
 
     if (const auto* cached = cached_chunk_for(list, arena, generation)) {
-        return cached;
+        if (!list->arena_owned && list->compiled_cache) {
+            return std::static_pointer_cast<BytecodeChunk>(list->compiled_cache);
+        }
+        // Arena-owned node: the arena holds the only owning reference, so hand
+        // out an aliasing pointer.  Callers that need a hard guarantee must run
+        // with the arena alive, which the evaluator always does.
+        return std::shared_ptr<BytecodeChunk>(
+            const_cast<BytecodeChunk*>(cached), [](BytecodeChunk*) {});
     }
     if (list->arena_owned && !arena) {
         return nullptr;
@@ -703,8 +711,12 @@ const BytecodeChunk* get_compiled_chunk(
     auto compiler = Compiler();
     compiler.compile_root_list(*list, generation);
     auto chunk = std::make_shared<BytecodeChunk>(compiler.finish());
-    auto stored = store_chunk_for(list, arena, generation, std::move(chunk));
-    return stored.get();
+    return store_chunk_for(list, arena, generation, std::move(chunk));
+}
+
+const BytecodeChunk* get_compiled_chunk(
+    const std::shared_ptr<ListExpr>& list, bool lazy) {
+    return get_compiled_chunk_owned(list, lazy).get();
 }
 
 std::shared_ptr<BytecodeChunk> ensure_procedure_chunk(const Procedure& proc) {
@@ -802,8 +814,9 @@ thread_local bool tls_vm_in_use = false;
 
 }  // namespace
 
-Result<Value> run_bytecode(const BytecodeChunk* chunk,
-                           std::shared_ptr<Environment> env) {
+Result<Value> run_bytecode_impl(const BytecodeChunk* chunk,
+                               std::shared_ptr<BytecodeChunk> owned,
+                               std::shared_ptr<Environment> env) {
     if (!chunk) {
         return std::unexpected(general_error("bytecode: null chunk"));
     }
@@ -825,6 +838,10 @@ Result<Value> run_bytecode(const BytecodeChunk* chunk,
 
     {
         VMFrame& root = state->push();
+        // Root frame owns its chunk: another thread bumping the special-form
+        // generation invalidates the AST cache, which would otherwise drop the
+        // last reference to a chunk that is still executing.
+        root.owned_chunk = std::move(owned);
         root.chunk = chunk;
         root.env = std::move(env);
     }
@@ -1115,6 +1132,11 @@ Result<Value> run_bytecode(const BytecodeChunk* chunk,
                     }
                     if (is_tail) {
                         bool norm = fr.or_falsy_to_false || (ins.b != 0);
+                        // Copy everything that lives in the outgoing chunk before
+                        // dropping it: assigning owned_chunk may free `code_chunk`,
+                        // which would leave `spec` dangling.
+                        const SourceLocation site = spec.location;
+                        const std::string callee_name = proc->name.value_or("");
                         fr.owned_chunk = std::move(callee_chunk);
                         fr.chunk = fr.owned_chunk.get();
                         fr.env = std::move(*bound);
@@ -1122,8 +1144,8 @@ Result<Value> run_bytecode(const BytecodeChunk* chunk,
                         fr.stack.clear();
                         fr.pc = 0;
                         fr.or_falsy_to_false = norm;
-                        fr.proc_name = proc->name.value_or("");
-                        fr.call_site = spec.location;
+                        fr.proc_name = callee_name;
+                        fr.call_site = site;
                     } else {
                         VMFrame& callee = state->push();
                         callee.owned_chunk = std::move(callee_chunk);
@@ -1161,6 +1183,18 @@ Result<Value> run_bytecode(const BytecodeChunk* chunk,
     }
 
     return Value(nullptr);
+}
+
+Result<Value> run_bytecode(const BytecodeChunk* chunk,
+                           std::shared_ptr<Environment> env) {
+    return run_bytecode_impl(chunk, nullptr, std::move(env));
+}
+
+Result<Value> run_bytecode(const std::shared_ptr<BytecodeChunk>& chunk,
+                           std::shared_ptr<Environment> env) {
+    std::shared_ptr<BytecodeChunk> owned = chunk;
+    const BytecodeChunk* raw = owned.get();
+    return run_bytecode_impl(raw, std::move(owned), std::move(env));
 }
 
 }  // namespace pml

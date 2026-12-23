@@ -21,6 +21,12 @@ struct BytecodeChunk;
 [[nodiscard]] const BytecodeChunk* get_compiled_chunk(
     const std::shared_ptr<ListExpr>& list, bool lazy = false);
 
+/// Same as get_compiled_chunk() but with shared ownership where available, so
+/// the caller can keep the chunk alive for the whole run even if a concurrent
+/// context invalidation drops the AST cache entry.
+[[nodiscard]] std::shared_ptr<BytecodeChunk> get_compiled_chunk_owned(
+    const std::shared_ptr<ListExpr>& list, bool lazy = false);
+
 /// Ensure the procedure's body chunk is compiled with its parameter frame
 /// modelled for static variable references.  Returns an owning pointer.
 [[nodiscard]] std::shared_ptr<BytecodeChunk> ensure_procedure_chunk(
@@ -29,6 +35,11 @@ struct BytecodeChunk;
 /// Execute a compiled chunk in the given environment.
 [[nodiscard]] Result<Value> run_bytecode(
     const BytecodeChunk* chunk,
+    std::shared_ptr<Environment> env);
+
+/// Execute a chunk the caller owns; the root frame holds it for the whole run.
+[[nodiscard]] Result<Value> run_bytecode(
+    const std::shared_ptr<BytecodeChunk>& chunk,
     std::shared_ptr<Environment> env);
 
 }  // namespace pml

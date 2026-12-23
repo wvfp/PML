@@ -21,6 +21,9 @@ add_executable(pml-tests
     test_output_paths.cpp
     test_source_spans.cpp
     test_scene_json.cpp
+    test_style_pack.cpp
+    test_project.cpp
+    test_rules.cpp
     pml_builtins_smoke.cpp
 )
 
@@ -41,6 +44,7 @@ target_link_libraries(pml-tests PRIVATE
     pml_animation
     pml_skeleton
     pml_module
+    pml_project
 )
 
 # Pixel-level shader/blend-mode regression tests need the Skia backend.
@@ -95,6 +99,10 @@ if(TARGET pml_backend_gif)
     target_link_libraries(pml-bench PRIVATE pml_backend_gif)
 endif()
 target_link_libraries(pml-bench PRIVATE pml_api)
+if(TARGET pml_project)
+    target_link_libraries(pml-bench PRIVATE pml_project)
+    target_compile_definitions(pml-bench PRIVATE PML_BENCH_PROJECT)
+endif()
 
 # ---- Builtins smoke test (standalone, no GTest) ------------------------------------------------------------
 add_executable(pml-builtins-smoke

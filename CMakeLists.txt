@@ -3,7 +3,7 @@ include(FetchContent)
 include(CheckIncludeFileCXX)
 find_package(PkgConfig QUIET)
 project(pml-cpp
-    VERSION 0.3.0
+    VERSION 0.4.0
     DESCRIPTION "PML C++23 鈥?Lisp-style DSL for code-to-image generation"
     LANGUAGES C CXX
 )
@@ -377,6 +377,7 @@ add_subdirectory(src/pml/skeleton)
 add_subdirectory(src/pml/module)
 add_subdirectory(src/pml/asset)
 add_subdirectory(src/pml/api)
+add_subdirectory(src/pml/project)
 if(PML_BUILD_CLI)
     add_subdirectory(src/pml/cli)
 endif()

@@ -249,3 +249,99 @@ Contact sheets are written to `<out>/_preview/contact-<family>.png` by
 
 M0 completion note: this document fixes the target pack and review criteria;
 the actual golden renders and visual sign-off happen in M3.
+
+## 8. M3 review record — template v0.2.0 visual pass
+
+- Reference pack: `examples/agent-pack` (41 outputs across 6 families, 3 styles).
+- Templates: `icon.item`, `prop.object`, `tile.terrain`, `ui.panel`, `ui.button`,
+  `ui.slot`, `character.hero`, `vfx.fx` — all at version `0.2.0`.
+- Backend: Skia (Debug), build command
+  `pml project build --preview --scale 4 --background white`.
+- Result: `success=true`, 41/41 assets built, 0 lint errors, 86 aggregated
+  anti-alias-blend warnings (`style.check.palette` downgraded for curve edges).
+
+| Family | A style | B readability | C polish | D technical | E coherence |
+| --- | --- | --- | --- | --- | --- |
+| icons (12) | pass | 3 | 3 | pass | 3 |
+| props (7) | pass | 3 | 2 | pass | 3 |
+| tiles (10) | pass | 2 | 2 | pass (3×3 seam check) | 3 |
+| ui (7) | pass | 3 | 2 | pass | 3 |
+| characters (40 frames) | pass | 2 | 2 | pass | 2 |
+| vfx (18 frames) | pass | 2 | 2 | pass | 2 |
+
+Notes and accepted deviations:
+
+- **Anti-aliasing:** curve-heavy templates produce palette-blend pixels on
+  edges. `style_lint` classifies palette blends as warnings and excludes them
+  from `maxColors`; `shape.antiAlias` now actually drives the Skia backend, so
+  `dungeon-pixel` renders hard-edged.
+- **Tiles:** reviewed as a 3×3 repetition (`contact-tiles.png`) — no visible
+  seams; `stone`/`path` are the plainest assets in the pack and are the first
+  candidates for a later detail pass.
+- **Character:** 40-frame sheet; idle bob and 4-phase walk read at 1x, hands and
+  boots are the weakest shapes at 1x. Sheet + atlas/Aseprite validated.
+- **VFX:** contact sheets show the middle frame of each sequence; per-kind
+  silhouettes are distinct (crescent slash, star impact, rising motes, shockwave).
+- Still open for M4: backdrop matrix, per-direction animation strips, golden
+  baselines and automated diffing.
+
+Acceptance views implemented in M3: family contact sheet (labels + card +
+3×3 tiled preview for `tiles`, middle frame for animated outputs). The
+remaining views in §6 are M4 work.
+
+## 9. M4 review record — rule engine first pass and golden baseline
+
+M4 closes the loop with an automated rule engine, a golden baseline and the
+missing acceptance views.
+
+### 9.1 Views now generated
+
+| View (§6) | Status | Output |
+| --- | --- | --- |
+| 1. Family contact sheet | done (M3) | `_preview/contact-<family>.png`, scale 1/2/4, checker/theme/white/black |
+| 2. Backdrop matrix | covered by `--background checker|theme|white|black` + `--scale` | same contact sheet regenerated per backdrop |
+| 3. Tiled preview | done (M3) | tiles cells drawn 3×3 |
+| 4. Animation strips | **done (M4)** | `_preview/strip-<family>.png` — every frame in order with its index, one row per asset, `N frames · loop/one-shot` label; sequences over 16 frames clamp to 1x |
+| 5. Sheet + metadata check | done (M2) | `_sheets/*.atlas.json`, `*.aseprite.json` |
+| 6. Golden diff | **done (M4)** | `<out>/.baseline/manifest.json`, `--golden check` |
+
+Golden workflow:
+
+```bash
+pml project build --manifest examples/agent-pack/pml.project.json --preview
+pml project baseline --manifest examples/agent-pack/pml.project.json   # accept current renders
+pml project validate --manifest examples/agent-pack/pml.project.json --rendered  # rules + golden, no publish
+```
+
+### 9.2 First rule pass — real findings (all cleared in M7)
+
+`pml project build --no-cache` on the pack (rules on, golden off for the first
+run) reported, besides the 86 aggregated AA warnings:
+
+| Rule | Assets | Reading | Resolution (M7) |
+| --- | --- | --- | --- |
+| `image.grounding` | `props/barrel` (9px), `crate` (8), `chest__common`/`chest__rare` (8), `torch` (9), `bush` (11), `rock` (15) | Props were centred inside their design box, so the bottom edge sat 8–15px above `pivot.y*height`. On a grid they floated. | `prop/object.pml` now fits each artwork by its *art box* (`fit-scale` / `place-box`) and anchors the lowest design pixel 1px above the canvas bottom; all six props land within 1px of `pivot.y*height`. The cast shadow moved to output pixels so it lines up with whatever the art box scaled to. |
+| `animation.duplicate` | `characters/hero` 8 pairs (5=6, 8=9, 15=16, 18=19, 25=26, 28=29, 35=36, 38=39) | Every walk pose was driven by `sin(phase)`, which is mirror-symmetric about 90°/270° — frames at 60° and 120° (and 240°/300°) came out pixel identical. | `leg` takes a lift offset; the swinging leg lifts by `4 * max(0, ±cos phase)`, which has opposite signs across that mirror. All 8 pairs are distinct now. |
+| `animation.loop` | `characters/hero` (70% of pixels differed last→first), `vfx/heal` (41%) | Two different causes: the rule compared the last frame of one direction against the first frame of the next (meaningless across directions), and `heal` ramped its mote phase `0.3 → 1.0` so the wrap was a real jump. | The rule now measures the seam per run of frames sharing `state`+`direction` and only flags a wrap that is bigger than `3 x` the run's median step. `heal` uses a cyclic phase (`fi / frames`), so wrapping advances the motes by exactly one frame step as the template's `loop: true` promises. |
+| `image.seam` | none after the local-gradient baseline | `tiles/*` edges differ no more than the neighbouring interior columns, so the 3×3 tiling holds. | unchanged |
+| `image.anti_alias` | none | `dungeon-pixel` renders hard edges as intended. | unchanged |
+
+Clearing grounding surfaced one more constraint conflict, which the build
+flagged as an error rather than a warning: `asset.margin.violation` for every
+prop. A sprite pinned to `pivot.y = 1` cannot keep a bottom style margin — the
+baseline *is* the frame bottom — so the margin check now exempts the bottom edge
+only for `pivot.y == 1` (left/right/top stay enforced).
+
+Current state: `pml project build --no-cache` is green with `golden matched=94
+changed=0 missing=0` and the only diagnostics left are the 86 `style.check.palette`
+warnings (allowed AA blends on `forest-cel`/`clean-flat`). `--strict` is the gate
+from here on.
+
+### 9.3 Golden baseline state
+
+`examples/agent-pack/dist/assets/.baseline/manifest.json` currently holds 94
+entries (41 assets, 53 animation frames). Re-running
+`pml project validate --rendered` right after the baseline build reports
+`matched=94 changed=0 added=0 missing=0`. Any intentional template/style change
+must be followed by `pml project baseline`; otherwise the next build reports
+`golden.drift` for the affected outputs.

@@ -14,11 +14,15 @@
 #ifdef PML_USE_SKIA
 #include "pml/backend/skia/skia_backend_internal.h"
 #endif
+#ifdef PML_BENCH_PROJECT
+#include "pml/project/project.h"
+#endif
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <string>
@@ -124,6 +128,79 @@ std::string draw_text_source(int) {
 
 }  // namespace
 
+#ifdef PML_BENCH_PROJECT
+// Batch-build benchmarks run against a throwaway copy of the reference pack so a
+// benchmark never rewrites the user's own `dist/assets`.
+bool run_project_benches(int runs, const std::string& filter) {
+    namespace fs = std::filesystem;
+    const fs::path root = "build/bench_project";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root, ec);
+    fs::copy("examples/agent-pack", root / "pack", fs::copy_options::recursive, ec);
+    if (ec) {
+        std::fprintf(stderr, "bench: cannot prepare project copy: %s\n", ec.message().c_str());
+        return false;
+    }
+    fs::remove_all(root / "pack" / "dist", ec);
+    const std::string manifest = (root / "pack" / "pml.project.json").string();
+
+    struct BatchWorkload {
+        const char* name;
+        const char* asset_filter;
+        bool no_cache;
+    };
+    const BatchWorkload batches[] = {
+        {"project-cold-icons", "icons/*", true},
+        {"project-warm-icons", "icons/*", false},
+        {"project-cold-pack", "", true},
+        {"project-warm-pack", "", false},
+    };
+
+    bool all_ok = true;
+    for (const auto& b : batches) {
+        if (!filter.empty() && std::string(b.name).find(filter) == std::string::npos) continue;
+        double best = 1e100;
+        double best_jobs = 0, best_sheets = 0, best_previews = 0;
+        bool ok = true;
+        for (int i = 0; i < runs; ++i) {
+            pml::ProjectBuildOptions opts;
+            opts.manifest = manifest;
+            opts.filter = b.asset_filter;
+            opts.no_cache = b.no_cache;
+            opts.golden = "off";
+            opts.preview = false;
+            auto t0 = Clock::now();
+            auto result = pml::project_build(opts);
+            auto t1 = Clock::now();
+            if (!result.success) {
+                std::fprintf(stderr, "bench: %s failed (exit %d)\n", b.name, result.exit_code);
+                ok = false;
+                break;
+            }
+            const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+            if (ms < best) {
+                best = ms;
+                const auto& phases = result.report["timing"]["phases"];
+                best_jobs = phases.value("jobs", 0.0);
+                best_sheets = phases.value("sheets", 0.0);
+                best_previews = phases.value("previews", 0.0);
+            }
+        }
+        if (!ok) {
+            all_ok = false;
+            std::printf("%-19s FAILED\n", b.name);
+            std::fflush(stdout);
+            continue;
+        }
+        std::printf("%-19s %8.2f ms (min of %d runs; jobs %.0f / sheets %.0f / previews %.0f)\n",
+                    b.name, best, runs, best_jobs, best_sheets, best_previews);
+        std::fflush(stdout);
+    }
+    return all_ok;
+}
+#endif
+
 int main(int argc, char** argv) {
     int runs = 5;
     std::string filter;
@@ -161,5 +238,8 @@ int main(int argc, char** argv) {
         std::printf("%-14s %8.2f ms (min of %d runs)\n", w.name.c_str(), ms, runs);
         std::fflush(stdout);
     }
+#ifdef PML_BENCH_PROJECT
+    all_ok = run_project_benches(runs, filter) && all_ok;
+#endif
     return all_ok ? 0 : 1;
 }
