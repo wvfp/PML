@@ -20,23 +20,26 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       font-size: 13px;
       line-height: 1.5;
-      padding: 20px;
+      padding: 0;
       background: var(--vscode-editor-background, #1e1e1e);
       color: var(--vscode-editor-foreground, #d4d4d4);
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
     /* ── Loading state ─────────────────────────────────────────────── */
     #app {
-      min-height: 200px;
+      height: 100%;
+      overflow: hidden;
     }
     .state-loading {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      height: 100%;
       min-height: 240px;
       text-align: center;
+      padding: 20px;
       color: var(--vscode-descriptionForeground, #888);
     }
     .state-loading .spinner {
@@ -115,89 +118,246 @@
       font-size: 1em;
     }
 
-    /* ── Render ─ main image ────────────────────────────────────────── */
+    /* ── Render view (viewport + toolbar + thumbnails) ─────────────── */
     .state-render {
-      max-width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 16px 12px;
+      gap: 8px;
+      min-height: 0;
     }
-    .render-main {
-      margin-bottom: 16px;
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 0 0 auto;
+      min-height: 26px;
+      flex-wrap: wrap;
     }
-    .render-main .render-label {
-      font-size: 0.85em;
+    .preview-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .preview-title .render-label {
+      font-size: 0.9em;
+      font-weight: 600;
+      color: var(--vscode-editor-foreground, #d4d4d4);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .preview-title .preview-meta {
+      font-size: 0.82em;
       color: var(--vscode-descriptionForeground, #888);
-      margin-bottom: 8px;
-      font-weight: 500;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
-    .render-main img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-      border: 1px solid var(--vscode-widget-border, #333);
+    .preview-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .preview-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--vscode-foreground, #ccc);
+      cursor: pointer;
+      padding: 2px 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      border-radius: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .preview-btn:hover {
+      background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+      border-color: var(--vscode-widget-border, #3c3c3c);
+    }
+    .preview-btn:active {
+      background: var(--vscode-toolbar-activeBackground, rgba(128, 128, 128, 0.3));
+    }
+    .toolbar-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--vscode-widget-border, #3c3c3c);
+      margin: 0 3px;
+      display: inline-block;
+    }
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--vscode-widget-border, #3c3c3c);
       border-radius: 4px;
-      background: repeating-conic-gradient(
-        var(--vscode-editor-background, #1e1e1e) 0% 25%,
-        var(--vscode-widget-border, #333) 0% 50%
-      ) 0 0 / 20px 20px;
+      overflow: hidden;
     }
-    .render-main .img-error {
+    .segmented button {
+      background: transparent;
+      border: none;
+      color: var(--vscode-descriptionForeground, #999);
+      cursor: pointer;
+      padding: 2px 8px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .segmented button + button {
+      border-left: 1px solid var(--vscode-widget-border, #3c3c3c);
+    }
+    .segmented button:hover {
+      color: var(--vscode-foreground, #ccc);
+      background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+    }
+    .segmented button.active {
+      background: var(--vscode-button-background, #0e639c);
+      color: var(--vscode-button-foreground, #fff);
+    }
+
+    /* ── Canvas viewport ───────────────────────────────────────────── */
+    .canvas-viewport {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 160px;
+      width: 100%;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      border-radius: 6px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(128, 128, 128, 0.08), transparent 60%),
+        var(--vscode-editor-background, #1e1e1e);
+      outline: 1px solid var(--vscode-widget-border, #333);
+      outline-offset: -1px;
+    }
+    .canvas-viewport.panning {
+      cursor: grabbing;
+    }
+    .zoom-target {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .zoom-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translate(-50%, 4px);
+      padding: 3px 10px;
+      border-radius: 10px;
+      background: var(--vscode-editorWidget-background, rgba(37, 37, 38, 0.92));
+      color: var(--vscode-editorWidget-foreground, #ccc);
+      border: 1px solid var(--vscode-widget-border, #3c3c3c);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 5;
+    }
+    .zoom-toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .preview-stage-col .img-error {
       display: none;
-      padding: 12px 16px;
+      padding: 10px 14px;
       background: var(--vscode-inputValidation-errorBackground, #3a1a1a);
       border: 1px solid var(--vscode-inputValidation-errorBorder, #e06c75);
       border-radius: 4px;
       color: var(--vscode-errorForeground, #e06c75);
       font-size: 0.9em;
-      margin-top: 8px;
       word-break: break-all;
+      flex: 0 0 auto;
     }
-    .render-main .img-error.visible {
+    .preview-stage-col .img-error.visible {
       display: block;
     }
-    .render-main .img-error .url-label {
-      opacity: 0.7;
-      font-size: 0.85em;
-    }
 
-    /* ── Thumbnail strip ─────────────────────────────────────────────— */
+    /* ── Thumbnail strip (below viewport) ──────────────────────────── */
     .render-thumbnails {
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 4px;
+      flex-wrap: nowrap;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 1px 4px;
+      flex: 0 0 auto;
+      scrollbar-width: thin;
+    }
+    .render-thumbnails:empty {
+      display: none;
     }
     .render-thumbnails .thumb-item {
+      flex: 0 0 auto;
+      width: 108px;
       cursor: pointer;
       border: 2px solid var(--vscode-widget-border, #333);
       border-radius: 4px;
       padding: 4px;
       background: var(--vscode-editor-background, #1e1e1e);
       transition: border-color 0.15s ease;
-      max-width: 140px;
+      user-select: none;
     }
     .render-thumbnails .thumb-item:hover,
     .render-thumbnails .thumb-item.active {
       border-color: var(--vscode-textLink-foreground, #3794ff);
     }
+    .render-thumbnails .thumb-frame {
+      width: 96px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 2px;
+      overflow: hidden;
+      background-color: var(--vscode-editor-background, #1e1e1e);
+      background-image:
+        linear-gradient(45deg, rgba(128, 128, 128, 0.22) 25%, transparent 25%, transparent 75%, rgba(128, 128, 128, 0.22) 75%),
+        linear-gradient(45deg, rgba(128, 128, 128, 0.22) 25%, transparent 25%, transparent 75%, rgba(128, 128, 128, 0.22) 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 6px 6px;
+    }
     .render-thumbnails .thumb-item img {
       display: block;
-      width: 120px;
-      height: 80px;
-      object-fit: cover;
-      border-radius: 2px;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
     }
     .render-thumbnails .thumb-item .thumb-name {
-      font-size: 0.78em;
+      font-size: 0.76em;
       color: var(--vscode-descriptionForeground, #888);
       margin-top: 3px;
       text-align: center;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 120px;
+    }
+    .render-thumbnails .thumb-item .thumb-size {
+      font-size: 0.68em;
+      color: var(--vscode-descriptionForeground, #888);
+      opacity: 0.8;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      height: 1.2em;
+      line-height: 1.2em;
+    }
+    .render-thumbnails .thumb-item.active .thumb-name {
+      color: var(--vscode-editor-foreground, #d4d4d4);
     }
 
     /* ── Empty / no-output ─────────────────────────────────────────── */
     .state-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
       text-align: center;
       padding: 48px 16px;
       color: var(--vscode-descriptionForeground, #888);
@@ -208,54 +368,46 @@
       opacity: 0.5;
     }
 
-    /* ── Responsive tweaks ─────────────────────────────────────────── */
-    @media (max-width: 480px) {
-      body {
-        padding: 12px;
-      }
-      .render-thumbnails .thumb-item {
-        max-width: 100px;
-      }
-      .render-thumbnails .thumb-item img {
-        width: 84px;
-        height: 60px;
-      }
+    /* ── Error view (with optional preview) ────────────────────────── */
+    .state-error-view {
+      height: 100%;
+      overflow: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .state-error-view .state-error {
+      flex: 0 0 auto;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .state-error-view .preview-layout {
+      height: min(60vh, 640px);
+      min-height: 320px;
+      flex: 0 0 auto;
     }
 
-    /* ── Zoom & Pan ──────────────────────────────────────────── */
-    .zoom-controls {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      display: flex;
-      gap: 4px;
-      background: var(--vscode-sideBar-background, #252526);
-      border: 1px solid var(--vscode-widget-border, #333);
-      border-radius: 6px;
-      padding: 4px;
-      z-index: 100;
-      opacity: 0.7;
-      transition: opacity 0.2s;
+    /* ── Responsive tweaks ─────────────────────────────────────────── */
+    @media (max-width: 720px) {
+      .preview-toolbar {
+        gap: 6px;
+      }
+      .preview-actions {
+        flex-wrap: wrap;
+      }
     }
-    .zoom-controls:hover { opacity: 1; }
-    .zoom-controls button {
-      background: transparent;
-      border: none;
-      color: var(--vscode-foreground, #ccc);
-      cursor: pointer;
-      padding: 4px 8px;
-      font-size: 13px;
-      border-radius: 3px;
-    }
-    .zoom-controls button:hover {
-      background: var(--vscode-toolbar-hoverBackground, #333);
-    }
-    .zoom-controls .zoom-label {
-      padding: 4px 6px;
-      font-size: 11px;
-      min-width: 40px;
-      text-align: center;
-      color: var(--vscode-descriptionForeground, #888);
+    @media (max-width: 480px) {
+      .state-render {
+        padding: 8px 10px 10px;
+      }
+      .render-thumbnails .thumb-item {
+        width: 90px;
+      }
+      .render-thumbnails .thumb-frame {
+        width: 78px;
+        height: 60px;
+      }
     }
 
     /* ── Render History ──────────────────────────────────────── */
@@ -292,16 +444,23 @@
     .preview-layout {
       display: flex;
       gap: 16px;
-      align-items: flex-start;
+      align-items: stretch;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
     }
     .preview-stage-col {
-      flex: 1;
+      flex: 1 1 auto;
       min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .preview-sidebar {
       flex: 0 0 280px;
       width: 280px;
-      max-height: 78vh;
+      min-height: 0;
       overflow: auto;
       border-left: 1px solid var(--vscode-widget-border, #333);
       padding-left: 12px;
@@ -315,8 +474,10 @@
         border-top: 1px solid var(--vscode-widget-border, #333);
         padding-left: 0;
         padding-top: 10px;
-        max-height: none;
+        max-height: 160px;
       }
+      .state-error-view .preview-layout { height: auto; }
+      .state-error-view .canvas-viewport { height: 46vh; flex: 0 0 auto; }
     }
     .preview-sidebar h4 {
       margin: 0 0 6px 0;
@@ -399,15 +560,33 @@
     }
     .canvas-stage {
       position: relative;
-      display: inline-block;
-      max-width: 100%;
       line-height: 0;
+      overflow: hidden;
+      border-radius: 4px;
+      box-shadow:
+        0 0 0 1px var(--vscode-widget-border, #3c3c3c),
+        0 4px 16px rgba(0, 0, 0, 0.25);
     }
     .canvas-stage > img {
       display: block;
-      max-width: 100%;
-      height: auto;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+      -webkit-user-drag: none;
     }
+    .canvas-stage.image-smooth > img { image-rendering: auto; }
+    .canvas-stage.image-pixelated > img { image-rendering: pixelated; }
+    .canvas-stage.bg-checker {
+      background-color: var(--vscode-editor-background, #1e1e1e);
+      background-image:
+        linear-gradient(45deg, rgba(128, 128, 128, 0.22) 25%, transparent 25%, transparent 75%, rgba(128, 128, 128, 0.22) 75%),
+        linear-gradient(45deg, rgba(128, 128, 128, 0.22) 25%, transparent 25%, transparent 75%, rgba(128, 128, 128, 0.22) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+    }
+    .canvas-stage.bg-theme { background: var(--vscode-editor-background, #1e1e1e); }
+    .canvas-stage.bg-white { background: #ffffff; }
+    .canvas-stage.bg-black { background: #000000; }
     .node-overlays {
       position: absolute;
       inset: 0;
@@ -447,15 +626,14 @@
 
       var api = acquireVsCodeApi();
 
-      // ── Restore previous state (on WebView rehydration) ──────────
-      var prevState = api.getState();
-      if (prevState && prevState.html) {
-        document.getElementById('app').innerHTML = prevState.html;
-        if (prevState.history) {
-          renderHistory = prevState.history;
-          historyIndex = prevState.index || renderHistory.length - 1;
-        }
-      }
+      // ── Preview / rendering state ─────────────────────────────────
+      var prevState = api.getState() || {};
+      var restoredRendering = (prevState.imageRendering === 'pixelated' ||
+        prevState.imageRendering === 'smooth') ? prevState.imageRendering : null;
+      var renderingMode = restoredRendering || 'smooth';
+      var userToggledRendering = !!(prevState.imageRenderingToggled && restoredRendering);
+      var previewConfig = { imageRendering: 'smooth', background: 'checker' };
+      var configRenderingSeen = null;
 
       // ── Scene / source linking state ──────────────────────────────
       var currentScene = null;
@@ -463,11 +641,55 @@
       var nodeRegistry = new Map();
       var selectedKey = null;
 
+      // ── Preview image / file state ────────────────────────────────
+      var currentFiles = [];
+      var currentActiveFileName = null;
+      var activeFileIsMain = true;
+      var currentImage = {
+        uri: '',
+        name: '',
+        naturalWidth: 0,
+        naturalHeight: 0,
+        isSceneMain: true,
+      };
+
+      // ── Zoom state ────────────────────────────────────────────────
+      var FIT_PADDING = 24;
+      var ZOOM_MIN = 0.1;
+      var ZOOM_MAX = 16;
+      var zoomState = {
+        scale: 1, panX: 0, panY: 0,
+        initialized: false, fit: true, pendingFit: false,
+        viewW: 0, viewH: 0,
+      };
+      var viewportObserver = null;
+      var isPanning = false;
+      var panStart = { x: 0, y: 0 };
+      var zoomToastTimer = null;
+
+      // ── Render History ────────────────────────────────────────────
+      var MAX_HISTORY = 5;
+      var renderHistory = Array.isArray(prevState.history) ? prevState.history : [];
+      var historyIndex = typeof prevState.index === 'number' &&
+        prevState.index >= 0 && prevState.index < renderHistory.length
+        ? prevState.index : renderHistory.length - 1;
+
+      function persistState() {
+        try {
+          api.setState({
+            history: renderHistory,
+            index: historyIndex,
+            imageRendering: renderingMode,
+            imageRenderingToggled: userToggledRendering,
+          });
+        } catch (e) {}
+      }
+
       // ── Message handler ──────────────────────────────────────────
       window.addEventListener('message', function (event) {
         var msg = event.data;
         var app = document.getElementById('app');
-        if (!app) {
+        if (!app || !msg) {
           return;
         }
 
@@ -481,16 +703,76 @@
           case 'highlightSource':
             handleHighlightSource(msg);
             break;
+          case 'config':
+            applyPreviewConfig(msg.config, true);
+            break;
         }
       });
 
+      // ── Config (VS Code settings) ────────────────────────────────
+      function normalizeRendering(v) {
+        return v === 'pixelated' ? 'pixelated' : 'smooth';
+      }
+
+      function normalizeBackground(v) {
+        return (v === 'theme' || v === 'white' || v === 'black' || v === 'checker')
+          ? v : 'checker';
+      }
+
+      function applyPreviewConfig(cfg, isChange) {
+        if (!cfg) return;
+        var nextRendering = normalizeRendering(cfg.imageRendering);
+        var nextBackground = normalizeBackground(cfg.background);
+        var renderingChanged = configRenderingSeen !== null && nextRendering !== configRenderingSeen;
+        previewConfig.imageRendering = nextRendering;
+        previewConfig.background = nextBackground;
+        if (renderingChanged) {
+          userToggledRendering = false;
+          renderingMode = nextRendering;
+        } else if (configRenderingSeen === null && !userToggledRendering) {
+          renderingMode = nextRendering;
+        }
+        configRenderingSeen = nextRendering;
+        applyStageAppearance();
+        updateRenderModeUI(document.getElementById('app'));
+        persistState();
+      }
+
+      function setRenderingMode(mode) {
+        renderingMode = normalizeRendering(mode);
+        userToggledRendering = true;
+        applyStageAppearance();
+        updateRenderModeUI(document.getElementById('app'));
+        persistState();
+      }
+
+      function applyStageAppearance() {
+        var stage = document.getElementById('canvas-stage');
+        if (!stage) return;
+        stage.className = 'canvas-stage bg-' + previewConfig.background + ' image-' + renderingMode;
+      }
+
+      function updateRenderModeUI(app) {
+        if (!app) return;
+        var buttons = app.querySelectorAll('[data-render-mode]');
+        for (var i = 0; i < buttons.length; i++) {
+          var mode = buttons[i].getAttribute('data-render-mode');
+          var active = mode === renderingMode;
+          buttons[i].classList.toggle('active', active);
+          buttons[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+      }
+
       // ── Render handler ───────────────────────────────────────────
       function handleRender(app, msg) {
+        applyPreviewConfig(msg.config, false);
         if (!msg.files || msg.files.length === 0) {
           currentScene = null;
           currentCompositions = [];
           nodeRegistry = new Map();
           selectedKey = null;
+          currentFiles = [];
+          currentActiveFileName = null;
           setContent(app, buildEmpty());
           return;
         }
@@ -501,127 +783,277 @@
           selectedKey = null;
         }
         pushHistory(msg.files, currentScene, currentCompositions);
-        setContent(app, buildRenderView(msg.files, currentScene, currentCompositions));
-        attachThumbnailClickHandlers(app);
-        attachSceneInteractions(app);
+        var existing = app.querySelector('.state-render');
+        if (existing) {
+          updateRenderView(app, msg.files);
+        } else {
+          currentFiles = msg.files;
+          currentActiveFileName = null;
+          setContent(app, buildRenderView(msg.files, currentScene));
+          afterRenderViewBuilt(app);
+        }
         updateHistoryUI();
         if (msg.selection) {
           handleHighlightSource(msg.selection);
+        } else {
+          updateSelectionUI(app);
         }
-        setTimeout(zoomToFit, 100);
+        persistState();
       }
 
-      // ── Build render view (shared by render and history) ────────
-      function buildRenderView(files, scene, compositions) {
-        var html = '<div class="state-render">';
-        html += '<div class="history-nav" id="history-nav"></div>';
-        html += '<div class="preview-layout">';
-        html += '<div class="preview-stage-col">';
-        html += '<div id="zoom-container" style="overflow:hidden;position:relative;width:100%;cursor:grab;">';
-        html += '<div id="zoom-target" style="transform-origin:0 0;">';
-        html += buildRenderHtml(files, scene);
-        html += '</div></div>';
-        html += buildZoomControls();
-        html += '</div>';
-        if (scene || (compositions && compositions.length > 0)) {
-          html += buildSidebarHtml();
-        }
-        html += '</div>';
-        html += '</div>';
-        return html;
-      }
-
-      // ── Build render HTML (shared between render and error handlers) ──
-      function buildRenderHtml(files, scene) {
-        // Separate main vs. thumbnails
-        var mainFile = null;
-        var otherFiles = [];
+      function findMainIndex(files) {
+        if (!Array.isArray(files)) return -1;
         for (var i = 0; i < files.length; i++) {
-          var f = files[i];
-          if (f.isMain) {
-            mainFile = f;
-          } else {
-            otherFiles.push(f);
-          }
+          if (files[i] && files[i].isMain) return i;
         }
-        // If no explicit main, use the first file
-        if (!mainFile) {
-          mainFile = files[0];
-          var idx = otherFiles.indexOf(mainFile);
-          if (idx !== -1) {
-            otherFiles.splice(idx, 1);
-          }
-        }
+        return files.length > 0 ? 0 : -1;
+      }
 
-        var html = '';
-        // Main image (wrapped in a stage so node hotspots scale with it)
-        html += '<div class="render-main">';
-        html += '<div class="render-label">' + escapeHtml(mainFile.name) + '</div>';
-        html += '<div class="canvas-stage">';
-        html += '<img id="preview-main-img" src="' + encodeURI(mainFile.uri) + '" alt="' + escapeHtml(mainFile.name) + '" onerror="handleImgError(this)">';
-        html += buildNodeOverlays(scene);
-        html += '</div>';
-        html += '<div id="main-img-error" class="img-error"></div>';
-        html += '</div>';
-
-        // Thumbnail strip (only when there are additional files)
-        if (otherFiles.length > 0) {
-          html += '<div class="render-thumbnails">';
-          for (var j = 0; j < otherFiles.length; j++) {
-            var thumb = otherFiles[j];
-            html += '<div class="thumb-item" data-uri="' + encodeURI(thumb.uri) + '" data-name="' + escapeHtml(thumb.name) + '">';
-            html += '<img src="' + encodeURI(thumb.uri) + '" alt="' + escapeHtml(thumb.name) + '" loading="lazy" onerror="handleImgError(this)">';
-            html += '<div class="thumb-name">' + escapeHtml(thumb.name) + '</div>';
-            html += '</div>';
-          }
-          html += '</div>';
+      function findFileIndexByName(files, name) {
+        if (!Array.isArray(files) || typeof name !== 'string') return -1;
+        for (var i = 0; i < files.length; i++) {
+          if (files[i] && files[i].name === name) return i;
         }
+        return -1;
+      }
+
+      // ── Build render view (shared by render, history, error) ─────
+      function buildRenderView(files, scene) {
+        return '<div class="state-render">' +
+          '<div class="history-nav" id="history-nav"></div>' +
+          buildPreviewMarkup(files, scene) +
+          '</div>';
+      }
+
+      function buildPreviewMarkup(files, scene) {
+        var mainIdx = findMainIndex(files);
+        var mainFile = mainIdx >= 0 ? files[mainIdx] : null;
+        var mainName = mainFile ? mainFile.name : '';
+        var html = '<div class="preview-layout">';
+        html += '<div class="preview-stage-col">';
+        html += '<div class="preview-toolbar">';
+        html += '<div class="preview-title">' +
+          '<span class="render-label">' + escapeHtml(mainName) + '</span>' +
+          '<span class="preview-meta" id="preview-meta"></span>' +
+          '</div>';
+        html += '<div class="preview-actions">';
+        html += '<div class="segmented" role="group" aria-label="Image interpolation">' +
+          '<button type="button" data-render-mode="smooth" title="Smooth interpolation">Smooth</button>' +
+          '<button type="button" data-render-mode="pixelated" title="Nearest-neighbor (pixel art)">Pixel</button>' +
+          '</div>';
+        html += '<span class="toolbar-sep"></span>';
+        html += '<button type="button" class="preview-btn" data-zoom-action="fit" title="Fit to window (Ctrl+0)">Fit</button>';
+        html += '<button type="button" class="preview-btn" data-zoom-action="actual" title="Actual size (Ctrl+1)">100%</button>';
+        html += '<button type="button" class="preview-btn" data-zoom-action="out" title="Zoom out (-)">−</button>';
+        html += '<button type="button" class="preview-btn" data-zoom-action="in" title="Zoom in (+)">+</button>';
+        html += '</div></div>';
+        html += '<div class="canvas-viewport" id="zoom-container">' +
+          '<div class="zoom-target" id="zoom-target">' +
+          '<div class="canvas-stage" id="canvas-stage">' +
+          '<img id="preview-main-img" alt="" draggable="false">' +
+          '<div class="node-overlays" id="node-overlays"></div>' +
+          '</div></div>' +
+          '<div class="zoom-toast" id="zoom-toast"></div>' +
+          '</div>';
+        html += '<div class="render-thumbnails" id="render-thumbnails"></div>';
+        html += '<div class="img-error" id="main-img-error"></div>';
+        html += '</div>';
+        html += buildSidebarHtml();
+        html += '</div>';
         return html;
       }
 
-      // ── Attach thumbnail click handlers ──────────────────────────
-      function attachThumbnailClickHandlers(app) {
-        var thumbItems = app.querySelectorAll('.thumb-item');
-        for (var k = 0; k < thumbItems.length; k++) {
-          thumbItems[k].addEventListener('click', function () {
-            var uri = this.getAttribute('data-uri');
-            var name = this.getAttribute('data-name');
-            if (!uri) {
-              return;
-            }
-            // Update main image
-            var mainImg = document.getElementById('preview-main-img');
-            if (mainImg) {
-              mainImg.src = uri;
-              mainImg.alt = name;
-              // Clear retry flag so onerror fires again if this URI also fails
-              mainImg.removeAttribute('data-err-attempted');
-            }
-            // Clear any previous error overlay
-            var errDiv = document.getElementById('main-img-error');
-            if (errDiv) {
-              errDiv.textContent = '';
-              errDiv.classList.remove('visible');
-            }
-            var mainLabel = document.querySelector('.render-main .render-label');
-            if (mainLabel) {
-              mainLabel.textContent = name;
-            }
-            // Mark active thumbnail
-            var allThumbs = app.querySelectorAll('.thumb-item');
-            for (var t = 0; t < allThumbs.length; t++) {
-              allThumbs[t].classList.remove('active');
-            }
-            this.classList.add('active');
-          });
+      function afterRenderViewBuilt(app) {
+        zoomState.initialized = false;
+        zoomState.fit = true;
+        zoomState.pendingFit = false;
+        zoomState.scale = 1;
+        zoomState.panX = 0;
+        zoomState.panY = 0;
+        zoomState.viewW = 0;
+        zoomState.viewH = 0;
+        currentImage.uri = '';
+        currentImage.naturalWidth = 0;
+        currentImage.naturalHeight = 0;
+        currentActiveFileName = null;
+        bindPreviewControls(app);
+        updateRenderModeUI(app);
+        applyStageAppearance();
+        var mainIdx = findMainIndex(currentFiles);
+        updateThumbnails(app, currentFiles, mainIdx);
+        if (mainIdx >= 0) {
+          showMainFile(currentFiles[mainIdx], { preserveZoom: false });
         }
+        attachSceneInteractions(app);
+        updateSelectionUI(app);
+        updateHistoryUI();
+        persistState();
+      }
+
+      function updateRenderView(app, files) {
+        var oldName = currentActiveFileName;
+        var idx = findFileIndexByName(files, oldName);
+        if (idx < 0) idx = findMainIndex(files);
+        if (idx < 0) return;
+        var nextFile = files[idx];
+        var keepZoom = nextFile.name === oldName && currentImage.naturalWidth > 0;
+        currentFiles = files;
+        updateThumbnails(app, files, idx);
+        updateSidebar(app);
+        showMainFile(nextFile, { preserveZoom: keepZoom });
+        attachSceneInteractions(app);
+        updateSelectionUI(app);
+        updateRenderModeUI(app);
+        applyStageAppearance();
+      }
+
+      // ── Main image handling ──────────────────────────────────────
+      function showMainFile(file, options) {
+        if (!file) return;
+        options = options || {};
+        currentActiveFileName = file.name;
+        activeFileIsMain = !!file.isMain;
+        var nameEl = document.querySelector('.preview-title .render-label');
+        if (nameEl) nameEl.textContent = file.name;
+        renderOverlays();
+        var mainImg = document.getElementById('preview-main-img');
+        if (!mainImg) return;
+        var errDiv = document.getElementById('main-img-error');
+        if (errDiv) {
+          errDiv.textContent = '';
+          errDiv.classList.remove('visible');
+        }
+        mainImg.removeAttribute('data-err-attempted');
+        mainImg.alt = file.name;
+        var handleLoad = function () { handleMainImageLoad(mainImg, options); };
+        mainImg.onload = handleLoad;
+        mainImg.onerror = function () { handleImgError(mainImg); };
+        if (currentImage.uri === file.uri && mainImg.complete && mainImg.naturalWidth > 0) {
+          handleLoad();
+        } else {
+          currentImage.uri = file.uri;
+          mainImg.src = file.uri;
+        }
+      }
+
+      function handleMainImageLoad(img, options) {
+        var newW = img.naturalWidth || 0;
+        var newH = img.naturalHeight || 0;
+        if (!newW || !newH) return;
+        var oldW = currentImage.naturalWidth;
+        var oldH = currentImage.naturalHeight;
+        currentImage.naturalWidth = newW;
+        currentImage.naturalHeight = newH;
+        currentImage.name = currentActiveFileName || img.alt || '';
+        currentImage.isSceneMain = activeFileIsMain;
+        var vp = document.getElementById('zoom-container');
+        var canPreserve = !!(options && options.preserveZoom) &&
+          zoomState.initialized && oldW > 0 && oldH > 0 &&
+          vp && vp.clientWidth > 0 && vp.clientHeight > 0;
+        if (canPreserve) {
+          if (oldW === newW && oldH === newH) {
+            applyZoom();
+          } else if (zoomState.fit) {
+            fitToView(true);
+          } else {
+            var scale = zoomState.scale;
+            var viewW = zoomState.viewW || vp.clientWidth;
+            var viewH = zoomState.viewH || vp.clientHeight;
+            var cx = (viewW / 2 - zoomState.panX) / scale;
+            var cy = (viewH / 2 - zoomState.panY) / scale;
+            cx = Math.max(0, Math.min(newW, cx));
+            cy = Math.max(0, Math.min(newH, cy));
+            zoomState.panX = vp.clientWidth / 2 - cx * scale;
+            zoomState.panY = vp.clientHeight / 2 - cy * scale;
+            applyZoom();
+          }
+        } else {
+          fitToView(true);
+        }
+      }
+
+      // ── Thumbnails ───────────────────────────────────────────────
+      function updateThumbnails(app, files, activeIndex) {
+        var strip = document.getElementById('render-thumbnails');
+        if (!strip) return;
+        if (!Array.isArray(files) || files.length <= 1) {
+          strip.innerHTML = '';
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < files.length; i++) {
+          var file = files[i];
+          if (!file) continue;
+          var active = i === activeIndex ? ' active' : '';
+          html += '<div class="thumb-item' + active + '" data-index="' + i + '" title="' + escapeHtml(file.name) + '">' +
+            '<div class="thumb-frame"><img src="' + encodeURI(file.uri) + '" alt="' + escapeHtml(file.name) + '" draggable="false"></div>' +
+            '<div class="thumb-name">' + escapeHtml(file.name) + '</div>' +
+            '<div class="thumb-size"></div>' +
+            '</div>';
+        }
+        strip.innerHTML = html;
+        attachThumbnailHandlers(app);
+      }
+
+      function updateThumbSize(img) {
+        if (!img || !img.naturalWidth) return;
+        var item = img.closest ? img.closest('.thumb-item') : null;
+        if (!item) return;
+        var sizeEl = item.querySelector('.thumb-size');
+        if (sizeEl) {
+          sizeEl.textContent = img.naturalWidth + '×' + img.naturalHeight;
+        }
+      }
+
+      function attachThumbnailHandlers(app) {
+        if (!app) return;
+        var items = app.querySelectorAll('#render-thumbnails .thumb-item');
+        for (var i = 0; i < items.length; i++) {
+          (function (item) {
+            var index = parseInt(item.getAttribute('data-index'), 10);
+            item.addEventListener('click', function () {
+              if (!isNaN(index)) switchToFile(index);
+            });
+            var img = item.querySelector('img');
+            if (img) {
+              if (img.complete && img.naturalWidth > 0) {
+                updateThumbSize(img);
+              } else {
+                img.addEventListener('load', function () { updateThumbSize(img); });
+              }
+            }
+          })(items[i]);
+        }
+      }
+
+      function switchToFile(index) {
+        if (!currentFiles || index < 0 || index >= currentFiles.length) return;
+        var file = currentFiles[index];
+        if (!file) return;
+        var app = document.getElementById('app');
+        var items = app ? app.querySelectorAll('#render-thumbnails .thumb-item') : [];
+        for (var i = 0; i < items.length; i++) {
+          items[i].classList.toggle('active',
+            parseInt(items[i].getAttribute('data-index'), 10) === index);
+        }
+        showMainFile(file, { preserveZoom: false });
+        attachSceneInteractions(app);
+        updateSelectionUI(app);
+        persistState();
       }
 
       // ── Error handler ─────────────────────────────────────────────
       // Shows the error banner, and any successfully rendered files below it
       // (for partial-failure cases where some renders succeeded before a crash).
       function handleError(app, msg) {
-        var html = '';
+        applyPreviewConfig(msg.config, false);
+        currentScene = null;
+        currentCompositions = [];
+        nodeRegistry = new Map();
+        selectedKey = null;
+        currentFiles = [];
+        currentActiveFileName = null;
+        var html = '<div class="state-error-view">';
 
         // Error banner
         html += '<div class="state-error">';
@@ -648,36 +1080,24 @@
 
         // Render any files that were successfully produced before the error
         if (msg.files && msg.files.length > 0) {
-          html += '<hr style="margin:16px 0;border-color:var(--vscode-widget-border,#333)">';
-          html += '<div id="zoom-container" style="overflow:hidden;position:relative;width:100%;cursor:grab;">';
-          html += '<div id="zoom-target" style="transform-origin:0 0;">';
-          html += buildRenderHtml(msg.files);
-          html += '</div></div>';
-          html += buildZoomControls();
+          currentFiles = msg.files;
+          html += buildPreviewMarkup(msg.files, null);
         }
-
+        html += '</div>';
         setContent(app, html);
         if (msg.files && msg.files.length > 0) {
-          attachThumbnailClickHandlers(app);
-          setTimeout(zoomToFit, 100);
+          afterRenderViewBuilt(app);
         }
       }
 
       // ── Image load error handler ──────────────────────────────────
-      // Shows a diagnostic overlay below the broken image with the
-      // failing URL so the user can identify CSP / path issues.
       function handleImgError(imgEl) {
         if (!imgEl) return;
-
-        // Prevent infinite loop if the error overlay itself triggers onerror
         if (imgEl.getAttribute('data-err-attempted')) return;
         imgEl.setAttribute('data-err-attempted', '1');
-
         var src = imgEl.src || '(empty)';
         console.error('[PML Preview] Image failed to load:', src);
-
-        // Find the parent .render-main container and show error inside it
-        var container = imgEl.closest('.render-main');
+        var container = imgEl.closest ? imgEl.closest('.preview-stage-col') : null;
         if (container) {
           var errDiv = container.querySelector('.img-error');
           if (errDiv) {
@@ -695,22 +1115,7 @@
           '</div>';
       }
 
-      // ── Zoom controls builder ──────────────────────────────────
-      function buildZoomControls() {
-        return '<div class="zoom-controls">' +
-          '<button onclick="zoomToFit()" title="适应宽度">⊞</button>' +
-          '<button onclick="zoomReset()" title="重置">⟲</button>' +
-          '<button onclick="zoomIn()" title="放大">＋</button>' +
-          '<button onclick="zoomOut()" title="缩小">−</button>' +
-          '<span class="zoom-label">100%</span>' +
-          '</div>';
-      }
-
       // ── Render History ──────────────────────────────────────────
-      var renderHistory = [];
-      var historyIndex = -1;
-      var MAX_HISTORY = 5;
-
       function pushHistory(files, scene, compositions) {
         renderHistory.push({
           files: files,
@@ -729,17 +1134,17 @@
         var entry = renderHistory[historyIndex];
         if (!entry) return;
         var app = document.getElementById('app');
+        if (!app) return;
         currentScene = entry.scene || null;
         currentCompositions = Array.isArray(entry.compositions) ? entry.compositions : [];
         rebuildNodeRegistry();
         if (selectedKey !== null && !nodeRegistry.has(selectedKey)) {
           selectedKey = null;
         }
-        setContent(app, buildRenderView(entry.files, currentScene, currentCompositions));
-        attachThumbnailClickHandlers(app);
-        attachSceneInteractions(app);
-        updateHistoryUI();
-        setTimeout(function () { zoomReset(); }, 50);
+        currentFiles = entry.files || [];
+        currentActiveFileName = null;
+        setContent(app, buildRenderView(currentFiles, currentScene));
+        afterRenderViewBuilt(app);
       }
 
       function updateHistoryUI() {
@@ -747,124 +1152,306 @@
         if (!container) return;
         if (renderHistory.length <= 1) {
           container.style.display = 'none';
+          container.innerHTML = '';
           return;
         }
         container.style.display = 'flex';
         container.innerHTML =
-          '<button onclick="navigateHistory(-1)" ' + (historyIndex <= 0 ? 'disabled' : '') + '>‹</button>' +
+          '<button type="button" data-history="-1" ' + (historyIndex <= 0 ? 'disabled' : '') + '>‹</button>' +
           '<span class="history-label">' + (historyIndex + 1) + '/' + renderHistory.length + '</span>' +
-          '<button onclick="navigateHistory(1)" ' + (historyIndex >= renderHistory.length - 1 ? 'disabled' : '') + '>›</button>';
+          '<button type="button" data-history="1" ' + (historyIndex >= renderHistory.length - 1 ? 'disabled' : '') + '>›</button>';
+        var buttons = container.querySelectorAll('[data-history]');
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].addEventListener('click', function () {
+            navigateHistory(parseInt(this.getAttribute('data-history'), 10));
+          });
+        }
       }
 
-      // ── Zoom & Pan ──────────────────────────────────────────────
-      var zoomState = { scale: 1, panX: 0, panY: 0 };
-      var isPanning = false, panStart = { x: 0, y: 0 };
-      var ZOOM_MIN = 0.1, ZOOM_MAX = 10;
+      // ── Zoom, pan & viewport binding ─────────────────────────────
+      function clampPan(displayW, displayH, vp) {
+        var vw = vp.clientWidth;
+        var vh = vp.clientHeight;
+        if (displayW <= vw) zoomState.panX = (vw - displayW) / 2;
+        else zoomState.panX = Math.min(0, Math.max(vw - displayW, zoomState.panX));
+        if (displayH <= vh) zoomState.panY = (vh - displayH) / 2;
+        else zoomState.panY = Math.min(0, Math.max(vh - displayH, zoomState.panY));
+      }
 
-      function applyTransform() {
+      function updateZoomReadout() {
+        var meta = document.getElementById('preview-meta');
+        if (!meta) return;
+        if (currentImage.naturalWidth > 0 && currentImage.naturalHeight > 0) {
+          meta.textContent = currentImage.naturalWidth + '×' + currentImage.naturalHeight +
+            ' · ' + Math.round(zoomState.scale * 100) + '%';
+        } else {
+          meta.textContent = '';
+        }
+      }
+
+      function showZoomToast() {
+        var toast = document.getElementById('zoom-toast');
+        if (!toast) return;
+        toast.textContent = Math.round(zoomState.scale * 100) + '%';
+        toast.classList.add('visible');
+        if (zoomToastTimer) clearTimeout(zoomToastTimer);
+        zoomToastTimer = setTimeout(function () {
+          toast.classList.remove('visible');
+        }, 800);
+      }
+
+      function applyZoom() {
+        var vp = document.getElementById('zoom-container');
+        var stage = document.getElementById('canvas-stage');
         var target = document.getElementById('zoom-target');
-        if (!target) return;
-        target.style.transform = 'translate(' + zoomState.panX + 'px,' + zoomState.panY + 'px) scale(' + zoomState.scale + ')';
-        updateZoomLabel();
+        if (!vp || !stage || !target) return;
+        var iw = currentImage.naturalWidth || 1;
+        var ih = currentImage.naturalHeight || 1;
+        var scale = zoomState.scale;
+        var displayW = iw * scale;
+        var displayH = ih * scale;
+        stage.style.width = displayW + 'px';
+        stage.style.height = displayH + 'px';
+        clampPan(displayW, displayH, vp);
+        target.style.transform = 'translate(' + zoomState.panX + 'px,' + zoomState.panY + 'px)';
+        zoomState.viewW = vp.clientWidth;
+        zoomState.viewH = vp.clientHeight;
+        updateZoomReadout();
       }
 
-      function updateZoomLabel() {
-        var label = document.querySelector('.zoom-label');
-        if (label) label.textContent = Math.round(zoomState.scale * 100) + '%';
+      function fitToView(silent) {
+        var vp = document.getElementById('zoom-container');
+        if (!vp || !currentImage.naturalWidth || !currentImage.naturalHeight) return;
+        var vw = vp.clientWidth;
+        var vh = vp.clientHeight;
+        if (vw <= 0 || vh <= 0) {
+          zoomState.pendingFit = true;
+          zoomState.fit = true;
+          return;
+        }
+        var iw = currentImage.naturalWidth;
+        var ih = currentImage.naturalHeight;
+        var availW = Math.max(1, vw - FIT_PADDING * 2);
+        var availH = Math.max(1, vh - FIT_PADDING * 2);
+        var scale = Math.min(1, availW / iw, availH / ih);
+        zoomState.scale = Math.max(ZOOM_MIN, scale);
+        zoomState.panX = (vw - iw * zoomState.scale) / 2;
+        zoomState.panY = (vh - ih * zoomState.scale) / 2;
+        zoomState.initialized = true;
+        zoomState.fit = true;
+        zoomState.pendingFit = false;
+        applyZoom();
+        if (!silent) showZoomToast();
       }
 
-      function zoomIn() {
-        zoomState.scale = Math.min(ZOOM_MAX, zoomState.scale * 1.2);
-        applyTransform();
+      function zoomActualSize() {
+        var vp = document.getElementById('zoom-container');
+        if (!vp || !currentImage.naturalWidth || !currentImage.naturalHeight) return;
+        zoomState.scale = 1;
+        zoomState.initialized = true;
+        zoomState.fit = false;
+        zoomState.panX = (vp.clientWidth - currentImage.naturalWidth) / 2;
+        zoomState.panY = (vp.clientHeight - currentImage.naturalHeight) / 2;
+        applyZoom();
+        showZoomToast();
       }
 
-      function zoomOut() {
-        zoomState.scale = Math.max(ZOOM_MIN, zoomState.scale / 1.2);
-        applyTransform();
+      function zoomBy(factor, mx, my) {
+        if (!currentImage.naturalWidth) return;
+        var vp = document.getElementById('zoom-container');
+        if (!vp) return;
+        var oldScale = zoomState.scale;
+        var newScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, oldScale * factor));
+        if (newScale === oldScale) return;
+        if (typeof mx !== 'number') mx = vp.clientWidth / 2;
+        if (typeof my !== 'number') my = vp.clientHeight / 2;
+        var ratio = newScale / oldScale;
+        zoomState.panX = mx - (mx - zoomState.panX) * ratio;
+        zoomState.panY = my - (my - zoomState.panY) * ratio;
+        zoomState.scale = newScale;
+        zoomState.initialized = true;
+        zoomState.fit = false;
+        applyZoom();
+        showZoomToast();
       }
 
-      // Wheel zoom (centered on mouse position)
-      function setupZoomWheel() {
-        var zc = document.getElementById('zoom-container');
-        if (!zc) return;
-        zc.addEventListener('wheel', function (e) {
-          if (e.ctrlKey || e.metaKey) {
-            e.preventDefault();
-            var rect = this.getBoundingClientRect();
-            var mx = e.clientX - rect.left, my = e.clientY - rect.top;
-            var delta = -e.deltaY * 0.001;
-            var newScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoomState.scale * (1 + delta)));
-            var ratio = newScale / zoomState.scale;
-            zoomState.panX = mx - (mx - zoomState.panX) * ratio;
-            zoomState.panY = my - (my - zoomState.panY) * ratio;
-            zoomState.scale = newScale;
-            applyTransform();
+      function onViewportWheel(e) {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        if (!currentImage.naturalWidth) return;
+        var vp = document.getElementById('zoom-container');
+        if (!vp) return;
+        var rect = vp.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var my = e.clientY - rect.top;
+        var factor = Math.exp(-e.deltaY * 0.0015);
+        zoomBy(factor, mx, my);
+      }
+
+      function onViewportMouseDown(e) {
+        if (e.button !== 0) return;
+        var vp = document.getElementById('zoom-container');
+        if (!vp) return;
+        isPanning = true;
+        panStart.x = e.clientX - zoomState.panX;
+        panStart.y = e.clientY - zoomState.panY;
+        vp.classList.add('panning');
+        e.preventDefault();
+      }
+
+      function handleViewportResize() {
+        var vp = document.getElementById('zoom-container');
+        if (!vp || !currentImage.naturalWidth) return;
+        var vw = vp.clientWidth;
+        var vh = vp.clientHeight;
+        if (vw <= 0 || vh <= 0) return;
+        if (zoomState.pendingFit || zoomState.fit) {
+          zoomState.pendingFit = false;
+          fitToView(true);
+          return;
+        }
+        if (!zoomState.initialized) return;
+        var scale = zoomState.scale;
+        var oldVW = zoomState.viewW || vw;
+        var oldVH = zoomState.viewH || vh;
+        var cx = (oldVW / 2 - zoomState.panX) / scale;
+        var cy = (oldVH / 2 - zoomState.panY) / scale;
+        zoomState.panX = vw / 2 - cx * scale;
+        zoomState.panY = vh / 2 - cy * scale;
+        applyZoom();
+      }
+
+      function bindPreviewControls(app) {
+        if (!app) return;
+        var zoomButtons = app.querySelectorAll('[data-zoom-action]');
+        for (var i = 0; i < zoomButtons.length; i++) {
+          zoomButtons[i].addEventListener('click', function () {
+            var action = this.getAttribute('data-zoom-action');
+            if (action === 'fit') fitToView(false);
+            else if (action === 'actual') zoomActualSize();
+            else if (action === 'in') zoomBy(1.2);
+            else if (action === 'out') zoomBy(1 / 1.2);
+          });
+        }
+        var modeButtons = app.querySelectorAll('[data-render-mode]');
+        for (var j = 0; j < modeButtons.length; j++) {
+          modeButtons[j].addEventListener('click', function () {
+            setRenderingMode(this.getAttribute('data-render-mode'));
+          });
+        }
+        var vp = document.getElementById('zoom-container');
+        if (vp) {
+          vp.addEventListener('wheel', onViewportWheel, { passive: false });
+          vp.addEventListener('mousedown', onViewportMouseDown);
+          vp.addEventListener('dblclick', function (e) {
+            if (e.target && e.target.closest && e.target.closest('.node-hotspot')) return;
+            fitToView(false);
+          });
+          if (typeof ResizeObserver !== 'undefined') {
+            if (viewportObserver) viewportObserver.disconnect();
+            viewportObserver = new ResizeObserver(function () {
+              handleViewportResize();
+            });
+            viewportObserver.observe(vp);
           }
-        }, { passive: true });
+        }
       }
 
-      // Drag to pan
-      function setupZoomPan() {
-        var zc = document.getElementById('zoom-container');
-        if (!zc) return;
-        zc.addEventListener('mousedown', function (e) {
-          if (e.button === 0) {
-            isPanning = true;
-            panStart.x = e.clientX - zoomState.panX;
-            panStart.y = e.clientY - zoomState.panY;
-            this.style.cursor = 'grabbing';
-          }
-        });
-        document.addEventListener('mousemove', function (e) {
-          if (isPanning) {
-            zoomState.panX = e.clientX - panStart.x;
-            zoomState.panY = e.clientY - panStart.y;
-            applyTransform();
-          }
-        });
-        document.addEventListener('mouseup', function () {
-          if (isPanning) {
-            isPanning = false;
-            var zc = document.getElementById('zoom-container');
-            if (zc) zc.style.cursor = 'grab';
-          }
-        });
-      }
-
-      // Fit to container width
-      function zoomToFit() {
-        var img = document.getElementById('preview-main-img');
-        if (!img) return;
-        var zc = document.getElementById('zoom-container');
-        if (!zc) return;
-        var cw = zc.clientWidth - 40;
-        var iw = img.naturalWidth || img.width || 1;
-        zoomState.scale = Math.min(cw / iw, 1);
-        zoomState.panX = 0;
-        zoomState.panY = 0;
-        applyTransform();
-        setupZoomWheel();
-        setupZoomPan();
-      }
-
-      // Reset zoom to 100%
-      function zoomReset() {
-        zoomState.scale = 1; zoomState.panX = 0; zoomState.panY = 0;
-        applyTransform();
-        setupZoomWheel();
-        setupZoomPan();
-      }
-
-      // Keyboard shortcut: Ctrl+0 to reset
+      // Global drag / keyboard handlers (bound once)
+      document.addEventListener('mousemove', function (e) {
+        if (!isPanning || !currentImage.naturalWidth) return;
+        zoomState.panX = e.clientX - panStart.x;
+        zoomState.panY = e.clientY - panStart.y;
+        zoomState.initialized = true;
+        applyZoom();
+      });
+      document.addEventListener('mouseup', function () {
+        if (!isPanning) return;
+        isPanning = false;
+        var vp = document.getElementById('zoom-container');
+        if (vp) vp.classList.remove('panning');
+      });
       document.addEventListener('keydown', function (e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === '0') {
-          zoomReset();
+        if (!document.getElementById('zoom-container')) return;
+        var target = e.target;
+        if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || '')) return;
+        var mod = e.ctrlKey || e.metaKey;
+        if (mod && e.key === '0') {
+          e.preventDefault();
+          fitToView(false);
+        } else if (mod && e.key === '1') {
+          e.preventDefault();
+          zoomActualSize();
+        } else if (!mod && (e.key === '+' || e.key === '=')) {
+          e.preventDefault();
+          zoomBy(1.2);
+        } else if (!mod && (e.key === '-' || e.key === '_')) {
+          e.preventDefault();
+          zoomBy(1 / 1.2);
         }
       });
 
       // ── Scene outline, inspector & node hotspots ──────────────────
       function numeric(v, fallback) {
         return typeof v === 'number' && isFinite(v) ? v : (fallback || 0);
+      }
+
+      var measureContext = null;
+      var measureContextFailed = false;
+
+      function measureTextWidth(text, fontSize) {
+        if (!text) return 0;
+        if (!measureContextFailed && typeof document !== 'undefined' &&
+            typeof document.createElement === 'function') {
+          try {
+            if (!measureContext) {
+              var canvas = document.createElement('canvas');
+              measureContext = canvas ? canvas.getContext('2d') : null;
+              if (!measureContext) measureContextFailed = true;
+            }
+            if (measureContext) {
+              try { measureContext.fontKerning = 'none'; } catch (e) {}
+              measureContext.font =
+                fontSize + "px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+              var measured = measureContext.measureText(text).width;
+              if (isFinite(measured) && measured > 0) return measured;
+            }
+          } catch (e) {
+            measureContextFailed = true;
+          }
+        }
+        var width = 0;
+        for (var i = 0; i < text.length; i++) {
+          var code = text.charCodeAt(i);
+          if (code >= 0xD800 && code <= 0xDBFF && i + 1 < text.length) {
+            var next = text.charCodeAt(i + 1);
+            if (next >= 0xDC00 && next <= 0xDFFF) {
+              i++;
+              width += fontSize;
+              continue;
+            }
+          }
+          var wide = code >= 0x1100 && (
+            code <= 0x115F ||
+            (code >= 0x2E80 && code <= 0xA4CF) ||
+            (code >= 0xAC00 && code <= 0xD7A3) ||
+            (code >= 0xF900 && code <= 0xFAFF) ||
+            (code >= 0xFE30 && code <= 0xFE6F) ||
+            (code >= 0xFF00 && code <= 0xFF60) ||
+            (code >= 0xFFE0 && code <= 0xFFE6));
+          width += wide ? fontSize : fontSize * 0.6;
+        }
+        return Math.max(fontSize * 0.6, width);
+      }
+
+      function textAlignOf(params) {
+        var align = params ? params.align : undefined;
+        if (align && typeof align === 'object') {
+          align = align.value;
+        }
+        if (typeof align !== 'string') return 'left';
+        align = align.toLowerCase();
+        return align === 'center' || align === 'right' ? align : 'left';
       }
 
       function boxFromXYWH(x, y, w, h) {
@@ -952,8 +1539,12 @@
           case 'text': {
             var fs = numeric(p['font-size'], 16) || 16;
             var text = p.text === undefined ? '' : String(p.text);
-            var width = Math.max(fs * 0.6, text.length * fs * 0.6);
-            return boxFromXYWH(numeric(p.x), numeric(p.y) - fs, width, fs * 1.25);
+            var width = Math.max(fs * 0.6, measureTextWidth(text, fs));
+            var align = textAlignOf(p);
+            var left = numeric(p.x);
+            if (align === 'center') left -= width / 2;
+            else if (align === 'right') left -= width;
+            return boxFromXYWH(left, numeric(p.y) - fs, width, fs * 1.25);
           }
           case 'polygon': {
             if (Array.isArray(p.points) && p.points.length >= 2) {
@@ -1011,13 +1602,13 @@
         }
       }
 
-      function buildNodeOverlays(scene) {
+      function buildNodeHotspots(scene) {
         if (!scene || !Array.isArray(scene.nodes)) return '';
         var cw = numeric(scene.width), ch = numeric(scene.height);
         if (cw <= 0 || ch <= 0) return '';
         var entries = [];
         collectNodeBoxes(scene.nodes, [1, 0, 0, 1, 0, 0], entries);
-        var html = '<div class="node-overlays">';
+        var html = '';
         for (var i = 0; i < entries.length; i++) {
           var e = entries[i];
           if (!e.box) continue;
@@ -1032,8 +1623,17 @@
             escapeHtml(title) + '" style="left:' + left + '%;top:' + top + '%;width:' +
             (right - left) + '%;height:' + (bottom - top) + '%;"></div>';
         }
-        html += '</div>';
         return html;
+      }
+
+      function renderOverlays() {
+        var el = document.getElementById('node-overlays');
+        if (!el) return;
+        if (activeFileIsMain && currentScene) {
+          el.innerHTML = buildNodeHotspots(currentScene);
+        } else {
+          el.innerHTML = '';
+        }
       }
 
       function walkSceneNodes(nodes, fn) {
@@ -1194,12 +1794,39 @@
         return html;
       }
 
-      function buildSidebarHtml() {
-        return '<div class="preview-sidebar">' +
-          buildSceneOutline() +
+      function hasSidebarContent() {
+        return !!((currentScene && Array.isArray(currentScene.nodes) && currentScene.nodes.length > 0) ||
+          currentCompositions.length > 0);
+      }
+
+      function buildSidebarInnerHtml() {
+        return buildSceneOutline() +
           buildCompositionOutline() +
-          '<div class="inspector" id="inspector"></div>' +
-          '</div>';
+          '<div class="inspector" id="inspector"></div>';
+      }
+
+      function buildSidebarHtml() {
+        if (!hasSidebarContent()) return '';
+        return '<div class="preview-sidebar">' + buildSidebarInnerHtml() + '</div>';
+      }
+
+      function updateSidebar(app) {
+        if (!app) return;
+        var layout = app.querySelector('.preview-layout');
+        if (!layout) return;
+        var sidebar = layout.querySelector('.preview-sidebar');
+        if (!hasSidebarContent()) {
+          if (sidebar) sidebar.remove();
+          return;
+        }
+        if (!sidebar) {
+          sidebar = document.createElement('div');
+          sidebar.className = 'preview-sidebar';
+          layout.appendChild(sidebar);
+        }
+        var scrollTop = sidebar.scrollTop;
+        sidebar.innerHTML = buildSidebarInnerHtml();
+        sidebar.scrollTop = scrollTop;
       }
 
       function inspectorRow(key, valueHtml) {
@@ -1383,8 +2010,7 @@
       // ── Helpers ───────────────────────────────────────────────────
       function setContent(container, html) {
         container.innerHTML = html;
-        // Persist to VSCode state so the WebView survives rehydration
-        api.setState({ html: html, history: renderHistory, index: historyIndex });
+        persistState();
       }
 
       function escapeHtml(str) {

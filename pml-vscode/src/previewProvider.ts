@@ -247,9 +247,20 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
         column: selection.start.character + 1,
       });
     });
+    // Forward preview display settings (image interpolation / background)
+    // changes to the WebView without requiring a re-render.
+    const configSub = vscode.workspace.onDidChangeConfiguration(event => {
+      if (event.affectsConfiguration('pml.preview.imageRendering') ||
+          event.affectsConfiguration('pml.preview.background')) {
+        this._postMessage(webviewPanel, {
+          command: 'config',
+          config: this._previewConfig(),
+        });
+      }
+    });
     this._changeSubscriptions.set(
       fileKey,
-      vscode.Disposable.from(changeSub, saveSub, selectionSub),
+      vscode.Disposable.from(changeSub, saveSub, selectionSub, configSub),
     );
 
     // ── Register in active-previews map ───────────────────────────────────
@@ -390,6 +401,7 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
           scene: result.scene ?? null,
           compositions: result.compositions ?? [],
           selection: this._currentSelectionFor(document.uri),
+          config: this._previewConfig(),
         });
         logRender(document.uri.fsPath, binaryPath, sourceDir, true, elapsed, result.files, null);
 
@@ -432,6 +444,7 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
           hint: err?.hint,
           // Include any files that were successfully rendered despite the error
           files: this._buildFileUris(result.files, tempDir, webviewPanel),
+          config: this._previewConfig(),
         });
       }
     } catch (err) {
@@ -493,6 +506,15 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
         };
       })
       .filter((f): f is NonNullable<typeof f> => f !== null);
+  }
+
+  /** Preview display settings forwarded to the WebView. */
+  private _previewConfig(): { imageRendering: string; background: string } {
+    const cfg = vscode.workspace.getConfiguration('pml');
+    return {
+      imageRendering: cfg.get<string>('preview.imageRendering', 'smooth'),
+      background: cfg.get<string>('preview.background', 'checker'),
+    };
   }
 
   /** Safely post a message to the WebView, ignoring errors on disposed panels. */

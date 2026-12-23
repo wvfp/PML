@@ -11,7 +11,8 @@ VS Code extension for [PML](https://github.com/wvfp/PML) (Picture Markup Languag
 - Click rendered nodes or outline items to reveal their source range (including imported files)
 - Editor cursor/selection highlights the matching scene node in the preview
 - Scene/Composition outline and inspector for shape, fill, stroke, transform, and params
-- Zoom and pan controls
+- Zoom and pan controls (fit to window, actual size, Ctrl+wheel at cursor, drag to pan, double-click to fit)
+- Smooth or pixelated interpolation toggle in the preview toolbar (persisted)
 - Render history snapshot navigation
 - Configurable `pml.exe` binary path
 - Syntax highlighting
@@ -27,7 +28,9 @@ VS Code extension for [PML](https://github.com/wvfp/PML) (Picture Markup Languag
 
 | Setting | Description |
 |---------|-------------|
-| `pml.preview.autoRender` | `"live"` (render on keystroke) or `"manual"` (render on save) |
+| `pml.preview.autoRender` | `"live"` (render on keystroke) or `"manual"` (render only on save) |
+| `pml.preview.imageRendering` | `"smooth"` (default) or `"pixelated"` for zoomed-in pixel art |
+| `pml.preview.background` | Backdrop behind transparent pixels: `"checker"` (default), `"theme"`, `"white"`, or `"black"` |
 | `pml.binaryPath` | Custom `pml.exe` path. Leave empty to use the bundled binary. |
 
 ## Usage

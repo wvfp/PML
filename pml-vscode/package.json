@@ -2,7 +2,7 @@
   "name": "pml-vscode",
   "displayName": "PML Preview",
   "description": "Side-by-side preview for PML (Picture Markup Language) files",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "publisher": "pml",
   "repository": {
     "type": "git",
@@ -73,6 +73,28 @@
           "enum": ["live", "manual"],
           "default": "live",
           "description": "PML preview render mode: live (render on each keystroke) or manual (render only on save)"
+        },
+        "pml.preview.imageRendering": {
+          "type": "string",
+          "enum": ["smooth", "pixelated"],
+          "enumDescriptions": [
+            "Smooth interpolation (recommended for vector-style artwork)",
+            "Nearest-neighbor scaling for crisp pixel art"
+          ],
+          "default": "smooth",
+          "description": "Image interpolation used in the PML preview when zoomed in. Can also be toggled from the preview toolbar (Smooth / Pixel); this setting is the initial value."
+        },
+        "pml.preview.background": {
+          "type": "string",
+          "enum": ["checker", "theme", "white", "black"],
+          "enumDescriptions": [
+            "Transparency checkerboard (theme-aware)",
+            "Match the VS Code editor background",
+            "Solid white backdrop",
+            "Solid black backdrop"
+          ],
+          "default": "checker",
+          "description": "Backdrop behind the previewed image, visible through transparent pixels."
         },
         "pml.binaryPath": {
           "type": "string",

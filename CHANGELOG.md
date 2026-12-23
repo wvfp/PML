@@ -6,6 +6,7 @@
 - VSCode 扩展改用 `--stdin --json --scene -o <temp>`：去掉临时 `source.pml`，诊断使用完整起止范围并按 `filename` 归属到主文件或导入文件，输出直接使用返回的绝对路径
 - VSCode 预览联动：点击预览节点/大纲项按 `source` 范围跳转源码（支持导入文件），编辑器光标/选区反向高亮对应节点；新增 Scene/Composition 大纲与节点属性检查器（shape/fill/stroke/transform/params 等）
 - 新增 `docs/EDITOR_PROTOCOL.md`；测试增至 521 项（debug 全量通过）
+- VSCode 预览显示优化：固定视口居中与「适应窗口」默认缩放（不放大超过 100%）、按原始尺寸渲染避免二次缩放模糊、Ctrl+滚轮光标处缩放、拖拽平移、双击适应、缩放提示与尺寸读数；实时渲染保留缩放/选中/侧栏滚动并原地更新；缩略图完整显示（contain）与尺寸标签；新增 `pml.preview.imageRendering`（smooth/pixelated）与 `pml.preview.background`（checker/theme/white/black）设置及工具栏平滑/像素切换
 
 ---
 

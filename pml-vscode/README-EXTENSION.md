@@ -30,7 +30,7 @@ This repository contains the VSCode extension for PML (Picture Markup Language) 
 
 ### Technical Details
 **PML Version**: 0.3.0 (includes full UTF-8 support)
-**Extension Version**: 0.2.1 (this packaging)
+**Extension Version**: 0.2.3 (this packaging)
 **PML Binary Size**: 13.01 MB (vs 4.91 MB pre-packaging)
 
 The extension bundles the latest `pml.exe` which includes Unicode support fixes from:
@@ -42,6 +42,8 @@ Extension Settings:
 | Setting | Description |
 |---------|-------------|
 | `pml.preview.autoRender` | `"live"` (render on each keystroke) or `"manual"` (render only on save) |
+| `pml.preview.imageRendering` | `"smooth"` (default) or `"pixelated"` interpolation when zoomed in |
+| `pml.preview.background` | Backdrop behind transparent pixels: `"checker"`, `"theme"`, `"white"`, `"black"` |
 | `pml.binaryPath` | Custom `pml.exe` path. Leave empty to use the bundled binary. Reload window after changing. |
 
 ### Building
