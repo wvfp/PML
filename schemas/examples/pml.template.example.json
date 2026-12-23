@@ -1,0 +1,69 @@
+{
+  "schema": "pml.template/1",
+  "name": "icon.item",
+  "version": "1.0.0",
+  "title": "Item Icon",
+  "description": "Single-frame game item icon composed from style tokens.",
+  "category": "icon",
+  "tags": ["item", "icon", "single-frame"],
+  "implementation": "stdlib/assets/icon/item.pml",
+  "entry": "render-item-icon",
+  "defaults": {
+    "size": [64, 64],
+    "padding": 6,
+    "pivot": [0.5, 0.5],
+    "seed": 1,
+    "background": "#00000000"
+  },
+  "params": {
+    "type": "object",
+    "required": ["kind"],
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": ["potion", "sword", "shield", "key", "gem", "scroll"],
+        "description": "Item archetype."
+      },
+      "rarity": {
+        "type": "string",
+        "enum": ["common", "rare", "epic"],
+        "default": "common",
+        "description": "Decoration tier."
+      },
+      "palette": {
+        "type": "string",
+        "default": "primary",
+        "description": "Semantic role or ramp name used for the main material color."
+      }
+    },
+    "additionalProperties": false
+  },
+  "outputs": {
+    "kind": "single",
+    "pivot": [0.5, 0.5],
+    "pixelGrid": 1,
+    "channels": ["rgba"]
+  },
+  "constraints": {
+    "paletteOnly": true,
+    "margin": 4,
+    "minContrast": 3.0,
+    "maxColors": 24
+  },
+  "examples": [
+    {
+      "title": "Common red potion",
+      "description": "Baseline consumable icon.",
+      "params": { "kind": "potion", "rarity": "common", "palette": "danger" }
+    },
+    {
+      "title": "Epic gem",
+      "description": "High-tier valuable icon.",
+      "params": { "kind": "gem", "rarity": "epic", "palette": "accent" }
+    }
+  ],
+  "preview": "docs/previews/icon.item.png",
+  "extensions": {
+    "notes": "Example template metadata"
+  }
+}

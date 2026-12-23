@@ -1,0 +1,302 @@
+{
+  "schema": "pml.project/1",
+  "name": "agent-reference-pack",
+  "description": "Reference 2D game asset pack used to validate unified style, batch generation, exports and quality gates. Templates and outputs are implemented in M1-M3.",
+  "version": "0.1.0",
+  "style": [
+    "styles/forest-cel.style.json",
+    "styles/dungeon-pixel.style.json",
+    "styles/clean-flat.style.json"
+  ],
+  "out": "dist/assets",
+  "exports": ["png", "atlas", "aseprite", "contact-sheet"],
+  "defaults": {
+    "seed": 1,
+    "padding": 2
+  },
+  "assets": [
+    {
+      "id": "icons/potion",
+      "family": "icons",
+      "template": "icon.item",
+      "params": { "kind": "potion" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["icon", "consumable"],
+      "variants": [
+        { "id": "red", "params": { "palette": "fire" } },
+        { "id": "blue", "params": { "palette": "ice" } },
+        { "id": "green", "params": { "palette": "nature" } }
+      ]
+    },
+    {
+      "id": "icons/sword",
+      "family": "icons",
+      "template": "icon.item",
+      "params": { "kind": "sword" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["icon", "weapon"],
+      "variants": [
+        { "id": "steel", "params": { "material": "metal" } },
+        { "id": "ember", "params": { "palette": "fire" } }
+      ]
+    },
+    {
+      "id": "icons/shield",
+      "family": "icons",
+      "template": "icon.item",
+      "params": { "kind": "shield" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["icon", "armor"],
+      "variants": [
+        { "id": "oak", "params": { "material": "wood" } },
+        { "id": "iron", "params": { "material": "metal" } }
+      ]
+    },
+    {
+      "id": "icons/key",
+      "family": "icons",
+      "template": "icon.item",
+      "params": { "kind": "key", "rarity": "common" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["icon", "quest"]
+    },
+    {
+      "id": "icons/gem",
+      "family": "icons",
+      "template": "icon.item",
+      "params": { "kind": "gem" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["icon", "loot"],
+      "variants": [
+        { "id": "ruby", "params": { "palette": "fire" } },
+        { "id": "sapphire", "params": { "palette": "ice" } },
+        { "id": "emerald", "params": { "palette": "nature" } }
+      ]
+    },
+    {
+      "id": "icons/scroll",
+      "family": "icons",
+      "template": "icon.item",
+      "params": { "kind": "scroll", "rarity": "rare" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["icon", "quest"]
+    },
+    {
+      "id": "props/barrel",
+      "family": "props",
+      "template": "prop.object",
+      "params": { "kind": "barrel" },
+      "style": "forest-cel",
+      "size": [64, 80],
+      "pivot": [0.5, 1.0],
+      "tags": ["prop", "container"]
+    },
+    {
+      "id": "props/crate",
+      "family": "props",
+      "template": "prop.object",
+      "params": { "kind": "crate" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "pivot": [0.5, 1.0],
+      "tags": ["prop", "container"]
+    },
+    {
+      "id": "props/chest",
+      "family": "props",
+      "template": "prop.object",
+      "params": { "kind": "chest" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "pivot": [0.5, 1.0],
+      "tags": ["prop", "container", "loot"],
+      "variants": [
+        { "id": "common", "params": { "rarity": "common" } },
+        { "id": "rare", "params": { "rarity": "rare" } }
+      ]
+    },
+    {
+      "id": "props/torch",
+      "family": "props",
+      "template": "prop.object",
+      "params": { "kind": "torch" },
+      "style": "forest-cel",
+      "size": [48, 80],
+      "pivot": [0.5, 1.0],
+      "tags": ["prop", "light"]
+    },
+    {
+      "id": "props/bush",
+      "family": "props",
+      "template": "prop.object",
+      "params": { "kind": "bush" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "pivot": [0.5, 1.0],
+      "tags": ["prop", "foliage"]
+    },
+    {
+      "id": "props/rock",
+      "family": "props",
+      "template": "prop.object",
+      "params": { "kind": "rock" },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "pivot": [0.5, 1.0],
+      "tags": ["prop", "terrain"]
+    },
+    {
+      "id": "tiles/grass",
+      "family": "tiles",
+      "template": "tile.terrain",
+      "params": { "kind": "grass", "seamless": true },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["tile", "terrain", "outdoor"],
+      "variants": [
+        { "id": "lush", "params": { "density": "lush" } },
+        { "id": "sparse", "params": { "density": "sparse" } },
+        { "id": "flowers", "params": { "density": "lush", "accent": true } },
+        { "id": "rocky", "params": { "density": "sparse", "accent": true } }
+      ]
+    },
+    {
+      "id": "tiles/stone",
+      "family": "tiles",
+      "template": "tile.terrain",
+      "params": { "kind": "stone", "seamless": true },
+      "style": "dungeon-pixel",
+      "size": [64, 64],
+      "tags": ["tile", "terrain", "dungeon"],
+      "variants": [
+        { "id": "floor", "params": { "density": "sparse" } },
+        { "id": "cracked", "params": { "density": "sparse", "accent": true } },
+        { "id": "mossy", "params": { "density": "lush" } },
+        { "id": "cobble", "params": { "density": "lush", "accent": true } }
+      ]
+    },
+    {
+      "id": "tiles/path",
+      "family": "tiles",
+      "template": "tile.terrain",
+      "params": { "kind": "path", "seamless": true },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["tile", "terrain", "outdoor"],
+      "variants": [
+        { "id": "dirt", "params": { "density": "sparse" } },
+        { "id": "cobble", "params": { "density": "lush" } }
+      ]
+    },
+    {
+      "id": "ui/panel",
+      "family": "ui",
+      "template": "ui.panel",
+      "params": { "textSafe": true },
+      "style": "clean-flat",
+      "size": [96, 64],
+      "tags": ["ui", "panel"],
+      "variants": [
+        { "id": "small", "size": [96, 64] },
+        { "id": "large", "size": [160, 96] }
+      ]
+    },
+    {
+      "id": "ui/button",
+      "family": "ui",
+      "template": "ui.button",
+      "params": { "label": true },
+      "style": "clean-flat",
+      "size": [96, 32],
+      "tags": ["ui", "button"],
+      "variants": [
+        { "id": "normal", "params": { "state": "normal" } },
+        { "id": "hover", "params": { "state": "hover" } },
+        { "id": "pressed", "params": { "state": "pressed" } }
+      ]
+    },
+    {
+      "id": "ui/slot",
+      "family": "ui",
+      "template": "ui.slot",
+      "params": { "size": "medium" },
+      "style": "clean-flat",
+      "size": [48, 48],
+      "tags": ["ui", "inventory"],
+      "variants": [
+        { "id": "empty", "params": { "state": "empty" } },
+        { "id": "filled", "params": { "state": "filled" } }
+      ]
+    },
+    {
+      "id": "characters/hero",
+      "family": "characters",
+      "template": "character.hero",
+      "params": {
+        "directions": ["front", "back", "left", "right"],
+        "idleFrames": 4,
+        "walkFrames": 6,
+        "fps": 8
+      },
+      "style": "forest-cel",
+      "size": [64, 96],
+      "pivot": [0.5, 0.958],
+      "tags": ["character", "animated"],
+      "collision": [
+        { "name": "body", "x": 18, "y": 64, "w": 28, "h": 30 }
+      ]
+    },
+    {
+      "id": "vfx/slash",
+      "family": "vfx",
+      "template": "vfx.fx",
+      "params": { "kind": "slash", "frames": 5, "loop": false },
+      "style": "forest-cel",
+      "size": [96, 96],
+      "tags": ["vfx", "attack"]
+    },
+    {
+      "id": "vfx/hit",
+      "family": "vfx",
+      "template": "vfx.fx",
+      "params": { "kind": "hit", "frames": 4, "loop": false },
+      "style": "dungeon-pixel",
+      "size": [64, 64],
+      "tags": ["vfx", "impact"]
+    },
+    {
+      "id": "vfx/heal",
+      "family": "vfx",
+      "template": "vfx.fx",
+      "params": { "kind": "heal", "frames": 5, "loop": true },
+      "style": "forest-cel",
+      "size": [64, 64],
+      "tags": ["vfx", "support"]
+    },
+    {
+      "id": "vfx/pickup",
+      "family": "vfx",
+      "template": "vfx.fx",
+      "params": { "kind": "pickup", "frames": 4, "loop": false },
+      "style": "clean-flat",
+      "size": [48, 48],
+      "tags": ["vfx", "loot"]
+    }
+  ],
+  "sheets": [
+    {
+      "id": "hero",
+      "include": ["characters/*"],
+      "atlas": "hero",
+      "meta": ["generic", "aseprite"],
+      "cols": 8,
+      "fps": 8
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "pml.project/1",
+  "name": "example-pack",
+  "description": "Minimal contract example covering template assets, a source escape hatch, variants and a sheet.",
+  "version": "0.1.0",
+  "style": ["styles/forest-cel.style.json"],
+  "out": "dist/assets",
+  "exports": ["png", "atlas", "contact-sheet", "aseprite"],
+  "defaults": {
+    "seed": 42,
+    "padding": 2,
+    "pivot": [0.5, 0.5]
+  },
+  "assets": [
+    {
+      "id": "icons/potion",
+      "family": "icons",
+      "description": "Potion icon with palette variants.",
+      "template": "icon.item",
+      "params": { "kind": "potion" },
+      "size": [64, 64],
+      "tags": ["consumable", "icon"],
+      "variants": [
+        { "id": "red", "params": { "palette": "fire" } },
+        { "id": "blue", "params": { "palette": "ice" } }
+      ]
+    },
+    {
+      "id": "icons/key",
+      "template": "icon.item",
+      "params": { "kind": "key", "rarity": "common" },
+      "size": [64, 64],
+      "pivot": [0.5, 0.5]
+    },
+    {
+      "id": "icons/legacy",
+      "description": "Standalone PML escape-hatch asset.",
+      "source": "assets/legacy.pml",
+      "output": "legacy/{id}.png",
+      "tags": ["legacy"]
+    },
+    {
+      "id": "characters/hero",
+      "family": "characters",
+      "template": "character.hero",
+      "params": {
+        "directions": ["front", "left"],
+        "idleFrames": 2,
+        "walkFrames": 4
+      },
+      "size": [64, 96],
+      "pivot": [0.5, 0.958],
+      "collision": [
+        { "name": "body", "x": 18, "y": 64, "w": 28, "h": 30 }
+      ],
+      "tags": ["character", "animated"]
+    }
+  ],
+  "sheets": [
+    {
+      "id": "hero_sheet",
+      "include": ["characters/*"],
+      "atlas": "hero",
+      "meta": ["generic", "aseprite"],
+      "cols": 4,
+      "padding": 2,
+      "fps": 8
+    }
+  ],
+  "extensions": {
+    "note": "Forward-compatible extension area"
+  }
+}

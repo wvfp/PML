@@ -1,0 +1,96 @@
+{
+  "schema": "pml.assets/1",
+  "project": "example-pack",
+  "pmlVersion": "0.3.0",
+  "success": true,
+  "stylePacks": ["forest-cel"],
+  "out": "dist/assets",
+  "assets": [
+    {
+      "id": "icons/potion",
+      "family": "icons",
+      "variant": "red",
+      "template": "icon.item",
+      "style": "forest-cel",
+      "seed": 42,
+      "status": "built",
+      "tags": ["consumable", "icon"],
+      "pivot": [0.5, 0.5],
+      "bounds": { "x": 8, "y": 8, "w": 48, "h": 48 },
+      "collision": [],
+      "frames": [
+        {
+          "index": 0,
+          "name": "icons/potion__red",
+          "rect": { "x": 0, "y": 0, "w": 64, "h": 64 }
+        }
+      ],
+      "outputs": [
+        {
+          "path": "icons/potion__red.png",
+          "role": "image",
+          "width": 64,
+          "height": 64,
+          "frames": 1,
+          "hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      ],
+      "sourceHash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "styleHash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "cacheKey": "3333333333333333333333333333333333333333333333333333333333333333",
+      "metadata": {}
+    },
+    {
+      "id": "icons/potion",
+      "family": "icons",
+      "variant": "blue",
+      "template": "icon.item",
+      "style": "forest-cel",
+      "seed": 42,
+      "status": "cached",
+      "tags": ["consumable", "icon"],
+      "pivot": [0.5, 0.5],
+      "outputs": [
+        {
+          "path": "icons/potion__blue.png",
+          "role": "image",
+          "width": 64,
+          "height": 64,
+          "frames": 1,
+          "hash": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      ]
+    }
+  ],
+  "sheets": [
+    {
+      "id": "hero",
+      "image": "_sheets/hero.png",
+      "atlas": "_sheets/hero.atlas.json",
+      "width": 256,
+      "height": 192,
+      "frameCount": 2
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "style.check.contrast",
+      "rule": "style.minContrast",
+      "message": "Foreground/backdrop contrast 2.92 is below minContrast 3.0.",
+      "hint": "Darken the shadow tint or raise palette.roles.accent contrast before rebuilding.",
+      "assetId": "icons/potion",
+      "file": "pml.project.json",
+      "line": 12,
+      "column": 7
+    }
+  ],
+  "cache": {
+    "enabled": true,
+    "hits": 1,
+    "misses": 1
+  },
+  "timing": {
+    "durationMs": 123.4
+  }
+}

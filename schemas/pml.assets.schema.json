@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wvfp/PML/schemas/pml.assets.schema.json",
+  "title": "PML Asset Build Report / Index (pml.assets/1)",
+  "description": "Machine-readable build result: per-asset metadata and outputs, sheets, diagnostics and cache statistics. Output documents are additive within v1; consumers must ignore unknown fields.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "project",
+    "pmlVersion",
+    "success",
+    "assets",
+    "sheets",
+    "diagnostics",
+    "cache"
+  ],
+  "properties": {
+    "schema": { "const": "pml.assets/1" },
+    "project": { "type": "string", "minLength": 1 },
+    "pmlVersion": { "type": "string", "minLength": 1 },
+    "success": { "type": "boolean" },
+    "stylePacks": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "out": { "type": "string" },
+    "assets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/asset" }
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["id", "image", "width", "height", "frameCount"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "image": { "type": "string", "minLength": 1 },
+          "atlas": { "type": "string", "minLength": 1 },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "frameCount": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/diagnostic" }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["enabled", "hits", "misses"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "hits": { "type": "integer", "minimum": 0 },
+        "misses": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "durationMs": { "type": "number", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["severity", "code", "message"],
+      "properties": {
+        "severity": { "enum": ["error", "warning", "info"] },
+        "code": { "type": "string", "minLength": 1 },
+        "rule": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "hint": { "type": "string" },
+        "assetId": { "type": "string", "minLength": 1 },
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["path", "role"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "role": {
+          "enum": ["image", "sheet", "atlas", "metadata", "preview", "other"]
+        },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "frames": { "type": "integer", "minimum": 1 },
+        "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["index", "rect"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "name": { "type": "string" },
+        "state": { "type": "string" },
+        "direction": { "type": "string" },
+        "duration": { "type": "number", "minimum": 0 },
+        "rect": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["x", "y", "w", "h"],
+          "properties": {
+            "x": { "type": "integer", "minimum": 0 },
+            "y": { "type": "integer", "minimum": 0 },
+            "w": { "type": "integer", "minimum": 1 },
+            "h": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "status", "outputs"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "family": { "type": "string" },
+        "variant": { "type": "string" },
+        "template": { "type": "string" },
+        "source": { "type": "string" },
+        "style": { "type": "string" },
+        "seed": { "type": "integer", "minimum": 0 },
+        "status": { "enum": ["built", "cached", "skipped", "failed"] },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "pivot": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "bounds": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "x": { "type": "integer" },
+            "y": { "type": "integer" },
+            "w": { "type": "integer", "minimum": 0 },
+            "h": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "collision": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["x", "y", "w", "h"],
+            "properties": {
+              "name": { "type": "string" },
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "w": { "type": "number", "exclusiveMinimum": 0 },
+              "h": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        },
+        "frames": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/frame" }
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/output" }
+        },
+        "sourceHash": { "type": "string" },
+        "styleHash": { "type": "string" },
+        "cacheKey": { "type": "string" },
+        "metadata": { "type": "object" }
+      }
+    }
+  }
+}

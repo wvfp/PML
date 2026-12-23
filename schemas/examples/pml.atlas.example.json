@@ -1,0 +1,49 @@
+{
+  "schema": "pml.atlas/1",
+  "name": "hero",
+  "image": "hero.png",
+  "width": 256,
+  "height": 192,
+  "style": "forest-cel",
+  "sourceAssets": ["characters/hero"],
+  "frames": [
+    {
+      "name": "characters/hero__front__idle__f00",
+      "asset": "characters/hero",
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "pivot": [0.5, 0.958],
+      "duration": 125,
+      "tags": ["idle"]
+    },
+    {
+      "name": "characters/hero__front__idle__f01",
+      "asset": "characters/hero",
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 96,
+      "pivot": [0.5, 0.958],
+      "duration": 125,
+      "tags": ["idle"]
+    }
+  ],
+  "animations": [
+    {
+      "name": "hero/front/idle",
+      "frames": [
+        "characters/hero__front__idle__f00",
+        "characters/hero__front__idle__f01"
+      ],
+      "fps": 8,
+      "loop": true,
+      "direction": "forward"
+    }
+  ],
+  "meta": {
+    "generator": "pml-cpp",
+    "version": "0.3.0"
+  }
+}

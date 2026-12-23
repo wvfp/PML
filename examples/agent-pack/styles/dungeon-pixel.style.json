@@ -1,0 +1,66 @@
+{
+  "schema": "pml.style/1",
+  "name": "dungeon-pixel",
+  "description": "Crisp 16-color dungeon crawler pixel art: hard edges, no anti-alias, 1px outline, tight detail.",
+  "version": "0.1.0",
+  "extends": "pixel",
+  "palette": {
+    "outline": "#0b0b12",
+    "roles": {
+      "primary": "#5f7048",
+      "secondary": "#6e5a44",
+      "danger": "#b4453f",
+      "accent": "#d8a848",
+      "neutral": "#a7a394",
+      "water": "#3a6f86",
+      "shadow": "#111522",
+      "highlight": "#e8e0c8"
+    },
+    "ramps": {
+      "stone": ["#1a1c24", "#343a46", "#596173", "#8a94a6"],
+      "dirt": ["#241a14", "#4a3324", "#755438", "#a37a52"],
+      "moss": ["#182a20", "#2e5138", "#4d7f56", "#84b574"],
+      "fire": ["#4d1a1a", "#93302c", "#d2673c", "#f0b25a"]
+    }
+  },
+  "shape": {
+    "outlineWidth": 1,
+    "cornerRadius": 0,
+    "pixelGrid": 1,
+    "antiAlias": false
+  },
+  "light": {
+    "direction": [0.3, -0.6],
+    "highlight": "#e8e0c8",
+    "shadowTint": "#111522",
+    "shadowOpacity": 0.35
+  },
+  "detail": {
+    "density": 0.4,
+    "noise": 0.05,
+    "motif": "rune",
+    "texture": "dither"
+  },
+  "materials": {
+    "stone": {
+      "base": "#596173",
+      "highlight": "#8a94a6",
+      "shadow": "#1a1c24",
+      "roughness": 0.95
+    },
+    "metal": {
+      "base": "#596173",
+      "highlight": "#c3ccd8",
+      "shadow": "#1a1c24",
+      "roughness": 0.4,
+      "metalness": 0.7
+    }
+  },
+  "constraints": {
+    "paletteOnly": true,
+    "margin": 2,
+    "minContrast": 3.0,
+    "maxColors": 16,
+    "lock": ["palette", "shape", "light"]
+  }
+}

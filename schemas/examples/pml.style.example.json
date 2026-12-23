@@ -1,0 +1,64 @@
+{
+  "schema": "pml.style/1",
+  "name": "forest-cel",
+  "description": "Warm forest adventure style: cel shading, teal outline, top-left light.",
+  "version": "0.1.0",
+  "extends": "cel",
+  "palette": {
+    "outline": "#1a2230",
+    "roles": {
+      "primary": "#4f9d69",
+      "secondary": "#8a6f4d",
+      "danger": "#c9584c",
+      "accent": "#f2c14e",
+      "neutral": "#d9d2c5"
+    },
+    "ramps": {
+      "leaf": ["#1d3b2a", "#2f6b44", "#63b56f", "#b9e3a0"],
+      "wood": ["#3b2a1e", "#6a4a2f", "#9a7047", "#c9a06a"]
+    }
+  },
+  "shape": {
+    "outlineWidth": 2,
+    "cornerRadius": 3,
+    "pixelGrid": 1,
+    "antiAlias": true
+  },
+  "light": {
+    "direction": [0.3, -0.7],
+    "highlight": "#fff8d0",
+    "shadowTint": "#1b2a4a",
+    "shadowOpacity": 0.25
+  },
+  "detail": {
+    "density": 0.6,
+    "noise": 0.15,
+    "motif": "leaf",
+    "texture": "none"
+  },
+  "materials": {
+    "wood": {
+      "base": "#9a7047",
+      "highlight": "#c9a06a",
+      "shadow": "#6a4a2f",
+      "roughness": 0.8
+    },
+    "metal": {
+      "base": "#8a94a3",
+      "highlight": "#c3ccd8",
+      "shadow": "#3a4048",
+      "roughness": 0.3,
+      "metalness": 0.8
+    }
+  },
+  "constraints": {
+    "paletteOnly": true,
+    "margin": 4,
+    "minContrast": 3.0,
+    "maxColors": 24,
+    "lock": ["palette", "light"]
+  },
+  "extensions": {
+    "notes": "Example extension entry"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "pml.style/1",
+  "name": "clean-flat",
+  "description": "Clean flat-shaded UI kit: clear panels, readable states, restrained strokes and rounded corners.",
+  "version": "0.1.0",
+  "extends": "flat",
+  "palette": {
+    "outline": "#24324a",
+    "roles": {
+      "primary": "#3d7eff",
+      "secondary": "#7086a3",
+      "danger": "#d94b4b",
+      "accent": "#f0a72f",
+      "neutral": "#eef2f8",
+      "text": "#142033",
+      "shadow": "#c7d0df",
+      "highlight": "#ffffff"
+    },
+    "ramps": {
+      "panel": ["#d7dfec", "#eef2f8", "#ffffff"],
+      "primary": ["#1f4fa8", "#3d7eff", "#8fb4ff"],
+      "neutral": ["#8c98aa", "#c3cbd8", "#eef2f8"]
+    }
+  },
+  "shape": {
+    "outlineWidth": 1,
+    "cornerRadius": 4,
+    "pixelGrid": 1,
+    "antiAlias": true
+  },
+  "light": {
+    "direction": [0.2, -0.8],
+    "highlight": "#ffffff",
+    "shadowTint": "#24324a",
+    "shadowOpacity": 0.15
+  },
+  "detail": {
+    "density": 0.3,
+    "noise": 0.0,
+    "motif": "none",
+    "texture": "none"
+  },
+  "ui": {
+    "panelFill": "#eef2f8",
+    "panelStroke": "#24324a",
+    "text": "#142033",
+    "fontScale": 1.0,
+    "cornerRadius": 4
+  },
+  "constraints": {
+    "paletteOnly": true,
+    "margin": 4,
+    "minContrast": 4.5,
+    "maxColors": 16,
+    "lock": ["palette", "ui"]
+  }
+}
