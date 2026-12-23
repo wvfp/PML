@@ -287,6 +287,146 @@
       min-width: 32px;
       text-align: center;
     }
+
+    /* ── Scene / source linking UI ───────────────────────────── */
+    .preview-layout {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .preview-stage-col {
+      flex: 1;
+      min-width: 0;
+    }
+    .preview-sidebar {
+      flex: 0 0 280px;
+      width: 280px;
+      max-height: 78vh;
+      overflow: auto;
+      border-left: 1px solid var(--vscode-widget-border, #333);
+      padding-left: 12px;
+    }
+    @media (max-width: 720px) {
+      .preview-layout { flex-direction: column; }
+      .preview-sidebar {
+        width: 100%;
+        flex-basis: auto;
+        border-left: none;
+        border-top: 1px solid var(--vscode-widget-border, #333);
+        padding-left: 0;
+        padding-top: 10px;
+        max-height: none;
+      }
+    }
+    .preview-sidebar h4 {
+      margin: 0 0 6px 0;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--vscode-descriptionForeground, #888);
+    }
+    .outline-section { margin-bottom: 12px; }
+    .outline-list, .outline-children {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .outline-children {
+      padding-left: 14px;
+      margin-left: 4px;
+      border-left: 1px dashed var(--vscode-widget-border, #444);
+    }
+    .outline-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+      border-radius: 3px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .outline-item:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+    .outline-item.selected {
+      background: var(--vscode-list-activeSelectionBackground, #094771);
+      color: var(--vscode-list-activeSelectionForeground, #fff);
+    }
+    .outline-shape { overflow: hidden; text-overflow: ellipsis; }
+    .outline-meta {
+      margin-left: auto;
+      color: var(--vscode-descriptionForeground, #888);
+      font-size: 10px;
+    }
+    .outline-item.selected .outline-meta { color: inherit; opacity: 0.75; }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 auto;
+      border: 1px solid rgba(128, 128, 128, 0.7);
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .inspector {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--vscode-widget-border, #333);
+    }
+    .inspector .empty {
+      color: var(--vscode-descriptionForeground, #888);
+      font-style: italic;
+    }
+    .inspector table { width: 100%; border-collapse: collapse; }
+    .inspector td {
+      padding: 2px 4px;
+      vertical-align: top;
+      word-break: break-word;
+      font-size: 12px;
+    }
+    .inspector td.key {
+      color: var(--vscode-descriptionForeground, #888);
+      width: 86px;
+    }
+    .inspector pre {
+      margin: 2px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: var(--vscode-editor-font-family, monospace);
+      font-size: 11px;
+    }
+    .inspector .color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .canvas-stage {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      line-height: 0;
+    }
+    .canvas-stage > img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    .node-overlays {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .node-hotspot {
+      position: absolute;
+      pointer-events: auto;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .node-hotspot:hover {
+      border-color: rgba(55, 148, 255, 0.85);
+      background: rgba(55, 148, 255, 0.10);
+    }
+    .node-hotspot.selected {
+      border: 2px solid var(--vscode-textLink-foreground, #3794ff);
+      background: rgba(55, 148, 255, 0.16);
+    }
   </style>
 </head>
 <body>
@@ -317,6 +457,12 @@
         }
       }
 
+      // ── Scene / source linking state ──────────────────────────────
+      var currentScene = null;
+      var currentCompositions = [];
+      var nodeRegistry = new Map();
+      var selectedKey = null;
+
       // ── Message handler ──────────────────────────────────────────
       window.addEventListener('message', function (event) {
         var msg = event.data;
@@ -332,32 +478,61 @@
           case 'error':
             handleError(app, msg);
             break;
+          case 'highlightSource':
+            handleHighlightSource(msg);
+            break;
         }
       });
 
       // ── Render handler ───────────────────────────────────────────
       function handleRender(app, msg) {
         if (!msg.files || msg.files.length === 0) {
+          currentScene = null;
+          currentCompositions = [];
+          nodeRegistry = new Map();
+          selectedKey = null;
           setContent(app, buildEmpty());
           return;
         }
-        pushHistory(msg.files);
-        var html = '<div class="state-render">';
-        html += '<div class="history-nav" id="history-nav"></div>';
-        html += '<div id="zoom-container" style="overflow:hidden;position:relative;width:100%;cursor:grab;">';
-        html += '<div id="zoom-target" style="transform-origin:0 0;">';
-        html += buildRenderHtml(msg.files);
-        html += '</div></div>';
-        html += buildZoomControls();
-        html += '</div>';
-        setContent(app, html);
+        currentScene = msg.scene || null;
+        currentCompositions = Array.isArray(msg.compositions) ? msg.compositions : [];
+        rebuildNodeRegistry();
+        if (selectedKey !== null && !nodeRegistry.has(selectedKey)) {
+          selectedKey = null;
+        }
+        pushHistory(msg.files, currentScene, currentCompositions);
+        setContent(app, buildRenderView(msg.files, currentScene, currentCompositions));
         attachThumbnailClickHandlers(app);
+        attachSceneInteractions(app);
         updateHistoryUI();
+        if (msg.selection) {
+          handleHighlightSource(msg.selection);
+        }
         setTimeout(zoomToFit, 100);
       }
 
+      // ── Build render view (shared by render and history) ────────
+      function buildRenderView(files, scene, compositions) {
+        var html = '<div class="state-render">';
+        html += '<div class="history-nav" id="history-nav"></div>';
+        html += '<div class="preview-layout">';
+        html += '<div class="preview-stage-col">';
+        html += '<div id="zoom-container" style="overflow:hidden;position:relative;width:100%;cursor:grab;">';
+        html += '<div id="zoom-target" style="transform-origin:0 0;">';
+        html += buildRenderHtml(files, scene);
+        html += '</div></div>';
+        html += buildZoomControls();
+        html += '</div>';
+        if (scene || (compositions && compositions.length > 0)) {
+          html += buildSidebarHtml();
+        }
+        html += '</div>';
+        html += '</div>';
+        return html;
+      }
+
       // ── Build render HTML (shared between render and error handlers) ──
-      function buildRenderHtml(files) {
+      function buildRenderHtml(files, scene) {
         // Separate main vs. thumbnails
         var mainFile = null;
         var otherFiles = [];
@@ -379,10 +554,13 @@
         }
 
         var html = '';
-        // Main image
+        // Main image (wrapped in a stage so node hotspots scale with it)
         html += '<div class="render-main">';
         html += '<div class="render-label">' + escapeHtml(mainFile.name) + '</div>';
+        html += '<div class="canvas-stage">';
         html += '<img id="preview-main-img" src="' + encodeURI(mainFile.uri) + '" alt="' + escapeHtml(mainFile.name) + '" onerror="handleImgError(this)">';
+        html += buildNodeOverlays(scene);
+        html += '</div>';
         html += '<div id="main-img-error" class="img-error"></div>';
         html += '</div>';
 
@@ -533,9 +711,11 @@
       var historyIndex = -1;
       var MAX_HISTORY = 5;
 
-      function pushHistory(files) {
+      function pushHistory(files, scene, compositions) {
         renderHistory.push({
           files: files,
+          scene: scene || null,
+          compositions: compositions || [],
           timestamp: new Date().toLocaleTimeString(),
         });
         if (renderHistory.length > MAX_HISTORY) renderHistory.shift();
@@ -548,16 +728,16 @@
         historyIndex = newIndex;
         var entry = renderHistory[historyIndex];
         if (!entry) return;
-        var html = '<div class="state-render">';
-        html += '<div class="history-nav" id="history-nav"></div>';
-        html += '<div id="zoom-container" style="overflow:hidden;position:relative;width:100%;cursor:grab;">';
-        html += '<div id="zoom-target" style="transform-origin:0 0;">';
-        html += buildRenderHtml(entry.files);
-        html += '</div></div>';
-        html += buildZoomControls();
-        html += '</div>';
-        setContent(document.getElementById('app'), html);
-        attachThumbnailClickHandlers(document.getElementById('app'));
+        var app = document.getElementById('app');
+        currentScene = entry.scene || null;
+        currentCompositions = Array.isArray(entry.compositions) ? entry.compositions : [];
+        rebuildNodeRegistry();
+        if (selectedKey !== null && !nodeRegistry.has(selectedKey)) {
+          selectedKey = null;
+        }
+        setContent(app, buildRenderView(entry.files, currentScene, currentCompositions));
+        attachThumbnailClickHandlers(app);
+        attachSceneInteractions(app);
         updateHistoryUI();
         setTimeout(function () { zoomReset(); }, 50);
       }
@@ -681,6 +861,524 @@
           zoomReset();
         }
       });
+
+      // ── Scene outline, inspector & node hotspots ──────────────────
+      function numeric(v, fallback) {
+        return typeof v === 'number' && isFinite(v) ? v : (fallback || 0);
+      }
+
+      function boxFromXYWH(x, y, w, h) {
+        return { minX: x, minY: y, maxX: x + w, maxY: y + h };
+      }
+
+      function unionBox(a, b) {
+        if (!a) return b;
+        if (!b) return a;
+        return {
+          minX: Math.min(a.minX, b.minX),
+          minY: Math.min(a.minY, b.minY),
+          maxX: Math.max(a.maxX, b.maxX),
+          maxY: Math.max(a.maxY, b.maxY),
+        };
+      }
+
+      function matrixForNode(node) {
+        var t = node && node.transform;
+        if (Array.isArray(t) && t.length === 6) {
+          var out = t.map(Number);
+          var ok = true;
+          for (var i = 0; i < out.length; i++) {
+            if (!isFinite(out[i])) { ok = false; break; }
+          }
+          if (ok) return out;
+        }
+        return [1, 0, 0, 1, 0, 0];
+      }
+
+      // Matrix layout: [a, b, c, d, e, f] maps (x,y) -> (a*x + c*y + e, b*x + d*y + f)
+      function multiplyMatrix(a, b) {
+        return [
+          a[0] * b[0] + a[2] * b[1],
+          a[1] * b[0] + a[3] * b[1],
+          a[0] * b[2] + a[2] * b[3],
+          a[1] * b[2] + a[3] * b[3],
+          a[0] * b[4] + a[2] * b[5] + a[4],
+          a[1] * b[4] + a[3] * b[5] + a[5],
+        ];
+      }
+
+      function applyMatrix(m, x, y) {
+        return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+      }
+
+      function transformBox(box, m) {
+        var corners = [
+          [box.minX, box.minY],
+          [box.maxX, box.minY],
+          [box.maxX, box.maxY],
+          [box.minX, box.maxY],
+        ];
+        var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (var i = 0; i < corners.length; i++) {
+          var p = applyMatrix(m, corners[i][0], corners[i][1]);
+          minX = Math.min(minX, p[0]);
+          minY = Math.min(minY, p[1]);
+          maxX = Math.max(maxX, p[0]);
+          maxY = Math.max(maxY, p[1]);
+        }
+        return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+      }
+
+      function nodeLocalBox(node) {
+        var p = node.params || {};
+        switch (node.shape) {
+          case 'rect':
+            return boxFromXYWH(numeric(p.x), numeric(p.y), numeric(p.w), numeric(p.h));
+          case 'circle': {
+            var r = numeric(p.r);
+            return boxFromXYWH(numeric(p.cx) - r, numeric(p.cy) - r, r * 2, r * 2);
+          }
+          case 'ellipse': {
+            var rx = numeric(p.rx), ry = numeric(p.ry);
+            return boxFromXYWH(numeric(p.cx) - rx, numeric(p.cy) - ry, rx * 2, ry * 2);
+          }
+          case 'line': {
+            var x1 = numeric(p.x1), y1 = numeric(p.y1);
+            var x2 = numeric(p.x2), y2 = numeric(p.y2);
+            return boxFromXYWH(
+              Math.min(x1, x2), Math.min(y1, y2),
+              Math.abs(x2 - x1), Math.abs(y2 - y1));
+          }
+          case 'text': {
+            var fs = numeric(p['font-size'], 16) || 16;
+            var text = p.text === undefined ? '' : String(p.text);
+            var width = Math.max(fs * 0.6, text.length * fs * 0.6);
+            return boxFromXYWH(numeric(p.x), numeric(p.y) - fs, width, fs * 1.25);
+          }
+          case 'polygon': {
+            if (Array.isArray(p.points) && p.points.length >= 2) {
+              var pts = [];
+              if (typeof p.points[0] === 'number') {
+                for (var i = 0; i + 1 < p.points.length; i += 2) {
+                  pts.push([numeric(p.points[i]), numeric(p.points[i + 1])]);
+                }
+              } else {
+                for (var j = 0; j < p.points.length; j++) {
+                  var pt = p.points[j];
+                  if (Array.isArray(pt) && pt.length >= 2) {
+                    pts.push([numeric(pt[0]), numeric(pt[1])]);
+                  }
+                }
+              }
+              if (pts.length > 0) {
+                var box = boxFromXYWH(pts[0][0], pts[0][1], 0, 0);
+                for (var k = 1; k < pts.length; k++) {
+                  box = unionBox(box, boxFromXYWH(pts[k][0], pts[k][1], 0, 0));
+                }
+                return box;
+              }
+            }
+            return null;
+          }
+          default:
+            return null;
+        }
+      }
+
+      function collectNodeBoxes(nodes, parentMatrix, entries) {
+        if (!Array.isArray(nodes)) return;
+        for (var i = 0; i < nodes.length; i++) {
+          var node = nodes[i];
+          if (!node || typeof node !== 'object') continue;
+          var world = multiplyMatrix(parentMatrix, matrixForNode(node));
+          var children = Array.isArray(node.children) ? node.children : [];
+          if (children.length > 0) {
+            var childEntries = [];
+            collectNodeBoxes(children, world, childEntries);
+            var groupBox = null;
+            for (var c = 0; c < childEntries.length; c++) {
+              groupBox = unionBox(groupBox, childEntries[c].box);
+            }
+            entries.push({ node: node, box: groupBox });
+            for (var d = 0; d < childEntries.length; d++) {
+              entries.push(childEntries[d]);
+            }
+          } else {
+            var local = nodeLocalBox(node);
+            var box = local ? transformBox(local, world) : null;
+            entries.push({ node: node, box: box });
+          }
+        }
+      }
+
+      function buildNodeOverlays(scene) {
+        if (!scene || !Array.isArray(scene.nodes)) return '';
+        var cw = numeric(scene.width), ch = numeric(scene.height);
+        if (cw <= 0 || ch <= 0) return '';
+        var entries = [];
+        collectNodeBoxes(scene.nodes, [1, 0, 0, 1, 0, 0], entries);
+        var html = '<div class="node-overlays">';
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i];
+          if (!e.box) continue;
+          var left = Math.max(0, Math.min(100, e.box.minX / cw * 100));
+          var top = Math.max(0, Math.min(100, e.box.minY / ch * 100));
+          var right = Math.max(0, Math.min(100, e.box.maxX / cw * 100));
+          var bottom = Math.max(0, Math.min(100, e.box.maxY / ch * 100));
+          if (right <= left || bottom <= top) continue;
+          var key = 'scene:' + e.node.path;
+          var title = (e.node.shape || 'node') + ' · ' + e.node.path;
+          html += '<div class="node-hotspot" data-node-key="' + escapeHtml(key) + '" title="' +
+            escapeHtml(title) + '" style="left:' + left + '%;top:' + top + '%;width:' +
+            (right - left) + '%;height:' + (bottom - top) + '%;"></div>';
+        }
+        html += '</div>';
+        return html;
+      }
+
+      function walkSceneNodes(nodes, fn) {
+        if (!Array.isArray(nodes)) return;
+        for (var i = 0; i < nodes.length; i++) {
+          var node = nodes[i];
+          if (!node) continue;
+          fn(node);
+          if (Array.isArray(node.children) && node.children.length > 0) {
+            walkSceneNodes(node.children, fn);
+          }
+        }
+      }
+
+      function layerPath(layer, fallback) {
+        if (layer && typeof layer.path === 'string' && layer.path) {
+          return layer.path;
+        }
+        return fallback;
+      }
+
+      function walkLayers(layers, compIndex, fn, prefix) {
+        if (!Array.isArray(layers)) return;
+        var base = prefix || '';
+        for (var i = 0; i < layers.length; i++) {
+          var layer = layers[i];
+          if (!layer) continue;
+          var p = layerPath(layer, base + i);
+          var key = 'comp:' + compIndex + ':layer:' + p;
+          fn(layer, key, p);
+          if (Array.isArray(layer.children) && layer.children.length > 0) {
+            walkLayers(layer.children, compIndex, fn, p + '/');
+          }
+        }
+      }
+
+      function rebuildNodeRegistry() {
+        nodeRegistry = new Map();
+        if (currentScene && Array.isArray(currentScene.nodes)) {
+          walkSceneNodes(currentScene.nodes, function (node) {
+            if (!node.path) return;
+            var key = 'scene:' + node.path;
+            nodeRegistry.set(key, {
+              kind: 'node',
+              key: key,
+              node: node,
+              source: node.source || null,
+            });
+          });
+        }
+        for (var ci = 0; ci < currentCompositions.length; ci++) {
+          var comp = currentCompositions[ci];
+          if (!comp || !Array.isArray(comp.layers)) continue;
+          walkLayers(comp.layers, ci, function (layer, key) {
+            nodeRegistry.set(key, {
+              kind: 'layer',
+              key: key,
+              layer: layer,
+              source: layer.leaf && layer.leaf.source ? layer.leaf.source : null,
+            });
+            if (layer.leaf) {
+              var leafKey = key + ':leaf';
+              nodeRegistry.set(leafKey, {
+                kind: 'node',
+                key: leafKey,
+                node: layer.leaf,
+                layerName: layer.name,
+                source: layer.leaf.source || null,
+              });
+            }
+          });
+        }
+      }
+
+      function colorSwatch(fill) {
+        if (typeof fill !== 'string' || !/^[#(),.%\sa-zA-Z0-9-]+$/.test(fill)) {
+          return '<span class="swatch" style="background:transparent"></span>';
+        }
+        return '<span class="swatch" style="background:' + escapeHtml(fill) + '"></span>';
+      }
+
+      function sourceMeta(source) {
+        if (!source || !source.start) return '';
+        var file = String(source.file || '').split(/[\\/]/).pop();
+        return '<span class="outline-meta" title="' + escapeHtml(source.file || '') + '">' +
+          escapeHtml(file + ':' + source.start.line) + '</span>';
+      }
+
+      function buildSceneNodeItems(nodes) {
+        var html = '';
+        if (!Array.isArray(nodes)) return html;
+        for (var i = 0; i < nodes.length; i++) {
+          var node = nodes[i];
+          if (!node) continue;
+          var key = 'scene:' + node.path;
+          html += '<li><div class="outline-item" data-node-key="' + escapeHtml(key) + '">' +
+            colorSwatch(node.fill) +
+            '<span class="outline-shape">' + escapeHtml(node.shape || 'node') + '</span>' +
+            sourceMeta(node.source) + '</div>';
+          if (Array.isArray(node.children) && node.children.length > 0) {
+            html += '<ul class="outline-children">' + buildSceneNodeItems(node.children) + '</ul>';
+          }
+          html += '</li>';
+        }
+        return html;
+      }
+
+      function buildSceneOutline() {
+        if (!currentScene || !Array.isArray(currentScene.nodes) || currentScene.nodes.length === 0) {
+          return '';
+        }
+        return '<div class="outline-section"><h4>Scene</h4><ul class="outline-list">' +
+          buildSceneNodeItems(currentScene.nodes) + '</ul></div>';
+      }
+
+      function buildLayerItems(layers, compIndex, prefix) {
+        var html = '';
+        if (!Array.isArray(layers)) return html;
+        var base = prefix || '';
+        for (var i = 0; i < layers.length; i++) {
+          var layer = layers[i];
+          if (!layer) continue;
+          var p = layerPath(layer, base + i);
+          var layerKey = 'comp:' + compIndex + ':layer:' + p;
+          if (layer.kind === 'leaf' && layer.leaf) {
+            var leafKey = layerKey + ':leaf';
+            html += '<li><div class="outline-item" data-node-key="' + escapeHtml(leafKey) + '">' +
+              colorSwatch(layer.leaf.fill) +
+              '<span class="outline-shape">' +
+              escapeHtml((layer.name || 'layer') + ' · ' + (layer.leaf.shape || 'leaf')) +
+              '</span>' + sourceMeta(layer.leaf.source) + '</div></li>';
+          } else {
+            html += '<li><div class="outline-item" data-node-key="' + escapeHtml(layerKey) + '">' +
+              '<span class="outline-shape">' +
+              escapeHtml((layer.name || 'group') + ' · group') + '</span></div>';
+            var childHtml = buildLayerItems(layer.children || [], compIndex, p + '/');
+            if (childHtml) {
+              html += '<ul class="outline-children">' + childHtml + '</ul>';
+            }
+            html += '</li>';
+          }
+        }
+        return html;
+      }
+
+      function buildCompositionOutline() {
+        if (!currentCompositions.length) return '';
+        var html = '';
+        for (var ci = 0; ci < currentCompositions.length; ci++) {
+          var comp = currentCompositions[ci];
+          if (!comp) continue;
+          var name = comp.name === undefined ? 'composition' : String(comp.name);
+          html += '<div class="outline-section"><h4>' +
+            escapeHtml(name + ' · ' + numeric(comp.width) + '×' + numeric(comp.height)) +
+            '</h4><ul class="outline-list">' +
+            buildLayerItems(comp.layers || [], ci, '') + '</ul></div>';
+        }
+        return html;
+      }
+
+      function buildSidebarHtml() {
+        return '<div class="preview-sidebar">' +
+          buildSceneOutline() +
+          buildCompositionOutline() +
+          '<div class="inspector" id="inspector"></div>' +
+          '</div>';
+      }
+
+      function inspectorRow(key, valueHtml) {
+        return '<tr><td class="key">' + escapeHtml(key) + '</td><td>' + valueHtml + '</td></tr>';
+      }
+
+      function escapeValue(v) {
+        if (typeof v === 'string') return escapeHtml(v);
+        if (typeof v === 'number' || typeof v === 'boolean') return escapeHtml(String(v));
+        try {
+          return escapeHtml(JSON.stringify(v));
+        } catch (e) {
+          return escapeHtml(String(v));
+        }
+      }
+
+      function prettyJson(v) {
+        try {
+          return escapeHtml(JSON.stringify(v, null, 2));
+        } catch (e) {
+          return escapeHtml(String(v));
+        }
+      }
+
+      function buildInspectorHtml(entry) {
+        if (!entry) {
+          return '<div class="empty">Click a node or outline item to inspect.</div>';
+        }
+        if (entry.kind === 'layer') {
+          var layer = entry.layer || {};
+          var lhtml = '<h4>Layer</h4><table>';
+          lhtml += inspectorRow('name', escapeValue(layer.name));
+          lhtml += inspectorRow('kind', escapeValue(layer.kind));
+          lhtml += inspectorRow('path', escapeValue(layer.path));
+          lhtml += inspectorRow('opacity', escapeValue(layer.opacity));
+          lhtml += inspectorRow('blend-mode', escapeValue(layer.blend_mode));
+          lhtml += inspectorRow('visible', escapeValue(!!layer.visible));
+          lhtml += inspectorRow('locked', escapeValue(!!layer.locked));
+          lhtml += inspectorRow('filters', escapeValue(layer.filter_count));
+          if (layer.anchor !== undefined) lhtml += inspectorRow('anchor', escapeValue(layer.anchor));
+          if (Array.isArray(layer.transform)) lhtml += inspectorRow('transform', '<pre>' + prettyJson(layer.transform) + '</pre>');
+          if (layer.offset) lhtml += inspectorRow('offset', '<pre>' + prettyJson(layer.offset) + '</pre>');
+          lhtml += inspectorRow('mask', layer.mask ? 'present' : 'none');
+          lhtml += '</table>';
+          return lhtml;
+        }
+        var node = entry.node || {};
+        var html = '<h4>Node</h4><table>';
+        html += inspectorRow('shape', escapeValue(node.shape));
+        if (entry.layerName) html += inspectorRow('layer', escapeValue(entry.layerName));
+        html += inspectorRow('path', escapeValue(node.path));
+        html += inspectorRow('id', escapeValue(node.id));
+        if (node.source && node.source.start) {
+          html += inspectorRow('source', escapeValue(
+            node.source.file + ':' + node.source.start.line + ':' + node.source.start.column));
+        }
+        if (node.fill !== undefined && node.fill !== null) {
+          html += inspectorRow('fill', '<span class="color-chip">' + colorSwatch(node.fill) +
+            escapeHtml(String(node.fill)) + '</span>');
+        }
+        if (node.fill_gradient) {
+          html += inspectorRow('gradient', '<pre>' + prettyJson(node.fill_gradient) + '</pre>');
+        }
+        if (node.stroke !== undefined && node.stroke !== null) {
+          html += inspectorRow('stroke', '<span class="color-chip">' + colorSwatch(node.stroke) +
+            escapeHtml(String(node.stroke)) + '</span>');
+        }
+        if (node.stroke_width !== undefined) html += inspectorRow('stroke-width', escapeValue(node.stroke_width));
+        if (node.stroke_align !== undefined) html += inspectorRow('stroke-align', escapeValue(node.stroke_align));
+        if (node.opacity !== undefined) html += inspectorRow('opacity', escapeValue(node.opacity));
+        if (node.blend_mode !== undefined) html += inspectorRow('blend-mode', escapeValue(node.blend_mode));
+        if (Array.isArray(node.transform)) html += inspectorRow('transform', '<pre>' + prettyJson(node.transform) + '</pre>');
+        if (node.params && Object.keys(node.params).length > 0) {
+          html += inspectorRow('params', '<pre>' + prettyJson(node.params) + '</pre>');
+        }
+        if (node.metadata && Object.keys(node.metadata).length > 0) {
+          html += inspectorRow('metadata', '<pre>' + prettyJson(node.metadata) + '</pre>');
+        }
+        if (Array.isArray(node.children)) html += inspectorRow('children', escapeValue(node.children.length));
+        html += '</table>';
+        return html;
+      }
+
+      function attachSceneInteractions(app) {
+        if (!app) return;
+        var items = app.querySelectorAll('[data-node-key]');
+        for (var i = 0; i < items.length; i++) {
+          (function (el) {
+            el.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+            el.addEventListener('click', function (e) {
+              e.stopPropagation();
+              var key = el.getAttribute('data-node-key');
+              if (key) {
+                selectNodeKey(key, true);
+              }
+            });
+          })(items[i]);
+        }
+        updateSelectionUI(app);
+      }
+
+      function selectNodeKey(key, reveal) {
+        selectedKey = key;
+        updateSelectionUI(document.getElementById('app'));
+        if (reveal) {
+          var entry = nodeRegistry.get(key);
+          var source = entry ? entry.source : null;
+          if (source && source.start) {
+            api.postMessage({ command: 'revealSource', source: source });
+          }
+        }
+      }
+
+      function updateSelectionUI(app) {
+        if (!app) return;
+        var items = app.querySelectorAll('[data-node-key]');
+        for (var i = 0; i < items.length; i++) {
+          var el = items[i];
+          var isSelected = selectedKey !== null &&
+            el.getAttribute('data-node-key') === selectedKey;
+          el.classList.toggle('selected', isSelected);
+        }
+        var inspector = document.getElementById('inspector');
+        if (inspector) {
+          var entry = selectedKey !== null ? nodeRegistry.get(selectedKey) : null;
+          inspector.innerHTML = buildInspectorHtml(entry);
+        }
+      }
+
+      function posInSpan(pos, start, end) {
+        if (!start || !end) return false;
+        if (pos.line < start.line ||
+            (pos.line === start.line && pos.column < start.column)) {
+          return false;
+        }
+        if (pos.line > end.line ||
+            (pos.line === end.line && pos.column >= end.column)) {
+          return false;
+        }
+        return true;
+      }
+
+      function sameSourceFile(a, b) {
+        if (typeof a !== 'string' || typeof b !== 'string') return false;
+        var na = a.replace(/\\/g, '/');
+        var nb = b.replace(/\\/g, '/');
+        if (na === nb) return true;
+        return na.toLowerCase() === nb.toLowerCase();
+      }
+
+      function spanScore(source) {
+        return (source.end.line - source.start.line) * 100000 +
+          (source.end.column - source.start.column);
+      }
+
+      function handleHighlightSource(msg) {
+        if (!msg || typeof msg.line !== 'number' || typeof msg.column !== 'number') {
+          return;
+        }
+        var bestKey = null;
+        var bestScore = Infinity;
+        var bestDepth = -1;
+        var pos = { line: msg.line, column: msg.column };
+        nodeRegistry.forEach(function (entry, key) {
+          var source = entry.source;
+          if (!source || !source.start || !source.end) return;
+          if (!sameSourceFile(source.file, msg.file)) return;
+          if (!posInSpan(pos, source.start, source.end)) return;
+          var score = spanScore(source);
+          var depth = key.split('/').length;
+          if (score < bestScore || (score === bestScore && depth > bestDepth)) {
+            bestKey = key;
+            bestScore = score;
+            bestDepth = depth;
+          }
+        });
+        selectedKey = bestKey;
+        updateSelectionUI(document.getElementById('app'));
+      }
 
       // ── Helpers ───────────────────────────────────────────────────
       function setContent(container, html) {

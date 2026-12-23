@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
 import * as os from 'os';
-import { executePML, selectMainFile, resolveBinaryPath, RenderError, notifyErrorOnce, resetFirstErrorShown } from './executor';
+import { executePML, selectMainFile, resolveBinaryPath, RenderError, SourceSpan, notifyErrorOnce, resetFirstErrorShown } from './executor';
 import { getDiagnostics, updateStatusBar } from './extension';
 import { setDiagnosticsFromErrors, clearDiagnostics } from './diagnostics';
 import { logRender } from './outputChannel';
@@ -226,9 +226,30 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
         this._debouncedRender(document, webviewPanel, tempDir);
       }
     });
+    // Cursor/selection changes in the document (or its imports) highlight the
+    // matching scene node in the preview.
+    const selectionSub = vscode.window.onDidChangeTextEditorSelection(event => {
+      if (event.selections.length === 0) {
+        return;
+      }
+      const changedKey = event.textEditor.document.uri.fsPath.toLowerCase();
+      if (changedKey !== fileKey) {
+        const deps = this._dependencyGraph.get(fileKey);
+        if (!deps || !deps.has(changedKey)) {
+          return;
+        }
+      }
+      const selection = event.selections[0];
+      this._postMessage(webviewPanel, {
+        command: 'highlightSource',
+        file: event.textEditor.document.uri.fsPath,
+        line: selection.start.line + 1,
+        column: selection.start.character + 1,
+      });
+    });
     this._changeSubscriptions.set(
       fileKey,
-      vscode.Disposable.from(changeSub, saveSub),
+      vscode.Disposable.from(changeSub, saveSub, selectionSub),
     );
 
     // ── Register in active-previews map ───────────────────────────────────
@@ -246,6 +267,8 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
     webviewPanel.webview.onDidReceiveMessage(msg => {
       if (msg.command === 'ready' || msg.command === 'retry') {
         this._render(document, webviewPanel, tempDir);
+      } else if (msg.command === 'revealSource' && msg.source) {
+        this._revealSource(document.uri, msg.source as SourceSpan);
       }
     });
 
@@ -361,7 +384,13 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
         if (files.length === 0) {
           console.warn('[PML] All output files missing — sending empty result');
         }
-        this._postMessage(webviewPanel, { command: 'render', files });
+        this._postMessage(webviewPanel, {
+          command: 'render',
+          files,
+          scene: result.scene ?? null,
+          compositions: result.compositions ?? [],
+          selection: this._currentSelectionFor(document.uri),
+        });
         logRender(document.uri.fsPath, binaryPath, sourceDir, true, elapsed, result.files, null);
 
         // ── Re-scan imports and update dependency tracking ─────────────
@@ -499,6 +528,81 @@ export class PMLPreviewProvider implements vscode.CustomReadonlyEditorProvider<P
       this._diagnosticUris.delete(fileKey);
     }
     clearDiagnostics(primaryUri);
+  }
+
+  /**
+   * Returns the current cursor position as a 1-based selection object, or
+   * null when no editor for @p uri is visible.
+   */
+  private _currentSelectionFor(
+    uri: vscode.Uri,
+  ): { file: string; line: number; column: number } | null {
+    const target = uri.fsPath.toLowerCase();
+    const editor = vscode.window.visibleTextEditors.find(
+      e => e.document.uri.fsPath.toLowerCase() === target,
+    );
+    if (!editor || editor.selections.length === 0) {
+      return null;
+    }
+    const sel = editor.selection;
+    return {
+      file: editor.document.uri.fsPath,
+      line: sel.start.line + 1,
+      column: sel.start.character + 1,
+    };
+  }
+
+  /**
+   * Opens (or focuses) the source document for a scene node and reveals its
+   * 1-based half-open source range.
+   */
+  private async _revealSource(
+    mainUri: vscode.Uri,
+    source: SourceSpan,
+  ): Promise<void> {
+    if (
+      !source ||
+      !source.file ||
+      !source.start ||
+      typeof source.start.line !== 'number' ||
+      typeof source.start.column !== 'number'
+    ) {
+      return;
+    }
+    try {
+      const targetPath = path.isAbsolute(source.file)
+        ? source.file
+        : path.resolve(path.dirname(mainUri.fsPath), source.file);
+      const targetUri = vscode.Uri.file(targetPath);
+      const textDocument = await vscode.workspace.openTextDocument(targetUri);
+
+      const startLine = Math.max(0, source.start.line - 1);
+      const startChar = Math.max(0, source.start.column - 1);
+      let endLine = startLine;
+      let endChar = startChar;
+      if (source.end && typeof source.end.line === 'number'
+          && typeof source.end.column === 'number') {
+        endLine = Math.max(0, source.end.line - 1);
+        endChar = Math.max(0, source.end.column - 1);
+      }
+      if (endLine < startLine || (endLine === startLine && endChar < startChar)) {
+        endLine = startLine;
+        endChar = startChar;
+      }
+      const range = new vscode.Range(startLine, startChar, endLine, endChar);
+
+      const visible = vscode.window.visibleTextEditors.find(
+        e => e.document.uri.fsPath.toLowerCase() === targetPath.toLowerCase(),
+      );
+      await vscode.window.showTextDocument(textDocument, {
+        viewColumn: visible ? visible.viewColumn : vscode.ViewColumn.Beside,
+        selection: range,
+        preserveFocus: false,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(`[PML] Failed to reveal source ${source.file}: ${message}`);
+    }
   }
 
   /** Best-effort removal of the per-document temp directory. */

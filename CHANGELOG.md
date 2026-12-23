@@ -4,6 +4,7 @@
 - 编辑器协议 `pml.editor/1`：`PMLRuntime::execute_document()`、CLI `--json --scene`、MCP `inspect_pml`，输出诊断、场景节点树、composition/layer 树与 timeline 摘要
 - CLI 新增 `--stdin --filename PATH`：未保存缓冲区使用真实逻辑路径执行，import/源码范围/诊断/相对输出均按真实路径解析
 - VSCode 扩展改用 `--stdin --json --scene -o <temp>`：去掉临时 `source.pml`，诊断使用完整起止范围并按 `filename` 归属到主文件或导入文件，输出直接使用返回的绝对路径
+- VSCode 预览联动：点击预览节点/大纲项按 `source` 范围跳转源码（支持导入文件），编辑器光标/选区反向高亮对应节点；新增 Scene/Composition 大纲与节点属性检查器（shape/fill/stroke/transform/params 等）
 - 新增 `docs/EDITOR_PROTOCOL.md`；测试增至 521 项（debug 全量通过）
 
 ---

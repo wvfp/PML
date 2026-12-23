@@ -34,6 +34,46 @@ export interface RenderError {
   details?: RenderError[];
 }
 
+export interface SourcePosition {
+  line: number;
+  column: number;
+}
+
+export interface SourceSpan {
+  file: string;
+  start: SourcePosition;
+  end: SourcePosition;
+}
+
+export interface SceneNode {
+  id: string;
+  path: string;
+  shape: string;
+  source: SourceSpan | null;
+  fill?: string | null;
+  fill_gradient?: unknown;
+  stroke?: string | null;
+  stroke_width?: number;
+  stroke_align?: string;
+  opacity?: number;
+  blend_mode?: string;
+  transform?: number[];
+  params?: Record<string, unknown>;
+  metadata?: Record<string, unknown>;
+  children?: SceneNode[];
+}
+
+export interface SceneSnapshot {
+  kind: string;
+  width: number;
+  height: number;
+  background?: string;
+  anchor?: string;
+  padding?: number;
+  is_sprite?: boolean;
+  nodes: SceneNode[];
+}
+
 /**
  * Result of executing a PML file via the CLI.
  */
@@ -48,6 +88,10 @@ export interface RenderResult {
   diagnostics: RenderError[];
   /** Editor-protocol version, e.g. "pml.editor/1". */
   protocol?: string;
+  /** Scene snapshot when execution succeeded and scene was requested. */
+  scene?: SceneSnapshot | null;
+  /** Registered compositions from the protocol envelope. */
+  compositions?: unknown[];
 }
 
 // ─── First-error toast ────────────────────────────────────────────────────────
@@ -248,7 +292,15 @@ function parseCLIOutput(stdout: string): RenderResult {
     diagnostics.push(error);
   }
 
-  return { success, files, error, diagnostics, protocol };
+  const scene: SceneSnapshot | null =
+    obj.scene !== null && typeof obj.scene === 'object'
+      ? (obj.scene as SceneSnapshot)
+      : null;
+  const compositions: unknown[] = Array.isArray(obj.compositions)
+    ? obj.compositions
+    : [];
+
+  return { success, files, error, diagnostics, protocol, scene, compositions };
 }
 
 // ─── Core ────────────────────────────────────────────────────────────────────
