@@ -31,10 +31,16 @@
 #include "pml/layer/blend_mode.h"
 
 #include <cassert>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <format>
+
+/// Expected absolute path for a relative output filename resolved against CWD.
+std::string expected_output_path(const std::string& name) {
+    return (std::filesystem::current_path() / name).lexically_normal().string();
+}
 
 // ---- Test helpers ------------------------------------------------------------------------------------------------------------------------─
 
@@ -776,7 +782,7 @@ int main() {
     // GREEN phase — render-tilemap implemented (T7)
     CHECK("render-tilemap",
         "(render-tilemap tm :output \"render_tilemap_test.png\")",
-        "render_tilemap_test.png");
+        expected_output_path("render_tilemap_test.png"));
 
     // Isometric render
     CHECK("render-tilemap-iso",
@@ -785,7 +791,7 @@ int main() {
           "(define tm2 (make-tilemap 'iso-terrain 3 3 :projection 'isometric :layers 1)) "
           "(tilemap-set! tm2 0 1 1 1) "
           "(render-tilemap tm2 :projection 'isometric :output \"render_iso_test.png\"))",
-        "render_iso_test.png");
+        expected_output_path("render_iso_test.png"));
 
     // Error cases
     CHECK_ERROR("tilemap-set-nonexistent",
@@ -808,7 +814,7 @@ int main() {
           "(define-tileset 'empty-ts :tile-size 16 :tiles '((1 tile (rect 0 0 16 16 :fill \"blue\")))) "
           "(define empty-tm (make-tilemap 'empty-ts 3 3 :layers 1)) "
           "(render-tilemap empty-tm :output \"render_tilemap_empty.png\"))",
-        "render_tilemap_empty.png");
+        expected_output_path("render_tilemap_empty.png"));
 
     // ---- Render channels ----------------------------------------------------------------------------------------------------
     std::cout << "\n---- Render channels ----\n";
